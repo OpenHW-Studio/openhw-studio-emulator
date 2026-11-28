@@ -9,6 +9,7 @@ const line = (x1: number, y1: number, x2: number, y2: number, sw = 1.5) =>
 const symbol: SchematicSymbol = {
   width: 92,
   height: 70,
+  bodyBounds: { x: 0, y: 0, w: 92, h: 70 },
   refPrefix: "RV",
   source: "handwritten",
   pins: [

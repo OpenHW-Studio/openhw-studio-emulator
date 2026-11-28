@@ -7,6 +7,7 @@ const S = '#1a1a1a';
 const symbol: SchematicSymbol = {
   width: 74,
   height: 56,
+  bodyBounds: { x: 0, y: 0, w: 74, h: 56 },
   refPrefix: "BZ",
   source: "handwritten",
   pins: [

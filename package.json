@@ -5,6 +5,8 @@
   "main": "src/components/index.ts",
   "type": "module",
   "scripts": {
+    "build": "node scripts/gen-schematics.mjs --check && node --no-warnings scripts/validate-schematics.mjs",
+    "validate:schematics": "node --no-warnings scripts/validate-schematics.mjs",
     "validate:smoke": "node src/circuit-validation/smoke-test.js",
     "test:validation": "node --test src/circuit-validation/*.test.js",
     "test": "node --test src/circuit-validation/*.test.js && node src/circuit-validation/smoke-test.js"

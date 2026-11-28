@@ -3,16 +3,20 @@
  *
  * Symbols are wiring/view aids, NOT SPICE netlists. Every pin id printed on a
  * symbol is read from that component's manifest.json; we never invent pin
- * names or electrical semantics here.
+ * names or electrical semantics here. Pins always land exactly on the edge
+ * of `bodyBounds`, so the router can start every wire outside the body.
  */
 import type {
   SchematicManifestLike,
   SchematicPin,
   SchematicPinSide,
   SchematicSymbol,
+  SchematicSymbolBodyBounds,
 } from "./schematic-types";
 
 const SIDES: SchematicPinSide[] = ["left", "right", "top", "bottom"];
+const INSET = 12;
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function escapeXml(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (c) => {
@@ -48,6 +52,13 @@ const attrText = (
   return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-family="${family}"${weight ? ` font-weight="${weight}"` : ""} fill="${fill}">${escapeXml(content)}</text>`;
 };
 
+export const bodyBoundsOf = (width: number, height: number): SchematicSymbolBodyBounds => ({
+  x: INSET,
+  y: INSET,
+  w: Math.max(1, width - INSET * 2),
+  h: Math.max(1, height - INSET * 2),
+});
+
 /** Infer which edge of the physical component a manifest pin sits on. */
 export function inferSide(
   pin: { x?: number; y?: number; exit?: string },
@@ -66,13 +77,15 @@ export function inferSide(
 }
 
 /**
- * Manifest pins -> evenly distributed symbol-edge pins. The output is fully
- * deterministic: same manifest always yields identical geometry and labels.
+ * Manifest pins -> evenly distributed body-edge pins. Output is fully
+ * deterministic: the same manifest always yields identical geometry, with
+ * unique coordinates even for very wide pin headers (e.g. breadboards).
  */
 export function layoutPins(manifest: SchematicManifestLike): {
   pins: SchematicPin[];
   width: number;
   height: number;
+  bounds: SchematicSymbolBodyBounds;
 } {
   const raw = Array.isArray(manifest.pins) ? manifest.pins : [];
   const w0 = Math.max(1, Number(manifest.w) || 100);
@@ -84,7 +97,13 @@ export function layoutPins(manifest: SchematicManifestLike): {
   raw.forEach((pin) => {
     const id = String(pin?.id ?? "");
     if (!id) return;
-    const side = inferSide(pin as { x?: number; y?: number }, w0, h0);
+    let side = inferSide(pin as { x?: number; y?: number }, w0, h0);
+    // Convention: supply pins belong on the top/bottom rails, regardless of
+    // where their physical pad sits on the board. GND/VSS go to the bottom.
+    const text = `${id} ${String(pin?.type || "")} ${String(pin?.description || "")}`.toLowerCase();
+    if (/\bpower\b|vcc|vdd|vin|3v3|5v|v\+|\bgnd\b|ground|vss/i.test(text)) {
+      side = /gnd|ground|vss|\b-\b/i.test(text) ? "bottom" : "top";
+    }
     const u = side === "left" || side === "right" ? Number(pin.y ?? h0 / 2) : Number(pin.x ?? w0 / 2);
     groups[side].push({ id, label: id, u });
   });
@@ -100,34 +119,52 @@ export function layoutPins(manifest: SchematicManifestLike): {
   );
   const width = Math.min(190, Math.max(96, 30 + longest * 7));
   const height = Math.max(56, Math.min(260, maxPer * 11 + 26));
+  const bounds = bodyBoundsOf(width, height);
 
+  const used = new Set<string>();
   const pins: SchematicPin[] = [];
   SIDES.forEach((side) => {
     const list = groups[side];
     list.forEach((pin, i) => {
-      const t = (i + 1) / (list.length + 1);
-      if (side === "left") pins.push({ ...pin, x: 0, y: Math.round(t * height), side });
-      else if (side === "right") pins.push({ ...pin, x: width, y: Math.round(t * height), side });
-      else if (side === "top") pins.push({ ...pin, x: Math.round(t * width), y: 0, side });
-      else pins.push({ ...pin, x: Math.round(t * width), y: height, side });
+      // Keep a small margin from the corners so top/bottom pins never share
+      // coordinates with left/right pins.
+      const t = 0.06 + (0.88 * (i + 1)) / (list.length + 1);
+      let x = 0, y = 0;
+      if (side === "left") { x = bounds.x; y = bounds.y + t * bounds.h; }
+      else if (side === "right") { x = bounds.x + bounds.w; y = bounds.y + t * bounds.h; }
+      else if (side === "top") { x = bounds.x + t * bounds.w; y = bounds.y; }
+      else { x = bounds.x + t * bounds.w; y = bounds.y + bounds.h; }
+      x = round2(x);
+      y = round2(y);
+      // Defensive uniqueness for pathological pin counts (the t spacing is
+      // normally already unique at 2-decimal precision).
+      let key = `${x},${y}`;
+      let guard = 0;
+      while (used.has(key) && guard++ < 1000) {
+        if (side === "left" || side === "right") y = round2(Math.min(bounds.y + bounds.h - 0.01, y + 0.01));
+        else x = round2(Math.min(bounds.x + bounds.w - 0.01, x + 0.01));
+        key = `${x},${y}`;
+      }
+      used.add(key);
+      pins.push({ ...pin, x, y, side });
     });
   });
-  return { pins, width, height };
+  return { pins, width, height, bounds };
 }
 
 /** Deterministic base symbol: a labelled rectangle plus one pin per manifest pin. */
 export function makeBaseSymbol(manifest: SchematicManifestLike): SchematicSymbol {
-  const { pins, width, height } = layoutPins(manifest);
-  const inset = 12;
+  const { pins, width, height, bounds } = layoutPins(manifest);
   const body = [
-    `<rect x="${inset}" y="${inset}" width="${width - inset * 2}" height="${height - inset * 2}" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`,
-    attrText(width / 2, inset + 16, "{{label}}", { size: 9, weight: "bold", family: "sans-serif" }),
-    attrText(width / 2, inset - 3, "{{ref}}", { size: 7, fill: "#555" }),
-    attrText(width / 2, height - inset - 4, "{{type}}", { size: 6, fill: "#888" }),
+    `<rect x="${bounds.x}" y="${bounds.y}" width="${bounds.w}" height="${bounds.h}" rx="3" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`,
+    attrText(width / 2, bounds.y + 20, "{{label}}", { size: 9, weight: "bold", family: "sans-serif" }),
+    attrText(width / 2, bounds.y - 3, "{{ref}}", { size: 7, fill: "#555" }),
+    attrText(width / 2, bounds.y + bounds.h - 8, "{{type}}", { size: 6, fill: "#888" }),
   ];
   return {
     width,
     height,
+    bodyBounds: bounds,
     refPrefix: "U",
     pins,
     body,
@@ -136,27 +173,36 @@ export function makeBaseSymbol(manifest: SchematicManifestLike): SchematicSymbol
   };
 }
 
+/** Map body-edge pins from one symbol box to a larger one. */
+function rescalePins(
+  pins: SchematicPin[],
+  from: SchematicSymbolBodyBounds,
+  to: SchematicSymbolBodyBounds,
+): SchematicPin[] {
+  return pins.map((p) => {
+    if (p.side === "left") return { ...p, x: to.x, y: round2(to.y + ((p.y - from.y) / from.h) * to.h) };
+    if (p.side === "right") return { ...p, x: to.x + to.w, y: round2(to.y + ((p.y - from.y) / from.h) * to.h) };
+    if (p.side === "top") return { ...p, x: round2(to.x + ((p.x - from.x) / from.w) * to.w), y: to.y };
+    return { ...p, x: round2(to.x + ((p.x - from.x) / from.w) * to.w), y: to.y + to.h };
+  });
+}
+
 /** Board-style symbol: rounded board outline, mounting holes and a silkscreen title. */
 export function makeBoardSymbol(
   manifest: SchematicManifestLike,
   opts: { refPrefix?: string; title?: string; subtitle?: string } = {},
 ): SchematicSymbol {
-  const { pins, width, height } = layoutPins(manifest);
+  const { pins, width, height, bounds } = layoutPins(manifest);
   const w = Math.max(width, 140);
   const h = Math.max(height, 96);
-  // Re-centre edge pins after widening/heightening the board body.
-  const adjusted = pins.map((p) => {
-    if (p.side === "left") return { ...p, y: Math.round((p.y / height) * h) };
-    if (p.side === "right") return { ...p, x: w, y: Math.round((p.y / height) * h) };
-    if (p.side === "top") return { ...p, x: Math.round((p.x / width) * w) };
-    return { ...p, x: Math.round((p.x / width) * w), y: h };
-  });
+  const nb = bodyBoundsOf(w, h);
   const hole = (cx: number, cy: number) =>
     `<circle cx="${cx}" cy="${cy}" r="2.5" fill="#fff" stroke="#666" stroke-width="1"/>`;
   const body = [
-    `<rect x="12" y="12" width="${w - 24}" height="${h - 24}" rx="8" fill="#eef3f7" stroke="#1a1a1a" stroke-width="1.5"/>`,
-    `<rect x="20" y="20" width="${w - 40}" height="${h - 40}" rx="4" fill="none" stroke="#9aa5b1" stroke-width="0.8"/>`,
-    hole(20, 20), hole(w - 20, 20), hole(20, h - 20), hole(w - 20, h - 20),
+    `<rect x="${nb.x}" y="${nb.y}" width="${nb.w}" height="${nb.h}" rx="8" fill="#eef3f7" stroke="#1a1a1a" stroke-width="1.5"/>`,
+    `<rect x="${nb.x + 8}" y="${nb.y + 8}" width="${nb.w - 16}" height="${nb.h - 16}" rx="4" fill="none" stroke="#9aa5b1" stroke-width="0.8"/>`,
+    hole(nb.x + 8, nb.y + 8), hole(nb.x + nb.w - 8, nb.y + 8),
+    hole(nb.x + 8, nb.y + nb.h - 8), hole(nb.x + nb.w - 8, nb.y + nb.h - 8),
     attrText(w / 2, h / 2 - 3, opts.title || "{{label}}", {
       size: 11, weight: "bold", family: "sans-serif",
     }),
@@ -168,8 +214,9 @@ export function makeBoardSymbol(
   return {
     width: w,
     height: h,
+    bodyBounds: nb,
     refPrefix: opts.refPrefix || "U",
-    pins: adjusted,
+    pins: rescalePins(pins, bounds, nb),
     body,
     source: "board-template",
     note: "Board-outline wiring symbol. Header/pin positions are schematic only.",
@@ -181,18 +228,13 @@ export function makeIcSymbol(
   manifest: SchematicManifestLike,
   opts: { refPrefix?: string; title?: string } = {},
 ): SchematicSymbol {
-  const { pins, width, height } = layoutPins(manifest);
+  const { pins, width, height, bounds } = layoutPins(manifest);
   const w = Math.max(width, 110);
   const h = Math.max(height, 72);
-  const adjusted = pins.map((p) => {
-    if (p.side === "left") return { ...p, y: Math.round((p.y / height) * h) };
-    if (p.side === "right") return { ...p, x: w, y: Math.round((p.y / height) * h) };
-    if (p.side === "top") return { ...p, x: Math.round((p.x / width) * w) };
-    return { ...p, x: Math.round((p.x / width) * w), y: h };
-  });
+  const nb = bodyBoundsOf(w, h);
   const body = [
-    `<rect x="12" y="12" width="${w - 24}" height="${h - 24}" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`,
-    `<path d="M12,22 A10,10 0 0 1 22,12" fill="#fff" stroke="#1a1a1a" stroke-width="1"/>`,
+    `<rect x="${nb.x}" y="${nb.y}" width="${nb.w}" height="${nb.h}" fill="#fff" stroke="#1a1a1a" stroke-width="1.5"/>`,
+    `<path d="M${nb.x},${nb.y + 10} A10,10 0 0 1 ${nb.x + 10},${nb.y}" fill="#fff" stroke="#1a1a1a" stroke-width="1"/>`,
     attrText(w / 2 + 4, h / 2, opts.title || "{{label}}", {
       size: 10, weight: "bold", family: "sans-serif",
     }),
@@ -202,10 +244,11 @@ export function makeIcSymbol(
   return {
     width: w,
     height: h,
+    bodyBounds: nb,
     refPrefix: opts.refPrefix || "U",
-    pins: adjusted,
+    pins: rescalePins(pins, bounds, nb),
     body,
     source: "ic-template",
-    note: "DIC-style outline from manifest pins; no logic behaviour implied.",
+    note: "DIP-style outline from manifest pins; no logic behaviour implied.",
   };
 }

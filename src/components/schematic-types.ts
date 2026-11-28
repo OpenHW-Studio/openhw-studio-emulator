@@ -21,10 +21,22 @@ export interface SchematicPin {
   side: SchematicPinSide;
 }
 
+export interface SchematicSymbolBodyBounds {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface SchematicSymbol {
   /** Symbol box, in the same arbitrary units used by pin x/y and body SVG. */
   width: number;
   height: number;
+  /**
+   * The drawn body rectangle. Every pin sits exactly on one of its four
+   * edges; the frontend router treats this rectangle as an obstacle.
+   */
+  bodyBounds: SchematicSymbolBodyBounds;
   /** Reference designator prefix (D1, R1, U1, ...). */
   refPrefix: string;
   pins: SchematicPin[];

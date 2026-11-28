@@ -24,9 +24,14 @@ SVG fragments with `{{ref}}`, `{{label}}`, `{{type}}` and `{{value}}` text token
 The frontend reads `SCHEMATICS` (exported from `src/components/index.ts`) through
 its component registry and renders one symbol per placed component in
 **Tool → Schematic View**. These are wiring/view symbols only — no electrical
-behaviour or netlist is inferred. `node scripts/gen-schematics.mjs` regenerates
-the deterministic rectangle/board stubs; files marked `HAND-WRITTEN OVERRIDE`
-are skipped. Use `node scripts/gen-schematics.mjs --check` in CI.
+behaviour or netlist is inferred. Every symbol declares `bodyBounds`; all pins
+sit exactly on one of its edges (supplies on top/bottom, I/O on left/right,
+boards around the perimeter) and no two pins share a coordinate.
+`node scripts/gen-schematics.mjs` regenerates the deterministic rectangle/board
+stubs; files marked `HAND-WRITTEN OVERRIDE` are skipped. `npm run build` runs
+`gen-schematics --check` plus `scripts/validate-schematics.mjs`, which verifies
+body bounds, edge placement, uniqueness and manifest pin ids for all 139
+components.
 
 ### Runtime Notes (March 2026)
 - RP2040/Pico simulation paths now use validated firmware vector loading to avoid invalid-memory execution loops from malformed firmware payloads.
