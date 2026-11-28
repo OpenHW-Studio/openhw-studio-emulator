@@ -1,4 +1,7 @@
 // Export everything from the emulator components package so the frontend can import it
+// Schematic View symbols live with each component in <component>/schematic.ts.
+export { SCHEMATICS, getSchematic } from './schematics';
+export type { SchematicSymbol, SchematicPin, SchematicPinSide } from './schematic-types';
 export { BaseComponent } from './BaseComponent';
 export { WasmComponent } from './WasmComponent';
 export { DisplayRenderContext, useDisplayRenderWorker } from '../display/DisplayRenderContext';
