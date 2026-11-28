@@ -2,7 +2,7 @@ import React from 'react';
 
 // Bounding box for the selection ring and hit detection area.
 // These should match the visual size of the component on the canvas.
-export const BOUNDS = { x: 0, y: 0, w: 164.0625, h: 312.5 };
+export const BOUNDS = { x: 0, y: 0, w: 156.25, h: 312.5 };
 
 export const Esp32ScUI = ({ id, attrs, isRunning }: { id: string, attrs: any, isRunning?: boolean }) => {
   const nativeW = 87.5;
