@@ -14,6 +14,7 @@ export { default as openhwPico2W } from './openhw-pico-2-w/index';
 export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
 export { default as openhwEsp32 } from './ESP32/index';
+export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwEsp32Cam } from './openhw-esp32-cam/index';
 export { default as openhwMicrobitV2 } from './openhw-microbit-v2/index';
 export { default as openhwLtdcDisplay } from './openhw-ltdc-display/index';
