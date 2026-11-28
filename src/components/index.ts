@@ -20,6 +20,8 @@ export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwPi3 } from './PI3/index';
 export { default as openhwPi4 } from './PI4/index';
 export { default as openhwPi5 } from './PI5/index';
+// Host camera frame source for the Pi picamera2 driver.
+export { default as openhwCameraModule } from './openhw-camera-module/index';
 export { default as openhwEsp32Cam } from './openhw-esp32-cam/index';
 export { default as openhwMicrobitV2 } from './openhw-microbit-v2/index';
 export { default as openhwLtdcDisplay } from './openhw-ltdc-display/index';

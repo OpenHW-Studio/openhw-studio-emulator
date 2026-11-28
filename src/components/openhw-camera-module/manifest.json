@@ -1,0 +1,34 @@
+{
+  "type": "openhw-camera-module",
+  "label": "Camera Module (Pi)",
+  "description": "CSI camera module host model: supplies deterministic RGB frames to picamera2 captures",
+  "group": "Sensor",
+  "board": false,
+  "w": 120,
+  "h": 90,
+  "attrs": {
+    "width": 64,
+    "height": 48
+  },
+  "telemetry": {
+    "template": "frame=${state.framePixels} checksum=${state.checksum}",
+    "criticalKeys": [
+      "state.framePixels",
+      "state.checksum"
+    ]
+  },
+  "ui": {
+    "svg": "./camera-module.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 90
+  }
+}
