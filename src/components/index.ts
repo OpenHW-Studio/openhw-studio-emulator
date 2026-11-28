@@ -15,6 +15,11 @@ export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
 export { default as openhwEsp32 } from './ESP32/index';
 export { default as openhwEsp32Sc } from './ESP32SC/index';
+// Raspberry Pi 3 B+ / 4 B / 5 board shells — CPython/Pyodide peripheral
+// simulation (see the rpi-pyodide-runner in the frontend). UI-only logic.
+export { default as openhwPi3 } from './PI3/index';
+export { default as openhwPi4 } from './PI4/index';
+export { default as openhwPi5 } from './PI5/index';
 export { default as openhwEsp32Cam } from './openhw-esp32-cam/index';
 export { default as openhwMicrobitV2 } from './openhw-microbit-v2/index';
 export { default as openhwLtdcDisplay } from './openhw-ltdc-display/index';
