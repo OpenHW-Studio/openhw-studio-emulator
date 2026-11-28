@@ -23,6 +23,10 @@ export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwPi3 } from './PI3/index';
 export { default as openhwPi4 } from './PI4/index';
 export { default as openhwPi5 } from './PI5/index';
+// rp4a (Pyodide; openhw-pi4 alias kept) and rp4b (Linux on sbc-emu) are two
+// different Pi 4 B boards with two different engines.
+export { default as openhwRp4a } from './RP4A/index';
+export { default as openhwRp4b } from './RP4B/index';
 // Host camera frame source for the Pi picamera2 driver.
 export { default as openhwCameraModule } from './openhw-camera-module/index';
 export { default as openhwEsp32Cam } from './openhw-esp32-cam/index';
