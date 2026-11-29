@@ -3,6 +3,9 @@
 import type { SchematicSymbol } from "./schematic-types";
 import sym__D_H_T_22 from "./DHT-22/schematic";
 import sym__E_S_P32 from "./ESP32/schematic";
+import sym__E_S_P32_C3 from "./ESP32C3/schematic";
+import sym__E_S_P32_C6 from "./ESP32C6/schematic";
+import sym__E_S_P32_S3 from "./ESP32S3/schematic";
 import sym__E_S_P32_S_C from "./ESP32SC/schematic";
 import sym_logic_and_gate from "./logic-and-gate/schematic";
 import sym_logic_buffer_gate from "./logic-buffer-gate/schematic";
@@ -146,6 +149,9 @@ import sym__R_P4_B from "./RP4B/schematic";
 export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-dht22": sym__D_H_T_22,
   "openhw-esp32": sym__E_S_P32,
+  "openhw-esp32c3": sym__E_S_P32_C3,
+  "openhw-esp32c6": sym__E_S_P32_C6,
+  "openhw-esp32s3": sym__E_S_P32_S3,
   "openhw-esp32sc": sym__E_S_P32_S_C,
   "logic-and-gate": sym_logic_and_gate,
   "logic-buffer-gate": sym_logic_buffer_gate,

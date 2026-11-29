@@ -18,6 +18,11 @@ export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
 export { default as openhwEsp32 } from './ESP32/index';
 export { default as openhwEsp32Sc } from './ESP32SC/index';
+// ESP32-S3 / C3 / C6 board shells — same esp32sim host-bridge engine as the
+// classic A/B board, with chip-specific boot arg, ROM and pin maps. UI-only.
+export { default as openhwEsp32S3 } from './ESP32S3/index';
+export { default as openhwEsp32C3 } from './ESP32C3/index';
+export { default as openhwEsp32C6 } from './ESP32C6/index';
 // Raspberry Pi 3 B+ / 4 B / 5 board shells — CPython/Pyodide peripheral
 // simulation (see the rpi-pyodide-runner in the frontend). UI-only logic.
 export { default as openhwPi3 } from './PI3/index';

@@ -1,0 +1,35 @@
+<svg width="100%" height="100%" viewBox="0 0 156.25 282.5" xmlns="http://www.w3.org/2000/svg" data-component="openhw-esp32c6" data-bind-root="true">
+  <!-- Pin header art for the esp32sim host-bridge board shell. The runner lives in the frontend. -->
+  <rect x="1" y="1" width="154.25" height="280.5" rx="6" fill="#152a2f" stroke="#2f7d73" />
+  <rect x="12" y="20" width="132.25" height="242.5" rx="4" fill="#1b3b3e" stroke="#3f9c8f" stroke-width="0.7" />
+  <text x="78.125" y="135.25" text-anchor="middle" dominant-baseline="middle" fill="#d7f5ec" font-size="13" font-weight="bold" font-family="sans-serif">ESP32-C6</text>
+  <text x="78.125" y="153.25" text-anchor="middle" dominant-baseline="middle" fill="#8fd8c6" font-size="8" font-family="sans-serif">RISC-V · 160 MHz · Wi-Fi 6</text>
+  <text x="78.125" y="169.25" text-anchor="middle" dominant-baseline="middle" fill="#6fae9f" font-size="7" font-family="sans-serif">esp32sim · host bridge</text>
+  <circle cx="7.5" cy="37.8" r="2.5" fill="#9fd8c6" data-pin="EN" />
+  <circle cx="7.5" cy="52.8" r="2.5" fill="#9fd8c6" data-pin="0" />
+  <circle cx="7.5" cy="67.8" r="2.5" fill="#9fd8c6" data-pin="1" />
+  <circle cx="7.5" cy="82.8" r="2.5" fill="#9fd8c6" data-pin="2" />
+  <circle cx="7.5" cy="97.8" r="2.5" fill="#9fd8c6" data-pin="3" />
+  <circle cx="7.5" cy="112.8" r="2.5" fill="#9fd8c6" data-pin="4" />
+  <circle cx="7.5" cy="127.8" r="2.5" fill="#9fd8c6" data-pin="5" />
+  <circle cx="7.5" cy="142.8" r="2.5" fill="#9fd8c6" data-pin="6" />
+  <circle cx="7.5" cy="157.8" r="2.5" fill="#9fd8c6" data-pin="7" />
+  <circle cx="7.5" cy="172.8" r="2.5" fill="#9fd8c6" data-pin="8" />
+  <circle cx="7.5" cy="187.8" r="2.5" fill="#9fd8c6" data-pin="9" />
+  <circle cx="7.5" cy="202.8" r="2.5" fill="#9fd8c6" data-pin="10" />
+  <circle cx="7.5" cy="217.8" r="2.5" fill="#9fd8c6" data-pin="GND.2" />
+  <circle cx="7.5" cy="232.8" r="2.5" fill="#9fd8c6" data-pin="VIN" />
+  <circle cx="157.8" cy="37.5" r="2.5" fill="#9fd8c6" data-pin="12" />
+  <circle cx="157.8" cy="52.5" r="2.5" fill="#9fd8c6" data-pin="13" />
+  <circle cx="157.8" cy="67.5" r="2.5" fill="#9fd8c6" data-pin="14" />
+  <circle cx="157.8" cy="82.5" r="2.5" fill="#9fd8c6" data-pin="15" />
+  <circle cx="157.8" cy="97.5" r="2.5" fill="#9fd8c6" data-pin="16" />
+  <circle cx="157.8" cy="112.5" r="2.5" fill="#9fd8c6" data-pin="18" />
+  <circle cx="157.8" cy="127.5" r="2.5" fill="#9fd8c6" data-pin="19" />
+  <circle cx="157.8" cy="142.5" r="2.5" fill="#9fd8c6" data-pin="20" />
+  <circle cx="157.8" cy="157.5" r="2.5" fill="#9fd8c6" data-pin="21" />
+  <circle cx="157.8" cy="172.5" r="2.5" fill="#9fd8c6" data-pin="22" />
+  <circle cx="157.8" cy="187.5" r="2.5" fill="#9fd8c6" data-pin="23" />
+  <circle cx="157.8" cy="202.5" r="2.5" fill="#9fd8c6" data-pin="GND.1" />
+  <circle cx="157.8" cy="217.5" r="2.5" fill="#9fd8c6" data-pin="3V3" />
+</svg>
