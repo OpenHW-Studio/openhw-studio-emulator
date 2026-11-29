@@ -29,8 +29,9 @@ sit exactly on one of its edges (supplies on top/bottom, I/O on left/right,
 boards around the perimeter) and no two pins share a coordinate.
 `node scripts/gen-schematics.mjs` regenerates the deterministic rectangle/board
 stubs; files marked `HAND-WRITTEN OVERRIDE` are skipped. `npm run build` runs
-`gen-schematics --check` plus `scripts/validate-schematics.mjs`, which verifies
-body bounds, edge placement, uniqueness and manifest pin ids for all 139
+`gen-schematics --check` plus `scripts/validate-schematics.mjs`, which asserts
+100% coverage (one symbol per manifest-backed folder) and verifies body bounds,
+edge placement, uniqueness and exactly-one-manifest-pin-id for all 157
 components.
 
 ### Runtime Notes (March 2026)
