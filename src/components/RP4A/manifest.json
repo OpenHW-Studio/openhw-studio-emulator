@@ -2,6 +2,7 @@
   "type": "openhw-rp4a",
   "label": "Raspberry Pi 4 B (Pyodide / rp4a)",
   "description": "Raspberry Pi 4 B rp4a — CPython/Pyodide peripheral simulation (openhw-pi4 alias preserved)",
+  "tooltip": "Raspberry Pi 4 B — Pyodide / CPython peripheral model (rp4a).\nPython scripts + deterministic GPIO/I2C/SPI/PWM models, virtual time.\nNo Linux, no ARM CPU, no guest boot. Legacy openhw-pi4 is a hidden runtime alias.",
   "group": "Boards",
   "board": true,
   "w": 156.25,

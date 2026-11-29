@@ -2,6 +2,7 @@
   "type": "openhw-rp4b",
   "label": "Raspberry Pi 4 B (Linux sbc-emu / rp4b)",
   "description": "Raspberry Pi 4 B rp4b — real Linux guest booted from a snapshot by sbc-emu; four opt-in host hooks",
+  "tooltip": "Raspberry Pi 4 B — real Linux guest on sbc-emu WASM (rp4b).\nBoots AArch64 Linux from a snapshot; UART shell + GPIO/IIO host hooks.\nDistinct engine from rp4a/Pyodide — this is the Linux Pi 4 tile.",
   "group": "Boards",
   "board": true,
   "w": 156.25,

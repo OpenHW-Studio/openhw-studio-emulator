@@ -140,6 +140,8 @@ import sym__P_I5 from "./PI5/schematic";
 import sym__P_I_R__Motion__Sensor from "./PIR-Motion-Sensor/schematic";
 import sym__Raindrop_module from "./Raindrop-module/schematic";
 import sym__Raindrop_pad from "./Raindrop-pad/schematic";
+import sym__R_P4_A from "./RP4A/schematic";
+import sym__R_P4_B from "./RP4B/schematic";
 
 export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-dht22": sym__D_H_T_22,
@@ -281,6 +283,8 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "wokwi-pir-motion-sensor": sym__P_I_R__Motion__Sensor,
   "openhw-raindrop-module": sym__Raindrop_module,
   "openhw-raindrop-pad": sym__Raindrop_pad,
+  "openhw-rp4a": sym__R_P4_A,
+  "openhw-rp4b": sym__R_P4_B,
 };
 
 export function getSchematic(type: string): SchematicSymbol | undefined {
