@@ -1,0 +1,176 @@
+{
+  "type": "openhw-mcp3008",
+  "label": "MCP3008 8-ch SPI ADC",
+  "group": "Sensors",
+  "description": "MCP3008 8-ch SPI ADC — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 96,
+  "h": 64,
+  "attrs": {
+    "vref": "5.0",
+    "ch0": "0.0",
+    "ch1": "1.0",
+    "ch2": "2.0",
+    "ch3": "3.0",
+    "ch4": "4.0",
+    "ch5": "1.5",
+    "ch6": "2.5",
+    "ch7": "3.5"
+  },
+  "pins": [
+    {
+      "id": "VDD",
+      "type": "power",
+      "x": 10,
+      "y": 62,
+      "description": "VDD power"
+    },
+    {
+      "id": "VREF",
+      "type": "power",
+      "x": 22,
+      "y": 62,
+      "description": "VREF power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 34,
+      "y": 62,
+      "description": "GND power"
+    },
+    {
+      "id": "CLK",
+      "type": "input",
+      "x": 46,
+      "y": 62,
+      "description": "CLK input"
+    },
+    {
+      "id": "DIN",
+      "type": "input",
+      "x": 58,
+      "y": 62,
+      "description": "DIN input"
+    },
+    {
+      "id": "DOUT",
+      "type": "output",
+      "x": 70,
+      "y": 62,
+      "description": "DOUT output"
+    },
+    {
+      "id": "CS",
+      "type": "input",
+      "x": 82,
+      "y": 62,
+      "description": "CS input"
+    },
+    {
+      "id": "CH0",
+      "type": "analog",
+      "x": 8,
+      "y": 6,
+      "description": "CH0 analog"
+    },
+    {
+      "id": "CH1",
+      "type": "analog",
+      "x": 26,
+      "y": 6,
+      "description": "CH1 analog"
+    },
+    {
+      "id": "CH2",
+      "type": "analog",
+      "x": 44,
+      "y": 6,
+      "description": "CH2 analog"
+    },
+    {
+      "id": "CH3",
+      "type": "analog",
+      "x": 62,
+      "y": 6,
+      "description": "CH3 analog"
+    },
+    {
+      "id": "CH4",
+      "type": "analog",
+      "x": 80,
+      "y": 6,
+      "description": "CH4 analog"
+    },
+    {
+      "id": "CH5",
+      "type": "analog",
+      "x": 8,
+      "y": 18,
+      "description": "CH5 analog"
+    },
+    {
+      "id": "CH6",
+      "type": "analog",
+      "x": 26,
+      "y": 18,
+      "description": "CH6 analog"
+    },
+    {
+      "id": "CH7",
+      "type": "analog",
+      "x": 44,
+      "y": 18,
+      "description": "CH7 analog"
+    }
+  ],
+  "telemetry": {
+    "template": "CH=${state.channel} CODE=${state.code} VOLTS=${state.voltage} FRAME=${state.frame}",
+    "criticalKeys": [
+      "state.channel",
+      "state.code",
+      "state.voltage",
+      "state.frame"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VDD",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "voltage",
+      "f1": "code"
+    }
+  },
+  "ui": {
+    "svg": "./mcp3008.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 64
+  }
+}

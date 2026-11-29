@@ -26,6 +26,7 @@ import sym__M_Q2_gas_sensor from "./MQ2-gas-sensor/schematic";
 import sym_5w_speaker from "./openhw-5w-speaker/schematic";
 import sym_6502 from "./openhw-6502/schematic";
 import sym_6mm_pushbutton from "./openhw-6mm-pushbutton/schematic";
+import sym_74hc138 from "./openhw-74hc138/schematic";
 import sym_74hc165 from "./openhw-74hc165/schematic";
 import sym_74hc595 from "./openhw-74hc595/schematic";
 import sym_7segment from "./openhw-7segment/schematic";
@@ -34,6 +35,7 @@ import sym_8085 from "./openhw-8085/schematic";
 import sym_8086 from "./openhw-8086/schematic";
 import sym_8088 from "./openhw-8088/schematic";
 import sym_a4988 from "./openhw-a4988/schematic";
+import sym_ads1115 from "./openhw-ads1115/schematic";
 import sym_adxl345 from "./openhw-adxl345/schematic";
 import sym_analog_joystick from "./openhw-analog-joystick/schematic";
 import sym_arduino_mega from "./openhw-arduino-mega/schematic";
@@ -42,6 +44,7 @@ import sym_arduino_sensor_shield from "./openhw-arduino-sensor-shield/schematic"
 import sym_arduino_uno from "./openhw-arduino-uno/schematic";
 import sym_attiny85 from "./openhw-attiny85/schematic";
 import sym_battery from "./openhw-battery/schematic";
+import sym_bh1750 from "./openhw-bh1750/schematic";
 import sym_biaxial_stepper from "./openhw-biaxial-stepper/schematic";
 import sym_bmp180 from "./openhw-bmp180/schematic";
 import sym_breadboard from "./openhw-breadboard/schematic";
@@ -54,6 +57,7 @@ import sym_charger from "./openhw-charger/schematic";
 import sym_diode from "./openhw-diode/schematic";
 import sym_ds1307_rtc from "./openhw-ds1307-rtc/schematic";
 import sym_ds18b20 from "./openhw-ds18b20/schematic";
+import sym_ds3231 from "./openhw-ds3231/schematic";
 import sym_e_Paper_Display from "./openhw-ePaperDisplay/schematic";
 import sym_esp32_cam from "./openhw-esp32-cam/schematic";
 import sym_hc_sr04 from "./openhw-hc-sr04/schematic";
@@ -63,6 +67,7 @@ import sym_hx711_50 from "./openhw-hx711_50/schematic";
 import sym_ili9341 from "./openhw-ili9341/schematic";
 import sym_ili9341_touch from "./openhw-ili9341-touch/schematic";
 import sym_image from "./openhw-image/schematic";
+import sym_ina219 from "./openhw-ina219/schematic";
 import sym_inmp441 from "./openhw-inmp441/schematic";
 import sym_ir_receiver from "./openhw-ir-receiver/schematic";
 import sym_ir_remote from "./openhw-ir-remote/schematic";
@@ -78,6 +83,8 @@ import sym_logic_analyzer from "./openhw-logic-analyzer/schematic";
 import sym_ltdc_display from "./openhw-ltdc-display/schematic";
 import sym_max7219 from "./openhw-max7219/schematic";
 import sym_max98357 from "./openhw-max98357/schematic";
+import sym_mcp23017 from "./openhw-mcp23017/schematic";
+import sym_mcp3008 from "./openhw-mcp3008/schematic";
 import sym_membrane_keypad from "./openhw-membrane-keypad/schematic";
 import sym_mfrc522 from "./openhw-mfrc522/schematic";
 import sym_microbit_v2 from "./openhw-microbit-v2/schematic";
@@ -94,6 +101,7 @@ import sym_ntc_temperature_sensor from "./openhw-ntc-temperature-sensor/schemati
 import sym_ntc_thermistor from "./openhw-ntc-thermistor/schematic";
 import sym_pca9685 from "./openhw-pca9685/schematic";
 import sym_pca9865 from "./openhw-pca9865/schematic";
+import sym_pcf8574 from "./openhw-pcf8574/schematic";
 import sym_pcm5102 from "./openhw-pcm5102/schematic";
 import sym_photodiode from "./openhw-photodiode/schematic";
 import sym_photoresistor from "./openhw-photoresistor/schematic";
@@ -113,12 +121,14 @@ import sym_rotary_encoder from "./openhw-rotary-encoder/schematic";
 import sym_rv32 from "./openhw-rv32/schematic";
 import sym_sd_card from "./openhw-sd-card/schematic";
 import sym_servo from "./openhw-servo/schematic";
+import sym_sht31 from "./openhw-sht31/schematic";
 import sym_simulation_monitor from "./openhw-simulation-monitor/schematic";
 import sym_slide_potentiometer from "./openhw-slide-potentiometer/schematic";
 import sym_slide_switch from "./openhw-slide-switch/schematic";
 import sym_soil_moisture_sensor from "./openhw-soil-moisture-sensor/schematic";
 import sym_sph0645 from "./openhw-sph0645/schematic";
 import sym_ssd1306_oled from "./openhw-ssd1306-oled/schematic";
+import sym_st7735 from "./openhw-st7735/schematic";
 import sym_stepper_motor from "./openhw-stepper-motor/schematic";
 import sym_stm32_bluepill from "./openhw-stm32-bluepill/schematic";
 import sym_stm32_gd32f103c8 from "./openhw-stm32-gd32f103c8/schematic";
@@ -133,8 +143,11 @@ import sym_stm32f401 from "./openhw-stm32f401/schematic";
 import sym_stm32f407ve from "./openhw-stm32f407ve/schematic";
 import sym_stm32f411 from "./openhw-stm32f411/schematic";
 import sym_stm32f429 from "./openhw-stm32f429/schematic";
+import sym_tb6612fng from "./openhw-tb6612fng/schematic";
 import sym_text from "./openhw-text/schematic";
 import sym_tm1637_7segment from "./openhw-tm1637-7segment/schematic";
+import sym_ttp223 from "./openhw-ttp223/schematic";
+import sym_uln2003 from "./openhw-uln2003/schematic";
 import sym_usb_device from "./openhw-usb-device/schematic";
 import sym_z80 from "./openhw-z80/schematic";
 import sym__P_I3 from "./PI3/schematic";
@@ -172,6 +185,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-5w-speaker": sym_5w_speaker,
   "openhw-6502": sym_6502,
   "openhw-pushbutton-6mm": sym_6mm_pushbutton,
+  "openhw-74hc138": sym_74hc138,
   "openhw-74hc165": sym_74hc165,
   "openhw-74hc595": sym_74hc595,
   "openhw-7segment": sym_7segment,
@@ -180,6 +194,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-8086": sym_8086,
   "openhw-8088": sym_8088,
   "openhw-a4988": sym_a4988,
+  "openhw-ads1115": sym_ads1115,
   "openhw-adxl345": sym_adxl345,
   "openhw-analog-joystick": sym_analog_joystick,
   "openhw-arduino-mega": sym_arduino_mega,
@@ -188,6 +203,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-arduino-uno": sym_arduino_uno,
   "openhw-attiny85": sym_attiny85,
   "openhw-battery": sym_battery,
+  "openhw-bh1750": sym_bh1750,
   "openhw-biaxial-stepper": sym_biaxial_stepper,
   "openhw-bmp180-breakout": sym_bmp180,
   "openhw-breadboard": sym_breadboard,
@@ -200,6 +216,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-diode": sym_diode,
   "openhw-ds1307-rtc": sym_ds1307_rtc,
   "openhw-ds18b20": sym_ds18b20,
+  "openhw-ds3231": sym_ds3231,
   "openhw-ePaperDisplay": sym_e_Paper_Display,
   "openhw-esp32-cam": sym_esp32_cam,
   "openhw-hc-sr04": sym_hc_sr04,
@@ -209,6 +226,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-ili9341": sym_ili9341,
   "openhw-ili9341-touch": sym_ili9341_touch,
   "openhw-image": sym_image,
+  "openhw-ina219": sym_ina219,
   "openhw-inmp441": sym_inmp441,
   "openhw-ir-receiver": sym_ir_receiver,
   "openhw-ir-remote": sym_ir_remote,
@@ -224,6 +242,8 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-ltdc-display": sym_ltdc_display,
   "openhw-max7219": sym_max7219,
   "openhw-max98357": sym_max98357,
+  "openhw-mcp23017": sym_mcp23017,
+  "openhw-mcp3008": sym_mcp3008,
   "openhw-membrane-keypad": sym_membrane_keypad,
   "openhw-mfrc522": sym_mfrc522,
   "openhw-microbit-v2": sym_microbit_v2,
@@ -240,6 +260,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-ntc-thermistor": sym_ntc_thermistor,
   "openhw-pca9685": sym_pca9685,
   "openhw-pca9865": sym_pca9865,
+  "openhw-pcf8574": sym_pcf8574,
   "openhw-pcm5102": sym_pcm5102,
   "openhw-photodiode": sym_photodiode,
   "openhw-photoresistor": sym_photoresistor,
@@ -259,12 +280,14 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-rv32": sym_rv32,
   "openhw-sd-card": sym_sd_card,
   "openhw-servo": sym_servo,
+  "openhw-sht31": sym_sht31,
   "openhw-simulation-monitor": sym_simulation_monitor,
   "openhw-slide-potentiometer": sym_slide_potentiometer,
   "openhw-slide-switch": sym_slide_switch,
   "openhw-soil-moisture-sensor": sym_soil_moisture_sensor,
   "openhw-sph0645": sym_sph0645,
   "openhw-ssd1306-oled": sym_ssd1306_oled,
+  "openhw-st7735": sym_st7735,
   "openhw-stepper-motor": sym_stepper_motor,
   "openhw-stm32-bluepill": sym_stm32_bluepill,
   "openhw-stm32-gd32f103c8": sym_stm32_gd32f103c8,
@@ -279,8 +302,11 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-stm32f407ve": sym_stm32f407ve,
   "openhw-stm32f411": sym_stm32f411,
   "openhw-stm32f429": sym_stm32f429,
+  "openhw-tb6612fng": sym_tb6612fng,
   "openhw-text": sym_text,
   "openhw-tm1637-7segment": sym_tm1637_7segment,
+  "openhw-ttp223": sym_ttp223,
+  "openhw-uln2003": sym_uln2003,
   "openhw-usb-device": sym_usb_device,
   "openhw-z80": sym_z80,
   "openhw-pi3": sym__P_I3,

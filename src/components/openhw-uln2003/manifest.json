@@ -1,0 +1,113 @@
+{
+  "type": "openhw-uln2003",
+  "label": "ULN2003 Stepper Driver",
+  "group": "Actuators",
+  "description": "ULN2003 Stepper Driver — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 96,
+  "h": 60,
+  "attrs": {
+    "stepMode": "half",
+    "stepsPerRev": "4096"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 58,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 26,
+      "y": 58,
+      "description": "GND power"
+    },
+    {
+      "id": "IN1",
+      "type": "input",
+      "x": 40,
+      "y": 58,
+      "description": "IN1 input"
+    },
+    {
+      "id": "IN2",
+      "type": "input",
+      "x": 52,
+      "y": 58,
+      "description": "IN2 input"
+    },
+    {
+      "id": "IN3",
+      "type": "input",
+      "x": 64,
+      "y": 58,
+      "description": "IN3 input"
+    },
+    {
+      "id": "IN4",
+      "type": "input",
+      "x": 76,
+      "y": 58,
+      "description": "IN4 input"
+    },
+    {
+      "id": "COM",
+      "type": "power",
+      "x": 88,
+      "y": 58,
+      "description": "COM power"
+    }
+  ],
+  "telemetry": {
+    "template": "PHASE=${state.phase} STEPS=${state.steps} DIR=${state.direction} ANGLE=${state.angle}",
+    "criticalKeys": [
+      "state.phase",
+      "state.steps",
+      "state.direction",
+      "state.angle"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "angle",
+      "f1": "steps"
+    }
+  },
+  "ui": {
+    "svg": "./uln2003.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 60
+  }
+}

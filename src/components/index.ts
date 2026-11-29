@@ -158,6 +158,22 @@ export { default as openhwRaindropPad } from './Raindrop-pad';
 export { default as openhwDht22 } from './DHT-22';
 export { default as openhwText } from './openhw-text';
 export { default as openhwImage } from './openhw-image';
+
+// Deterministic peripheral models added with host-bridge I/O (I2C/SPI/PWM/digital).
+export { default as openhwADS1115 } from './openhw-ads1115';
+export { default as openhwSHT31 } from './openhw-sht31';
+export { default as openhwBH1750 } from './openhw-bh1750';
+export { default as openhwINA219 } from './openhw-ina219';
+export { default as openhwDS3231 } from './openhw-ds3231';
+export { default as openhwMCP3008 } from './openhw-mcp3008';
+export { default as openhwMCP23017 } from './openhw-mcp23017';
+export { default as openhwPCF8574 } from './openhw-pcf8574';
+export { default as openhwULN2003 } from './openhw-uln2003';
+export { default as openhwTB6612FNG } from './openhw-tb6612fng';
+export { default as openhwTTP223 } from './openhw-ttp223';
+export { default as openhw74HC138 } from './openhw-74hc138';
+export { default as openhwST7735 } from './openhw-st7735';
+export { driveLogicPin, cyclesToUs, numericAttr, disconnectedPins, issue } from './bridge-drive';
     // Removed duplicate export
 export { FullCircuitValidator, analyzeCodeHardwareSync, ProtocolAnalyzer, runUnifiedValidation } from '../circuit-validation/index.js';
 

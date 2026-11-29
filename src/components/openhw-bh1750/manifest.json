@@ -1,0 +1,111 @@
+{
+  "type": "openhw-bh1750",
+  "label": "BH1750 Light Sensor",
+  "group": "Sensors",
+  "description": "BH1750 Light Sensor — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 86,
+  "h": 54,
+  "attrs": {
+    "address": "0x23",
+    "lux": "320",
+    "mtreg": "69",
+    "mode": "0x10"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 52,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 26,
+      "y": 52,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 44,
+      "y": 52,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 58,
+      "y": 52,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "ADDR",
+      "type": "input",
+      "x": 74,
+      "y": 52,
+      "description": "ADDR input"
+    }
+  ],
+  "telemetry": {
+    "template": "LUX=${state.lux} RAW=${state.raw} MODE=${state.mode} MT=${state.mtreg}",
+    "criticalKeys": [
+      "state.lux",
+      "state.raw",
+      "state.mode",
+      "state.mtreg"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "lux",
+      "f1": "raw"
+    }
+  },
+  "ui": {
+    "svg": "./bh1750.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 86,
+    "h": 54
+  }
+}

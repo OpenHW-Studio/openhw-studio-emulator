@@ -1,0 +1,132 @@
+{
+  "type": "openhw-ina219",
+  "label": "INA219 Current Monitor",
+  "group": "Sensors",
+  "description": "INA219 Current Monitor — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 100,
+  "h": 64,
+  "attrs": {
+    "address": "0x40",
+    "busVoltage": "5.0",
+    "shuntVoltage": "0.0125",
+    "shuntOhms": "0.1"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 62,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 24,
+      "y": 62,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 40,
+      "y": 62,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 52,
+      "y": 62,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "A0",
+      "type": "input",
+      "x": 64,
+      "y": 62,
+      "description": "A0 input"
+    },
+    {
+      "id": "A1",
+      "type": "input",
+      "x": 76,
+      "y": 62,
+      "description": "A1 input"
+    },
+    {
+      "id": "VIN+",
+      "type": "analog",
+      "x": 10,
+      "y": 6,
+      "description": "VIN+ analog"
+    },
+    {
+      "id": "VIN-",
+      "type": "analog",
+      "x": 88,
+      "y": 6,
+      "description": "VIN- analog"
+    }
+  ],
+  "telemetry": {
+    "template": "VBUS=${state.busVoltage} VSHUNT=${state.shuntVoltage} CURR=${state.current} PWR=${state.power}",
+    "criticalKeys": [
+      "state.busVoltage",
+      "state.shuntVoltage",
+      "state.current",
+      "state.power"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "busVoltage",
+      "f1": "current"
+    }
+  },
+  "ui": {
+    "svg": "./ina219.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 64
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "type": "openhw-st7735",
+  "label": "ST7735 SPI TFT 128x160",
+  "group": "Displays",
+  "description": "ST7735 SPI TFT 128x160 — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 104,
+  "h": 72,
+  "attrs": {
+    "width": "128",
+    "height": "160",
+    "background": "0x0000"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 70,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 24,
+      "y": 70,
+      "description": "GND power"
+    },
+    {
+      "id": "CS",
+      "type": "input",
+      "x": 38,
+      "y": 70,
+      "description": "CS input"
+    },
+    {
+      "id": "RESET",
+      "type": "input",
+      "x": 50,
+      "y": 70,
+      "description": "RESET input"
+    },
+    {
+      "id": "DC",
+      "type": "input",
+      "x": 62,
+      "y": 70,
+      "description": "DC input"
+    },
+    {
+      "id": "MOSI",
+      "type": "input",
+      "x": 74,
+      "y": 70,
+      "description": "MOSI input"
+    },
+    {
+      "id": "SCK",
+      "type": "input",
+      "x": 86,
+      "y": 70,
+      "description": "SCK input"
+    },
+    {
+      "id": "LED",
+      "type": "power",
+      "x": 98,
+      "y": 70,
+      "description": "LED power"
+    }
+  ],
+  "telemetry": {
+    "template": "X=${state.cursorX} Y=${state.cursorY} PIXELS=${state.written} CMD=${state.lastCommand}",
+    "criticalKeys": [
+      "state.cursorX",
+      "state.cursorY",
+      "state.written",
+      "state.lastCommand"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "written",
+      "f1": "lastCommand"
+    }
+  },
+  "ui": {
+    "svg": "./st7735.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 104,
+    "h": 72
+  }
+}
