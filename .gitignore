@@ -137,3 +137,6 @@ Thumbs.db
 *.ino
 *.hex
 temp/
+tmp/
+.tmp-vitest/
+test-results/

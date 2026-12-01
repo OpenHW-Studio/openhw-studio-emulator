@@ -71,6 +71,27 @@
       "8051": [
         "ANL P1, #${NOTMASK}"
       ]
+    },
+    "esp32s3": {
+      "setup": "pinMode(${A}, OUTPUT);\ndigitalWrite(${A}, HIGH);",
+      "loop": "// LED on GPIO ${A} stays driven HIGH by the host bridge."
+    },
+    "esp32c3": {
+      "setup": "pinMode(${A}, OUTPUT);\ndigitalWrite(${A}, HIGH);",
+      "loop": "// LED on GPIO ${A} stays driven HIGH by the host bridge."
+    },
+    "esp32c6": {
+      "setup": "pinMode(${A}, OUTPUT);\ndigitalWrite(${A}, HIGH);",
+      "loop": "// LED on GPIO ${A} stays driven HIGH by the host bridge."
+    },
+    "pi": {
+      "globals": "import RPi.GPIO as GPIO\nGPIO.setmode(GPIO.BCM)\nGPIO.setup(${A}, GPIO.OUT)",
+      "setup": "GPIO.output(${A}, GPIO.HIGH)\nprint(\"AUTO_LED_${COMP_SUFFIX}=ON\")",
+      "loop": "# LED holds HIGH; telemetry reads the host model"
+    },
+    "rp4b": {
+      "setup": "echo ${A} > /sys/class/gpio/export 2>/dev/null\necho out > /sys/class/gpio/gpio${A}/direction\necho 1 > /sys/class/gpio/gpio${A}/value\necho AUTO_LED=ON > /dev/ttyAMA0",
+      "loop": "# GPIO holds HIGH; sbc-emu samples it into the host LED model"
     }
   },
   "autowiring": {

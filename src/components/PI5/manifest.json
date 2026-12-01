@@ -1,7 +1,7 @@
 {
   "type": "openhw-pi5",
   "label": "Raspberry Pi 5 (Pyodide)",
-  "description": "Raspberry Pi 5 \u2014 CPython/Pyodide peripheral simulation (no Linux/ARM)",
+  "description": "Raspberry Pi 5 — CPython/Pyodide peripheral simulation (no Linux/ARM)",
   "group": "Boards",
   "board": true,
   "w": 156.25,
@@ -212,5 +212,26 @@
     "y": 0,
     "w": 156.25,
     "h": 312.5
+  },
+  "autocode": {
+    "family": "pyodide-pi",
+    "engine": "pyodide",
+    "language": "python",
+    "variant": "pi",
+    "pinRoles": {
+      "A": "17",
+      "K": "GND.1",
+      "1l": "26",
+      "2l": "GND.1",
+      "SDA": "2",
+      "SCL": "3",
+      "DIN": "19",
+      "CLK": "18",
+      "CS": "21",
+      "MISO": "9",
+      "PWM": "18",
+      "SIG": "5"
+    },
+    "note": "BCM pin numbers proven by tests/e2e/rpi-boards.spec.js and rpi-protocols.spec.js: GPIO17 LED, GPIO26 button, GPIO2/3 I2C, GPIO18/19/21 MAX7219, GPIO18 PWM, GPIO5 MCP3008 ADC."
   }
 }

@@ -1,84 +1,113 @@
 {
-    "type": "openhw-potentiometer",
-    "label": "Rotary Potentiometer",
-    "description": "Rotary potentiometer (variable resistor). Outputs an analog voltage proportional to the knob's rotation angle. Use with analogRead() on an Arduino analog pin.",
-    "group": "Sensors",
-    "width": 120,
-    "height": 120,
+  "type": "openhw-potentiometer",
+  "label": "Rotary Potentiometer",
+  "description": "Rotary potentiometer (variable resistor). Outputs an analog voltage proportional to the knob's rotation angle. Use with analogRead() on an Arduino analog pin.",
+  "group": "Sensors",
+  "width": 120,
+  "height": 120,
+  "w": 120,
+  "h": 120,
+  "attrs": {
+    "value": "50",
+    "breadboard": {
+      "anchorPin": "SIG"
+    }
+  },
+  "telemetry": {
+    "template": "value=${state.value}",
+    "criticalKeys": [
+      "state.value"
+    ]
+  },
+  "pins": [
+    {
+      "id": "1",
+      "x": 45,
+      "y": 108,
+      "type": "power",
+      "description": "GND"
+    },
+    {
+      "id": "SIG",
+      "x": 60,
+      "y": 108,
+      "type": "analog",
+      "description": "SIG"
+    },
+    {
+      "id": "2",
+      "x": 75,
+      "y": 108,
+      "type": "power",
+      "description": "VCC"
+    }
+  ],
+  "autowiring": {
+    "connections": [
+      {
+        "from": "1",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "SIG",
+        "to": "arduino:A0"
+      },
+      {
+        "from": "2",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "setup": "// Potentiometer connected to ${SIG}",
+      "loop": "int potVal_${COMP_SUFFIX} = analogRead(${SIG});\nfloat voltage_${COMP_SUFFIX} = potVal_${COMP_SUFFIX} * (3.3 / 1023.0);\nSerial.print(\"Pot: \");\nSerial.print(potVal_${COMP_SUFFIX});\nSerial.print(\" | \");\nSerial.print(voltage_${COMP_SUFFIX}, 2);\nSerial.println(\" V\");\ndelay(200);"
+    },
+    "esp32s3": {
+      "globals": "",
+      "setup": "Serial.begin(115200);",
+      "loop": "Serial.print(\"ADC=\");\nSerial.println(analogRead(${SIG}));\ndelay(200);"
+    },
+    "esp32c3": {
+      "globals": "",
+      "setup": "Serial.begin(115200);",
+      "loop": "Serial.print(\"ADC=\");\nSerial.println(analogRead(${SIG}));\ndelay(200);"
+    },
+    "esp32c6": {
+      "globals": "",
+      "setup": "Serial.begin(115200);",
+      "loop": "Serial.print(\"ADC=\");\nSerial.println(analogRead(${SIG}));\ndelay(200);"
+    },
+    "pi": {
+      "globals": "from gpiozero import MCP3008\nadc_${COMP_SUFFIX} = MCP3008(channel=5)",
+      "setup": "print(\"AUTO_ADC_${COMP_SUFFIX}=\" + str(adc_${COMP_SUFFIX}.read()))",
+      "loop": "# gpiozero MCP3008 SAR samples the wired potentiometer"
+    },
+    "rp4b": {
+      "setup": "echo AUTO_ADC=$(cat /sys/bus/iio/devices/iio:device1/in_voltage${SIG}_raw) > /dev/ttyAMA0",
+      "loop": "# MCP3008 IIO hook supplies the wired potentiometer channel"
+    }
+  },
+  "sab": {
+    "slotKind": 5,
+    "fields": {
+      "f0": "value"
+    }
+  },
+  "ui": {
+    "svg": "./potentiometer.svg",
+    "interactive": [
+      "rotate"
+    ]
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
     "w": 120,
-    "h": 120,
-    "attrs": {
-        "value": "50",
-        "breadboard": {
-            "anchorPin": "SIG"
-        }
-    },
-    "telemetry": {
-        "template": "value=${state.value}",
-        "criticalKeys": [
-            "state.value"
-        ]
-    },
-    "pins": [
-        {
-            "id": "1",
-            "x": 45,
-            "y": 108,
-            "type": "power",
-            "description": "GND"
-        },
-        {
-            "id": "SIG",
-            "x": 60,
-            "y": 108,
-            "type": "analog",
-            "description": "SIG"
-        },
-        {
-            "id": "2",
-            "x": 75,
-            "y": 108,
-            "type": "power",
-            "description": "VCC"
-        }
-    ],
-    "autowiring": {
-        "connections": [
-            {
-                "from": "1",
-                "to": "arduino:GND"
-            },
-            {
-                "from": "SIG",
-                "to": "arduino:A0"
-            },
-            {
-                "from": "2",
-                "to": "arduino:3V3"
-            }
-        ]
-    },
-    "autocoding": {
-        "arduino": {
-            "setup": "// Potentiometer connected to ${SIG}",
-            "loop": "int potVal_${COMP_SUFFIX} = analogRead(${SIG});\nfloat voltage_${COMP_SUFFIX} = potVal_${COMP_SUFFIX} * (3.3 / 1023.0);\nSerial.print(\"Pot: \");\nSerial.print(potVal_${COMP_SUFFIX});\nSerial.print(\" | \");\nSerial.print(voltage_${COMP_SUFFIX}, 2);\nSerial.println(\" V\");\ndelay(200);"
-        }
-    },
-    "sab": {
-        "slotKind": 5,
-        "fields": {
-            "f0": "value"
-        }
-    },
-    "ui": {
-        "svg": "./potentiometer.svg",
-        "interactive": [
-            "rotate"
-        ]
-    },
-    "sim": {
-        "runtime": "js",
-        "validation": "inline"
-    },
-    "bounds": {"x": 0, "y": 0, "w": 120, "h": 120}
+    "h": 120
+  }
 }

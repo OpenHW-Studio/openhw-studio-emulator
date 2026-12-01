@@ -42,29 +42,66 @@
   ],
   "telemetry": {
     "template": "Temp=${state.temp}°C, Pres=${state.pressure}Pa",
-    "criticalKeys": ["state.temp", "state.pressure"]
+    "criticalKeys": [
+      "state.temp",
+      "state.pressure"
+    ]
   },
   "autowiring": {
     "connections": [
-      { "from": "GND", "to": "arduino:GND" },
-      { "from": "VIN", "to": "arduino:3V3" },
-      { "from": "SDA", "to": "arduino:A4", "i2c": true },
-      { "from": "SCL", "to": "arduino:A5", "i2c": true }
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VIN",
+        "to": "arduino:3V3"
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      }
     ]
   },
   "autocoding": {
-    "libraries": ["Adafruit BMP085 Library"],
+    "libraries": [
+      "Adafruit BMP085 Library"
+    ],
     "arduino": {
       "globals": "#include <Wire.h>\n#include <Adafruit_BMP085.h>\nAdafruit_BMP085 bmp_${COMP_SUFFIX};",
       "setup": "if (!bmp_${COMP_SUFFIX}.begin()) {\n  Serial.println(\"Could not find a valid BMP085 sensor, check wiring!\");\n  while (1) {}\n}",
       "loop": "Serial.print(\"Temperature = \");\nSerial.print(bmp_${COMP_SUFFIX}.readTemperature());\nSerial.println(\" *C\");\ndelay(1000);"
+    },
+    "rp4b": {
+      "setup": "echo AUTO_TEMP=$(cat /sys/bus/iio/devices/iio:device0/in_temp_input) > /dev/ttyAMA0",
+      "loop": "# BME280/BMP180 IIO hook supplies host sensor truth"
     }
   },
-    "sab": {
-        "slotKind": 4,
-        "fields": {"f0": "temperature", "f1": "pressure"}
-    },
-    "ui": {"svg": "./bmp180.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 72, "h": 50}
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "temperature",
+      "f1": "pressure"
+    }
+  },
+  "ui": {
+    "svg": "./bmp180.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 50
+  }
 }

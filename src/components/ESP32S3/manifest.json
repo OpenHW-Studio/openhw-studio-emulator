@@ -1,7 +1,7 @@
 {
   "type": "openhw-esp32s3",
   "label": "ESP32-S3 (esp32sim)",
-  "description": "ESP32-S3 DevKitC-1 \u2014 dual-core Xtensa LX7 @ 240 MHz on the esp32sim host-bridge engine (board arg 'none')",
+  "description": "ESP32-S3 DevKitC-1 — dual-core Xtensa LX7 @ 240 MHz on the esp32sim host-bridge engine (board arg 'none')",
   "group": "Boards",
   "board": true,
   "w": 156.25,
@@ -199,5 +199,29 @@
     "y": 0,
     "w": 156.25,
     "h": 312.5
+  },
+  "autocode": {
+    "family": "esp32s3",
+    "engine": "esp32sim",
+    "language": "arduino",
+    "variant": "arduino",
+    "pinRoles": {
+      "A": "5",
+      "K": "GND.1",
+      "1l": "4",
+      "2l": "GND.1",
+      "SDA": "6",
+      "SCL": "7",
+      "DIN": "14",
+      "CLK": "12",
+      "MISO": "13",
+      "CS": "15",
+      "PWM": "16",
+      "SIG": "2",
+      "BCLK": "18",
+      "WS": "19",
+      "DOUT": "20"
+    },
+    "note": "Host-bridge pins proven by tests/e2e/esp32sim-chips.spec.js: GPIO5 LED, GPIO4 button, GPIO6/7 I2C, GPIO12/13/14/15 SPI, GPIO16 LEDC PWM, GPIO2 ADC1, GPIO18/19/20 I2S."
   }
 }

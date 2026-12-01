@@ -1,45 +1,137 @@
 {
-    "type": "openhw-ssd1306-oled",
-    "label": "SSD1306 OLED 128x64",
-    "group": "Outputs",
-    "w": 135,
-    "h": 120,
-    "attrs": { "i2cAddress": "0x3C", "breadboard": { "anchorPin": "GND" } },
-    "telemetry": {
-        "template": "vramDirty=${state.vramDirty}, updateCount=${state.updateCount}, i2cBytes=${state.i2cBytes}",
-        "criticalKeys": ["state.vramDirty", "state.updateCount"]
+  "type": "openhw-ssd1306-oled",
+  "label": "SSD1306 OLED 128x64",
+  "group": "Outputs",
+  "w": 135,
+  "h": 120,
+  "attrs": {
+    "i2cAddress": "0x3C",
+    "breadboard": {
+      "anchorPin": "GND"
+    }
+  },
+  "telemetry": {
+    "template": "vramDirty=${state.vramDirty}, updateCount=${state.updateCount}, i2cBytes=${state.i2cBytes}",
+    "criticalKeys": [
+      "state.vramDirty",
+      "state.updateCount"
+    ]
+  },
+  "pins": [
+    {
+      "id": "GND",
+      "x": 30,
+      "y": 7.5,
+      "type": "power"
     },
-    "pins": [
-        { "id": "GND", "x": 30, "y": 7.5, "type": "power" },
-        { "id": "VCC", "x": 45, "y": 7.5, "type": "power" },
-        { "id": "SCL", "x": 60, "y": 7.5, "type": "input" },
-        { "id": "SDA", "x": 75, "y": 7.5, "type": "bidirectional" }
+    {
+      "id": "VCC",
+      "x": 45,
+      "y": 7.5,
+      "type": "power"
+    },
+    {
+      "id": "SCL",
+      "x": 60,
+      "y": 7.5,
+      "type": "input"
+    },
+    {
+      "id": "SDA",
+      "x": 75,
+      "y": 7.5,
+      "type": "bidirectional"
+    }
+  ],
+  "autowiring": {
+    "externalPullups": false,
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [
+      "Adafruit SSD1306",
+      "Adafruit GFX Library"
     ],
-    "autowiring": {
-        "externalPullups": false,
-        "connections": [
-            { "from": "GND", "to": "arduino:GND" },
-            { "from": "VCC", "to": "arduino:5V" },
-            { "from": "SCL", "to": "arduino:A5", "i2c": true },
-            { "from": "SDA", "to": "arduino:A4", "i2c": true }
-        ]
+    "arduino": {
+      "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
+      "setup": "display_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();",
+      "loop": "display_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(1);\ndisplay_${COMP_SUFFIX}.setCursor(0, 0);\ndisplay_${COMP_SUFFIX}.println(\"SSD1306 OLED\");\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setCursor(20, 30);\ndisplay_${COMP_SUFFIX}.print(millis() / 1000);\ndisplay_${COMP_SUFFIX}.println(\" s\");\ndisplay_${COMP_SUFFIX}.display();\ndelay(1000);"
     },
-    "autocoding": {
-        "libraries": ["Adafruit SSD1306", "Adafruit GFX Library"],
-        "arduino": {
-            "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
-            "setup": "display_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();",
-            "loop": "display_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(1);\ndisplay_${COMP_SUFFIX}.setCursor(0, 0);\ndisplay_${COMP_SUFFIX}.println(\"SSD1306 OLED\");\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setCursor(20, 30);\ndisplay_${COMP_SUFFIX}.print(millis() / 1000);\ndisplay_${COMP_SUFFIX}.println(\" s\");\ndisplay_${COMP_SUFFIX}.display();\ndelay(1000);"
-        }
+    "esp32s3": {
+      "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
     },
-    "sab": {
-        "slotKind": 3,
-        "fields": {"i0": "displayOn"}
+    "esp32c3": {
+      "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
     },
-    "ui": {"svg": "./ssd1306-oled.svg", "interactive": []},
-    "sim": {"runtime": "wasm", "validation": "inline"},
-    "wasm": {"abi": 1, "file": "./core/ssd1306_oled_core_bg.wasm",
-        "exports": ["create", "destroy", "update", "mark_dirty", "on_i2c", "get_state_ptr"],
-        "fallback": "js"},
-    "bounds": {"x": 0, "y": 0, "w": 135, "h": 120}
+    "esp32c6": {
+      "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
+    },
+    "pi": {
+      "globals": "import smbus\nbus_${COMP_SUFFIX} = smbus.SMBus(1)",
+      "setup": "# I2C bus 1: SDA=GPIO${SDA}, SCL=GPIO${SCL}\nfor cmd in [0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0x8d, 0x14, 0x20, 0x00, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xcf, 0xd9, 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0xaf]:\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x00, [cmd])\nfor _ in range(8):\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x40, [0xff] * 128)\nprint(\"AUTO_OLED_${COMP_SUFFIX}=ON\")",
+      "loop": "# SSD1306 VRAM stays lit in the host model"
+    },
+    "rp4b": {
+      "setup": "# I2C: SDA=GPIO${SDA}, SCL=GPIO${SCL}\n/bin/guestbus i2cw 3c 00 ae af\n/bin/guestbus i2cw 3c 40 ff ff ff ff ff ff ff ff\necho AUTO_OLED=ON > /dev/ttyAMA0",
+      "loop": "# guestbus I2C writes reach the wired SSD1306 host model"
+    }
+  },
+  "sab": {
+    "slotKind": 3,
+    "fields": {
+      "i0": "displayOn"
+    }
+  },
+  "ui": {
+    "svg": "./ssd1306-oled.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "wasm",
+    "validation": "inline"
+  },
+  "wasm": {
+    "abi": 1,
+    "file": "./core/ssd1306_oled_core_bg.wasm",
+    "exports": [
+      "create",
+      "destroy",
+      "update",
+      "mark_dirty",
+      "on_i2c",
+      "get_state_ptr"
+    ],
+    "fallback": "js"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 135,
+    "h": 120
+  }
 }

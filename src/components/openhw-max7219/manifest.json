@@ -15,28 +15,95 @@
     ]
   },
   "pins": [
-    { "id": "VCC", "x": 0, "y": 30, "type": "power" },
-    { "id": "GND", "x": 0, "y": 45, "type": "power" },
-    { "id": "DIN", "x": 0, "y": 60, "type": "input" },
-    { "id": "CS",  "x": 0, "y": 75, "type": "input" },
-    { "id": "CLK", "x": 0, "y": 90, "type": "input" },
-    { "id": "VCC_OUT", "x": 180, "y": 30, "type": "power" },
-    { "id": "GND_OUT", "x": 180, "y": 45, "type": "power" },
-    { "id": "DOUT",    "x": 180, "y": 60, "type": "output" },
-    { "id": "CS_OUT",  "x": 180, "y": 75, "type": "output" },
-    { "id": "CLK_OUT", "x": 180, "y": 90, "type": "output" }
+    {
+      "id": "VCC",
+      "x": 0,
+      "y": 30,
+      "type": "power"
+    },
+    {
+      "id": "GND",
+      "x": 0,
+      "y": 45,
+      "type": "power"
+    },
+    {
+      "id": "DIN",
+      "x": 0,
+      "y": 60,
+      "type": "input"
+    },
+    {
+      "id": "CS",
+      "x": 0,
+      "y": 75,
+      "type": "input"
+    },
+    {
+      "id": "CLK",
+      "x": 0,
+      "y": 90,
+      "type": "input"
+    },
+    {
+      "id": "VCC_OUT",
+      "x": 180,
+      "y": 30,
+      "type": "power"
+    },
+    {
+      "id": "GND_OUT",
+      "x": 180,
+      "y": 45,
+      "type": "power"
+    },
+    {
+      "id": "DOUT",
+      "x": 180,
+      "y": 60,
+      "type": "output"
+    },
+    {
+      "id": "CS_OUT",
+      "x": 180,
+      "y": 75,
+      "type": "output"
+    },
+    {
+      "id": "CLK_OUT",
+      "x": 180,
+      "y": 90,
+      "type": "output"
+    }
   ],
   "autowiring": {
     "connections": [
-      { "from": "VCC", "to": "arduino:5V" },
-      { "from": "GND", "to": "arduino:GND" },
-      { "from": "CLK", "to": "arduino:SCK" },
-      { "from": "DIN", "to": "arduino:MOSI" },
-      { "from": "CS", "to": "arduino:SS" }
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "CLK",
+        "to": "arduino:SCK"
+      },
+      {
+        "from": "DIN",
+        "to": "arduino:MOSI"
+      },
+      {
+        "from": "CS",
+        "to": "arduino:SS"
+      }
     ]
   },
   "autocoding": {
-    "libraries": ["LedControl"],
+    "libraries": [
+      "LedControl"
+    ],
     "arduino": {
       "globals": "#include <LedControl.h>\n\nLedControl lc_${COMP_SUFFIX} = LedControl(${DIN}, ${CLK}, ${CS}, 1);",
       "setup": "lc_${COMP_SUFFIX}.shutdown(0, false);\nlc_${COMP_SUFFIX}.setIntensity(0, 8);\nlc_${COMP_SUFFIX}.clearDisplay(0);\n// Welcome Message (H)\nlc_${COMP_SUFFIX}.setRow(0,0,0b01100110);\nlc_${COMP_SUFFIX}.setRow(0,1,0b01100110);\nlc_${COMP_SUFFIX}.setRow(0,2,0b01100110);\nlc_${COMP_SUFFIX}.setRow(0,3,0b01111110);\nlc_${COMP_SUFFIX}.setRow(0,4,0b01111110);\nlc_${COMP_SUFFIX}.setRow(0,5,0b01100110);\nlc_${COMP_SUFFIX}.setRow(0,6,0b01100110);\nlc_${COMP_SUFFIX}.setRow(0,7,0b01100110);\ndelay(2000);",
@@ -46,13 +113,50 @@
       "globals": "#include <LedControl.h>\n\nLedControl lc_${COMP_SUFFIX} = LedControl(${DIN}, ${CLK}, ${CS}, 1);",
       "setup": "lc_${COMP_SUFFIX}.shutdown(0, false);\nlc_${COMP_SUFFIX}.setIntensity(0, 8);\nlc_${COMP_SUFFIX}.clearDisplay(0);\n// Welcome Message (H)\nlc_${COMP_SUFFIX}.setRow(0,0,B01100110);\nlc_${COMP_SUFFIX}.setRow(0,1,B01100110);\nlc_${COMP_SUFFIX}.setRow(0,2,B01100110);\nlc_${COMP_SUFFIX}.setRow(0,3,B01111110);\nlc_${COMP_SUFFIX}.setRow(0,4,B01111110);\nlc_${COMP_SUFFIX}.setRow(0,5,B01100110);\nlc_${COMP_SUFFIX}.setRow(0,6,B01100110);\nlc_${COMP_SUFFIX}.setRow(0,7,B01100110);\ndelay(2000);",
       "loop": "// Dot Matrix ready for animation."
+    },
+    "esp32s3": {
+      "globals": "#include <SPI.h>",
+      "setup": "pinMode(${CS}, OUTPUT);\nSPI.begin(${CLK}, ${MISO}, ${DIN}, ${CS});\nauto wr_${COMP_SUFFIX} = [](uint8_t r, uint8_t v) { digitalWrite(${CS}, LOW); SPI.transfer(r); SPI.transfer(v); digitalWrite(${CS}, HIGH); };\nwr_${COMP_SUFFIX}(0x0C, 0x01); wr_${COMP_SUFFIX}(0x0A, 0x08); wr_${COMP_SUFFIX}(0x0B, 0x07);\nwr_${COMP_SUFFIX}(0x01, 0x7E); wr_${COMP_SUFFIX}(0x02, 0x30);\nSerial.begin(115200);\nSerial.println(\"MAX7219=DRAWN\");",
+      "loop": "// matrix holds the drawn frame (host SPI bridge truth)"
+    },
+    "esp32c3": {
+      "globals": "#include <SPI.h>",
+      "setup": "pinMode(${CS}, OUTPUT);\nSPI.begin(${CLK}, ${MISO}, ${DIN}, ${CS});\nauto wr_${COMP_SUFFIX} = [](uint8_t r, uint8_t v) { digitalWrite(${CS}, LOW); SPI.transfer(r); SPI.transfer(v); digitalWrite(${CS}, HIGH); };\nwr_${COMP_SUFFIX}(0x0C, 0x01); wr_${COMP_SUFFIX}(0x0A, 0x08); wr_${COMP_SUFFIX}(0x0B, 0x07);\nwr_${COMP_SUFFIX}(0x01, 0x7E); wr_${COMP_SUFFIX}(0x02, 0x30);\nSerial.begin(115200);\nSerial.println(\"MAX7219=DRAWN\");",
+      "loop": "// matrix holds the drawn frame (host SPI bridge truth)"
+    },
+    "esp32c6": {
+      "globals": "#include <SPI.h>",
+      "setup": "pinMode(${CS}, OUTPUT);\nSPI.begin(${CLK}, ${MISO}, ${DIN}, ${CS});\nauto wr_${COMP_SUFFIX} = [](uint8_t r, uint8_t v) { digitalWrite(${CS}, LOW); SPI.transfer(r); SPI.transfer(v); digitalWrite(${CS}, HIGH); };\nwr_${COMP_SUFFIX}(0x0C, 0x01); wr_${COMP_SUFFIX}(0x0A, 0x08); wr_${COMP_SUFFIX}(0x0B, 0x07);\nwr_${COMP_SUFFIX}(0x01, 0x7E); wr_${COMP_SUFFIX}(0x02, 0x30);\nSerial.begin(115200);\nSerial.println(\"MAX7219=DRAWN\");",
+      "loop": "// matrix holds the drawn frame (host SPI bridge truth)"
+    },
+    "pi": {
+      "globals": "import spidev\nspi_${COMP_SUFFIX} = spidev.SpiDev()\nspi_${COMP_SUFFIX}.open(0, 0)",
+      "setup": "spi_${COMP_SUFFIX}.xfer([0x0f, 0x01])\nspi_${COMP_SUFFIX}.xfer([0x01, 0xff])\nprint(\"AUTO_MAX7219_${COMP_SUFFIX}=ON\")",
+      "loop": "# MAX7219 matrix holds the frame in the host model"
+    },
+    "rp4b": {
+      "setup": "/bin/guestbus spiw 0f 01\n/bin/guestbus spiw 01 ff\necho AUTO_MAX7219=ON > /dev/ttyAMA0",
+      "loop": "# guestbus SPI writes reach the wired MAX7219 host model"
     }
   },
-    "sab": {
-        "slotKind": 3,
-        "fields": {"i0": "shutdown"}
-    },
-    "ui": {"svg": "./max7219.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 180, "h": 120}
+  "sab": {
+    "slotKind": 3,
+    "fields": {
+      "i0": "shutdown"
+    }
+  },
+  "ui": {
+    "svg": "./max7219.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 120
+  }
 }

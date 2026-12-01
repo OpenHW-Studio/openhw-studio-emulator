@@ -1,7 +1,7 @@
 {
   "type": "openhw-esp32c3",
   "label": "ESP32-C3 (esp32sim)",
-  "description": "ESP32-C3-DevKitM-1 \u2014 single-core RISC-V @ 160 MHz on the esp32sim host-bridge engine (board arg 'esp32c3')",
+  "description": "ESP32-C3-DevKitM-1 — single-core RISC-V @ 160 MHz on the esp32sim host-bridge engine (board arg 'esp32c3')",
   "group": "Boards",
   "board": true,
   "w": 156.25,
@@ -175,5 +175,29 @@
     "y": 0,
     "w": 156.25,
     "h": 282.5
+  },
+  "autocode": {
+    "family": "esp32c3",
+    "engine": "esp32sim",
+    "language": "arduino",
+    "variant": "arduino",
+    "pinRoles": {
+      "A": "5",
+      "K": "GND.1",
+      "1l": "4",
+      "2l": "GND.1",
+      "SDA": "6",
+      "SCL": "7",
+      "DIN": "14",
+      "CLK": "12",
+      "MISO": "13",
+      "CS": "15",
+      "PWM": "16",
+      "SIG": "2",
+      "BCLK": "18",
+      "WS": "19",
+      "DOUT": "20"
+    },
+    "note": "Host-bridge pins proven by tests/e2e/esp32sim-chips.spec.js: GPIO5 LED, GPIO4 button, GPIO6/7 I2C, GPIO12/13/14/15 SPI, GPIO16 LEDC PWM, GPIO2 ADC1, GPIO18/19/20 I2S."
   }
 }

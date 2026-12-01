@@ -213,5 +213,38 @@
     "y": 0,
     "w": 156.25,
     "h": 312.5
+  },
+  "autocode": {
+    "family": "sbc-emu",
+    "engine": "sbc-emu",
+    "language": "shell",
+    "variant": "rp4b",
+    "pinRoles": {
+      "A": "17",
+      "K": "GND.1",
+      "1l": "26",
+      "2l": "GND.1",
+      "SDA": "2",
+      "SCL": "3",
+      "DIN": "19",
+      "CLK": "18",
+      "CS": "21",
+      "MISO": "9",
+      "SIG": "5",
+      "PWM": "18"
+    },
+    "gpioBase": 512,
+    "sysfsRoles": [
+      "A",
+      "1l"
+    ],
+    "i2c": {
+      "ssd1306": "3c",
+      "bme280": "76"
+    },
+    "spi": {
+      "mcp3008": "0:1"
+    },
+    "note": "Only GPIO17 out / GPIO27 in / BME280 I2C / MCP3008 SPI hooks are bridged by sbc-emu (boards-registry family rp4b)."
   }
 }
