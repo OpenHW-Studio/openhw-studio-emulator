@@ -1,0 +1,255 @@
+// Unit tests for the deterministic peripheral models.
+// Node 22 can execute the real TypeScript sources with type transformation;
+// the small mirror below only appends `.ts` to relative import specifiers so
+// the same extensionless imports Vite resolves also resolve in `node --test`.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { validateComponentManifest } from './component-schema.js';
+
+const repo = process.cwd();
+const src = path.join(repo, 'src');
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'emulator-components-'));
+const folders = [
+  'openhw-ads1115', 'openhw-sht31', 'openhw-bh1750', 'openhw-ina219', 'openhw-ds3231',
+  'openhw-mcp3008', 'openhw-mcp23017', 'openhw-pcf8574', 'openhw-uln2003',
+  'openhw-tb6612fng', 'openhw-ttp223', 'openhw-74hc138', 'openhw-st7735',
+];
+const files = [
+  'components/BaseComponent.ts', 'components/bridge-drive.ts',
+  'protocol-handlers/i2c-device.ts', 'protocol-handlers/spi-device.ts', 'protocol-handlers/pwm-device.ts',
+  'components/openhw-7segment/logic.ts',
+  ...folders.map((f) => `components/${f}/logic.ts`),
+];
+for (const rel of files) {
+  const dest = path.join(tempRoot, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  const source = fs.readFileSync(path.join(src, rel), 'utf8');
+  const js = source.replace(/from\s+(['"])(\.[^'"]+)\1/g, (m, q, spec) =>
+    /\.ts$|\.json$|\.js$/.test(spec) ? m : `from ${q}${spec}.ts${q}`);
+  fs.writeFileSync(dest, js);
+}
+fs.writeFileSync(path.join(tempRoot, 'package.json'), '{"type":"module"}\n');
+
+const load = async (rel, name) => {
+  const mod = await import(pathToFileURL(path.join(tempRoot, rel)).href);
+  return mod[name];
+};
+const manifests = Object.fromEntries(folders.map((f) => [f,
+  JSON.parse(fs.readFileSync(path.join(src, 'components', f, 'manifest.json'), 'utf8'))]));
+const make = async (folder, cls, attrs = {}) => {
+  const Klass = await load(`components/${folder}/logic.ts`, cls);
+  const manifest = { ...manifests[folder], attrs: { ...manifests[folder].attrs, ...attrs } };
+  const inst = new Klass(`${folder}_1`, manifest);
+  const drives = [];
+  inst._boardNetOf = (pin) => `board:${pin}`;
+  inst._driveBoardPin = (boardPin, high) => drives.push([boardPin, high]);
+  return { inst, drives };
+};
+
+test('all new manifests are schema-valid and have unique pin ids', () => {
+  for (const folder of folders) {
+    const manifest = manifests[folder];
+    assert.ok(validateComponentManifest(manifest).valid, `${folder} manifest invalid`);
+    const ids = manifest.pins.map((p) => p.id);
+    assert.equal(new Set(ids).size, ids.length, `${folder} has duplicate pins`);
+  }
+});
+
+test('ADS1115 converts a selected single-ended channel and drives ALERT', async () => {
+  const { inst, drives } = await make('openhw-ads1115', 'ADS1115Logic', { ain0: '1.65', gain: '2' });
+  inst.update(0);
+  // Config: OS=1, MUX=AIN0/GND (0x4000), PGA +/-2.048 (2<<9), 128 SPS.
+  inst.onI2CWriteRegister(0x01, [0xc4, 0x83]);
+  inst.update(9_000_000); // 1/128 s at 16 cycles/us
+  const bytes = inst.onI2CReadRequest(0x00, 2);
+  const code = (bytes[0] << 8) | bytes[1];
+  assert.equal(code, Math.round(1.65 / 2.048 * 32767));
+  assert.equal(inst.state.channel, 'AIN0-GND');
+  assert.equal(inst.getPinVoltage('ALERT'), 5);
+  assert.ok(drives.some(([p]) => p === 'board:ALERT'));
+});
+
+test('SHT31 measurement has valid CRCs and decodes back to the modelled values', async () => {
+  const { inst } = await make('openhw-sht31', 'SHT31Logic', { temperature: '31.5', humidity: '62' });
+  inst.onI2CWriteRegister(0x2c, [0x06]);
+  inst.update(0);
+  inst.update(16_000_000);
+  const frame = inst.onI2CReadRequest(0x00, 6);
+  const shtCrc = await load('components/openhw-sht31/logic.ts', 'shtCrc');
+  assert.equal(frame[2], shtCrc(frame.slice(0, 2)));
+  assert.equal(frame[5], shtCrc(frame.slice(3, 5)));
+  const tRaw = (frame[0] << 8) | frame[1];
+  const hRaw = (frame[3] << 8) | frame[4];
+  assert.ok(Math.abs((tRaw / 65535 * 175) - 45 - 31.5) < 0.01);
+  assert.ok(Math.abs((hRaw / 65535 * 100) - 62) < 0.01);
+});
+
+test('BH1750 reports modelled lux with MTreg scaling', async () => {
+  const { inst } = await make('openhw-bh1750', 'BH1750Logic', { lux: '240', mtreg: '69' });
+  inst.onI2CWriteRegister(0x10, []);
+  inst.update(0);
+  inst.update(130_000_000);
+  const [hi, lo] = inst.onI2CReadRequest(0x00, 2);
+  assert.equal((hi << 8) | lo, Math.round(240 / 1.2));
+});
+
+test('INA219 scales shunt/bus/current/power and address pins', async () => {
+  const { inst } = await make('openhw-ina219', 'INA219Logic', { busVoltage: '5', shuntVoltage: '0.0125', shuntOhms: '0.1' });
+  const read16 = (reg) => { const b = inst.onI2CReadRequest(reg, 2); return (b[0] << 8) | b[1]; };
+  assert.equal(read16(0x01), Math.round(0.0125 / 0.00004));
+  assert.equal(read16(0x02) >> 3, Math.round(5 / 0.004));
+  assert.equal(read16(0x04), Math.round(0.125 / 0.0001));
+  assert.equal(read16(0x03), Math.round(0.625 / 0.002));
+  inst.onPinStateChange('A0', true);
+  assert.equal(inst.getI2CAddress(), 0x41);
+});
+
+test('DS3231 BCD time advances from cycles and SQW toggles', async () => {
+  const { inst, drives } = await make('openhw-ds3231', 'DS3231Logic', { epoch: '1767225600' });
+  inst.onI2CWriteRegister(0x00, [0x05]);
+  inst.onI2CWriteRegister(0x07, [0x00]); // INTCN clear -> 1 Hz SQW
+  inst.update(0);
+  inst.update(16_000_000);
+  assert.equal(inst.onI2CReadRequest(0x00, 1)[0], 0x06);
+  inst.update(24_000_000);
+  assert.equal(inst.getPinVoltage('SQW'), 0);
+  assert.ok(drives.some(([p]) => p === 'board:SQW'));
+});
+
+test('MCP3008 returns the selected channel in the SPI reply', async () => {
+  const { inst } = await make('openhw-mcp3008', 'MCP3008Logic', { ch1: '2.5', vref: '5' });
+  inst.onPinStateChange('CS', false);
+  assert.equal(inst.onSPIByte(0x90), 0x00); // single-ended CH1
+  const mid = inst.onSPIByte(0x00);
+  const low = inst.onSPIByte(0x00);
+  const code = (mid << 2) | (low >> 6);
+  assert.equal(code, 512);
+  assert.equal(inst.getCode(), 512);
+});
+
+test('MCP23017 writes output latches and raises INT on input change', async () => {
+  const { inst, drives } = await make('openhw-mcp23017', 'MCP23017Logic');
+  inst.onI2CWriteRegister(0x00, [0x00]); // all port A outputs
+  inst.onI2CWriteRegister(0x14, [0xa5]);
+  assert.equal(inst.getPinVoltage('GPIOA0'), 5);
+  assert.equal(inst.getPinVoltage('GPIOA1'), 0);
+  assert.ok(drives.some(([p, high]) => p === 'board:GPIOA0' && high));
+  inst.onI2CWriteRegister(0x00, [0xff]); // inputs
+  inst.onI2CWriteRegister(0x04, [0x01]); // GPINTEN bit 0
+  inst.onPinStateChange('GPIOA0', false);
+  assert.equal(inst.getPinVoltage('INTA'), 0);
+  assert.ok(drives.some(([p, high]) => p === 'board:INTA' && !high));
+});
+
+test('PCF8574 quasi-bidirectional read reflects external low and asserts INT', async () => {
+  const { inst, drives } = await make('openhw-pcf8574', 'PCF8574Logic');
+  inst.onI2CWriteRegister(0x00, [0xff]);
+  assert.equal(inst.onI2CReadRequest(0x00, 1)[0], 0xff);
+  inst.onPinStateChange('P3', false);
+  assert.equal(inst.onI2CReadRequest(0x00, 1)[0], 0xf7);
+  assert.equal(inst.getPinVoltage('INT'), 0);
+  assert.ok(drives.some(([p, high]) => p === 'board:INT' && !high));
+});
+
+test('ULN2003 counts half-steps and infers direction from phase order', async () => {
+  const { inst } = await make('openhw-uln2003', 'ULN2003Logic');
+  const set = (v) => ['IN1', 'IN2', 'IN3', 'IN4'].forEach((p, i) => { inst.pins[p].voltage = (v & (1 << i)) ? 5 : 0; });
+  const seq = [0x01, 0x03, 0x02, 0x06, 0x04, 0x0c, 0x08, 0x09];
+  for (const v of seq) { set(v); inst.onPinStateChange('IN1'); }
+  assert.equal(inst.getSteps(), 7);
+  assert.equal(inst.getAngle(), 7 * 360 / 4096);
+  assert.equal(inst.state.direction, 1);
+  set(0x08); inst.onPinStateChange('IN1'); // reverse one step
+  assert.equal(inst.getSteps(), 6);
+  assert.equal(inst.state.direction, -1);
+});
+
+test('TB6612FNG maps PWM + direction pins to H-bridge outputs', async () => {
+  const { inst, drives } = await make('openhw-tb6612fng', 'TB6612FNGLogic');
+  inst.onPinStateChange('AIN1', true);
+  inst.onPWMSignal('PWMA', 1000, 0.6, 600);
+  assert.equal(inst.state.speedA, 0.6);
+  assert.equal(inst.state.dirA, 'forward');
+  assert.equal(inst.getPinVoltage('AO1'), 5);
+  assert.equal(inst.getPinVoltage('AO2'), 0);
+  inst.onPinStateChange('STBY', false);
+  assert.equal(inst.state.dirA, 'standby');
+  assert.equal(inst.getPinVoltage('AO1'), 0);
+  assert.ok(drives.some(([p]) => p === 'board:AO1'));
+});
+
+test('TTP223 holds the output for the configured cycle window', async () => {
+  const { inst } = await make('openhw-ttp223', 'TTP223Logic', { holdCycles: '100' });
+  inst.onEvent({ type: 'touch' });
+  assert.equal(inst.getPinVoltage('OUT'), 5);
+  inst.onEvent({ type: 'release', cycles: 1000 });
+  inst.update(1050);
+  assert.equal(inst.getPinVoltage('OUT'), 5);
+  inst.update(1100);
+  assert.equal(inst.getPinVoltage('OUT'), 0);
+});
+
+test('74HC138 drives exactly one active-low output', async () => {
+  const { inst, drives } = await make('openhw-74hc138', 'HC138Logic');
+  inst.pins.G1.voltage = 5;
+  inst.pins.A.voltage = 5;
+  inst.pins.B.voltage = 0;
+  inst.pins.C.voltage = 0;
+  inst.onPinStateChange('A');
+  assert.equal(inst.getSelected(), 1);
+  assert.equal(inst.getPinVoltage('Y1'), 0);
+  assert.equal(inst.getPinVoltage('Y0'), 5);
+  assert.equal(inst.getDecoded(), 0xfd);
+  assert.ok(drives.some(([p, high]) => p === 'board:Y1' && !high));
+});
+
+test('ST7735 writes RGB565 pixels into its persistent framebuffer', async () => {
+  const { inst } = await make('openhw-st7735', 'ST7735Logic');
+  inst.onPinStateChange('CS', false);
+  const data = (b) => { inst.pins.DC.voltage = 5; inst.onPinStateChange('DC', true); inst.onSPIByte(b); };
+  const cmd = (b) => { inst.pins.DC.voltage = 0; inst.onPinStateChange('DC', false); inst.onSPIByte(b); };
+  cmd(0x11); // sleep out
+  cmd(0x2a); [0, 5, 0, 6].forEach(data); // x window 5..6
+  cmd(0x2b); [0, 7, 0, 7].forEach(data); // y 7
+  cmd(0x2c);
+  [0x12, 0x34, 0xab, 0xcd].forEach(data);
+  assert.equal(inst.getPixel(5, 7), 0x1234);
+  assert.equal(inst.getPixel(6, 7), 0xabcd);
+  assert.equal(inst.getWritten(), 2);
+  assert.equal(inst.framebufferView().length, 128 * 160);
+});
+
+test('7-segment sync snapshot is a deep copy of the fixed state shape', async () => {
+  const SevenSeg = await load('components/openhw-7segment/logic.ts', 'Wokwi7SegmentLogic');
+  const inst = new SevenSeg('seg_1', { type: 'openhw-7segment', attrs: { digits: '2' }, pins: [], telemetry: {} });
+  inst.state.digitSegments[1].G = true;
+  inst.state.colon = true;
+  const originalDigit = inst.state.digitSegments[1];
+  const snap = inst.getSyncState();
+  assert.deepEqual(snap, {
+    digitSegments: [
+      { A: false, B: false, C: false, D: false, E: false, F: false, G: false, DP: false },
+      { A: false, B: false, C: false, D: false, E: false, F: false, G: true, DP: false },
+    ],
+    colon: true,
+  });
+  snap.digitSegments[1].G = false;
+  assert.equal(originalDigit.G, true); // mutating the snapshot cannot corrupt the source object
+});
+
+test('PWMProtocol still emits the same settled averages after the one-pass change', async () => {
+  const PWM = await load('protocol-handlers/pwm-device.ts', 'PWMProtocol');
+  const inst = new PWM('pwm_1', { type: 'openhw-buzzer', attrs: {}, pins: [{ id: 'IN+', type: 'input' }] });
+  let now = 0;
+  inst._runner = { getSimulatedTimeMs: () => (now += 20) };
+  for (let i = 0; i < 4; i++) inst.onPWM('IN+', { frequencyHz: 1000 + i, dutyCycle: 0.5, pulseUs: 500 + i, periodUs: 1000 });
+  assert.equal(inst.state.pwmFrequencyHz, 1001.5);
+  assert.equal(inst.state.pwmDutyCycle, 0.5);
+  assert.equal(inst.state.pwmPulseUs, 501.5);
+});
+
+test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

@@ -1,0 +1,21 @@
+<svg width="100%" height="100%" viewBox="0 0 96 68" xmlns="http://www.w3.org/2000/svg" data-component="openhw-pcf8574" data-bind-root="true">
+  <rect x="1" y="1" width="94" height="66" rx="5" fill="#0f172a" stroke="#334155" />
+  <rect x="12" y="12" width="72" height="44" rx="3" fill="#1e293b" stroke="#475569" />
+  <text x="48" y="37" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="9" font-family="sans-serif">PCF8574 I2C GPIO Expander</text>
+  <circle cx="12" cy="64" r="2.2" fill="#22c55e" data-pin="VCC" />
+  <circle cx="26" cy="64" r="2.2" fill="#22c55e" data-pin="GND" />
+  <circle cx="42" cy="64" r="2.2" fill="#94a3b8" data-pin="SCL" />
+  <circle cx="56" cy="64" r="2.2" fill="#94a3b8" data-pin="SDA" />
+  <circle cx="68" cy="64" r="2.2" fill="#94a3b8" data-pin="A0" />
+  <circle cx="78" cy="64" r="2.2" fill="#94a3b8" data-pin="A1" />
+  <circle cx="88" cy="64" r="2.2" fill="#94a3b8" data-pin="A2" />
+  <circle cx="10" cy="5" r="2.2" fill="#94a3b8" data-pin="INT" />
+  <circle cx="10" cy="64" r="2.2" fill="#94a3b8" data-pin="P0" />
+  <circle cx="21" cy="64" r="2.2" fill="#94a3b8" data-pin="P1" />
+  <circle cx="32" cy="64" r="2.2" fill="#94a3b8" data-pin="P2" />
+  <circle cx="43" cy="64" r="2.2" fill="#94a3b8" data-pin="P3" />
+  <circle cx="54" cy="64" r="2.2" fill="#94a3b8" data-pin="P4" />
+  <circle cx="65" cy="64" r="2.2" fill="#94a3b8" data-pin="P5" />
+  <circle cx="76" cy="64" r="2.2" fill="#94a3b8" data-pin="P6" />
+  <circle cx="87" cy="64" r="2.2" fill="#94a3b8" data-pin="P7" />
+</svg>

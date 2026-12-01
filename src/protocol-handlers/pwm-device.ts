@@ -83,17 +83,25 @@ export class PWMProtocol extends BaseComponent {
         }
 
         if (this.recentSamples.length === this.windowSize) {
-            // Check for stability (< 5% jitter)
-            const freqs = this.recentSamples.map(m => m.frequencyHz);
-            const pulses = this.recentSamples.map(m => m.pulseUs);
-
-            const maxFreq = Math.max(...freqs);
-            const minFreq = Math.min(...freqs);
-            const maxPulse = Math.max(...pulses);
-            const minPulse = Math.min(...pulses);
-
-            const avgFreq = freqs.reduce((a, b) => a + b, 0) / this.windowSize;
-            const avgPulse = pulses.reduce((a, b) => a + b, 0) / this.windowSize;
+            // Check for stability (< 5% jitter). One pass over the fixed
+            // four-sample window replaces six temporary arrays/reduce calls
+            // on this per-PWM-edge hot path; sums keep their original order.
+            let minFreq = Infinity, maxFreq = -Infinity;
+            let minPulse = Infinity, maxPulse = -Infinity;
+            let sumFreq = 0, sumPulse = 0, sumDuty = 0, sumPeriod = 0;
+            for (let i = 0; i < this.windowSize; i++) {
+                const s = this.recentSamples[i];
+                if (s.frequencyHz < minFreq) minFreq = s.frequencyHz;
+                if (s.frequencyHz > maxFreq) maxFreq = s.frequencyHz;
+                if (s.pulseUs < minPulse) minPulse = s.pulseUs;
+                if (s.pulseUs > maxPulse) maxPulse = s.pulseUs;
+                sumFreq += s.frequencyHz;
+                sumPulse += s.pulseUs;
+                sumDuty += s.dutyCycle;
+                sumPeriod += s.periodUs;
+            }
+            const avgFreq = sumFreq / this.windowSize;
+            const avgPulse = sumPulse / this.windowSize;
 
             const freqJitter = maxFreq - minFreq;
             const pulseJitter = maxPulse - minPulse;
@@ -102,8 +110,8 @@ export class PWMProtocol extends BaseComponent {
             if ((freqJitter / avgFreq < 0.05 || freqJitter < 5) &&
                 (pulseJitter / avgPulse < 0.05 || pulseJitter < 10)) {
 
-                const dutyCycle = this.recentSamples.reduce((a, b) => a + b.dutyCycle, 0) / this.windowSize;
-                const periodUs = this.recentSamples.reduce((a, b) => a + b.periodUs, 0) / this.windowSize;
+                const dutyCycle = sumDuty / this.windowSize;
+                const periodUs = sumPeriod / this.windowSize;
 
                 // Throttling Logic for Fast PWM UI Updates
                 const lastFreq = Number(this.state.pwmFrequencyHz || 0);

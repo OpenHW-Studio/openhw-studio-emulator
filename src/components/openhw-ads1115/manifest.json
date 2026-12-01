@@ -1,0 +1,149 @@
+{
+  "type": "openhw-ads1115",
+  "label": "ADS1115 16-bit ADC",
+  "group": "Sensors",
+  "description": "ADS1115 16-bit ADC — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 96,
+  "h": 62,
+  "attrs": {
+    "address": "0x48",
+    "ain0": "0.0",
+    "ain1": "1.65",
+    "ain2": "2.5",
+    "ain3": "3.3",
+    "gain": "1",
+    "dataRate": "128"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 10,
+      "y": 60,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 24,
+      "y": 60,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 38,
+      "y": 60,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 52,
+      "y": 60,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "ADDR",
+      "type": "input",
+      "x": 66,
+      "y": 60,
+      "description": "ADDR input"
+    },
+    {
+      "id": "ALERT",
+      "type": "output",
+      "x": 80,
+      "y": 60,
+      "description": "ALERT output"
+    },
+    {
+      "id": "AIN0",
+      "type": "analog",
+      "x": 8,
+      "y": 6,
+      "description": "AIN0 analog"
+    },
+    {
+      "id": "AIN1",
+      "type": "analog",
+      "x": 30,
+      "y": 6,
+      "description": "AIN1 analog"
+    },
+    {
+      "id": "AIN2",
+      "type": "analog",
+      "x": 52,
+      "y": 6,
+      "description": "AIN2 analog"
+    },
+    {
+      "id": "AIN3",
+      "type": "analog",
+      "x": 74,
+      "y": 6,
+      "description": "AIN3 analog"
+    }
+  ],
+  "telemetry": {
+    "template": "CH=${state.channel} CODE=${state.code} VOLTS=${state.voltage} ALERT=${state.alert}",
+    "criticalKeys": [
+      "state.channel",
+      "state.code",
+      "state.voltage",
+      "state.alert"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "voltage",
+      "f1": "code"
+    }
+  },
+  "ui": {
+    "svg": "./ads1115.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 62
+  }
+}

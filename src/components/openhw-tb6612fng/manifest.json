@@ -1,0 +1,163 @@
+{
+  "type": "openhw-tb6612fng",
+  "label": "TB6612FNG Dual Motor Driver",
+  "group": "Actuators",
+  "description": "TB6612FNG Dual Motor Driver — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 110,
+  "h": 76,
+  "attrs": {
+    "standby": "1",
+    "pwmFrequency": "1000"
+  },
+  "pins": [
+    {
+      "id": "VM",
+      "type": "power",
+      "x": 10,
+      "y": 74,
+      "description": "VM power"
+    },
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 22,
+      "y": 74,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 34,
+      "y": 74,
+      "description": "GND power"
+    },
+    {
+      "id": "STBY",
+      "type": "input",
+      "x": 46,
+      "y": 74,
+      "description": "STBY input"
+    },
+    {
+      "id": "PWMA",
+      "type": "pwm",
+      "x": 58,
+      "y": 74,
+      "description": "PWMA pwm"
+    },
+    {
+      "id": "AIN1",
+      "type": "input",
+      "x": 70,
+      "y": 74,
+      "description": "AIN1 input"
+    },
+    {
+      "id": "AIN2",
+      "type": "input",
+      "x": 82,
+      "y": 74,
+      "description": "AIN2 input"
+    },
+    {
+      "id": "PWMB",
+      "type": "pwm",
+      "x": 94,
+      "y": 74,
+      "description": "PWMB pwm"
+    },
+    {
+      "id": "BIN1",
+      "type": "input",
+      "x": 10,
+      "y": 8,
+      "description": "BIN1 input"
+    },
+    {
+      "id": "BIN2",
+      "type": "input",
+      "x": 24,
+      "y": 8,
+      "description": "BIN2 input"
+    },
+    {
+      "id": "AO1",
+      "type": "output",
+      "x": 10,
+      "y": 60,
+      "description": "AO1 output"
+    },
+    {
+      "id": "AO2",
+      "type": "output",
+      "x": 28,
+      "y": 60,
+      "description": "AO2 output"
+    },
+    {
+      "id": "BO1",
+      "type": "output",
+      "x": 72,
+      "y": 60,
+      "description": "BO1 output"
+    },
+    {
+      "id": "BO2",
+      "type": "output",
+      "x": 90,
+      "y": 60,
+      "description": "BO2 output"
+    }
+  ],
+  "telemetry": {
+    "template": "STBY=${state.standby} A=${state.speedA} DIRA=${state.dirA} B=${state.speedB} DIRB=${state.dirB}",
+    "criticalKeys": [
+      "state.standby",
+      "state.speedA",
+      "state.dirA",
+      "state.speedB",
+      "state.dirB"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "speedA",
+      "f1": "speedB"
+    }
+  },
+  "ui": {
+    "svg": "./tb6612fng.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 76
+  }
+}

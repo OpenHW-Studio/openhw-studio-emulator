@@ -1,4 +1,7 @@
 // Export everything from the emulator components package so the frontend can import it
+// Schematic View symbols live with each component in <component>/schematic.ts.
+export { SCHEMATICS, getSchematic } from './schematics';
+export type { SchematicSymbol, SchematicPin, SchematicPinSide } from './schematic-types';
 export { BaseComponent } from './BaseComponent';
 export { WasmComponent } from './WasmComponent';
 export { DisplayRenderContext, useDisplayRenderWorker } from '../display/DisplayRenderContext';
@@ -14,6 +17,23 @@ export { default as openhwPico2W } from './openhw-pico-2-w/index';
 export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
 export { default as openhwEsp32 } from './ESP32/index';
+export { default as openhwEsp32Sc } from './ESP32SC/index';
+// ESP32-S3 / C3 / C6 board shells — same esp32sim host-bridge engine as the
+// classic A/B board, with chip-specific boot arg, ROM and pin maps. UI-only.
+export { default as openhwEsp32S3 } from './ESP32S3/index';
+export { default as openhwEsp32C3 } from './ESP32C3/index';
+export { default as openhwEsp32C6 } from './ESP32C6/index';
+// Raspberry Pi 3 B+ / 4 B / 5 board shells — CPython/Pyodide peripheral
+// simulation (see the rpi-pyodide-runner in the frontend). UI-only logic.
+export { default as openhwPi3 } from './PI3/index';
+export { default as openhwPi4 } from './PI4/index';
+export { default as openhwPi5 } from './PI5/index';
+// rp4a (Pyodide; openhw-pi4 alias kept) and rp4b (Linux on sbc-emu) are two
+// different Pi 4 B boards with two different engines.
+export { default as openhwRp4a } from './RP4A/index';
+export { default as openhwRp4b } from './RP4B/index';
+// Host camera frame source for the Pi picamera2 driver.
+export { default as openhwCameraModule } from './openhw-camera-module/index';
 export { default as openhwEsp32Cam } from './openhw-esp32-cam/index';
 export { default as openhwMicrobitV2 } from './openhw-microbit-v2/index';
 export { default as openhwLtdcDisplay } from './openhw-ltdc-display/index';
@@ -138,6 +158,22 @@ export { default as openhwRaindropPad } from './Raindrop-pad';
 export { default as openhwDht22 } from './DHT-22';
 export { default as openhwText } from './openhw-text';
 export { default as openhwImage } from './openhw-image';
+
+// Deterministic peripheral models added with host-bridge I/O (I2C/SPI/PWM/digital).
+export { default as openhwADS1115 } from './openhw-ads1115';
+export { default as openhwSHT31 } from './openhw-sht31';
+export { default as openhwBH1750 } from './openhw-bh1750';
+export { default as openhwINA219 } from './openhw-ina219';
+export { default as openhwDS3231 } from './openhw-ds3231';
+export { default as openhwMCP3008 } from './openhw-mcp3008';
+export { default as openhwMCP23017 } from './openhw-mcp23017';
+export { default as openhwPCF8574 } from './openhw-pcf8574';
+export { default as openhwULN2003 } from './openhw-uln2003';
+export { default as openhwTB6612FNG } from './openhw-tb6612fng';
+export { default as openhwTTP223 } from './openhw-ttp223';
+export { default as openhw74HC138 } from './openhw-74hc138';
+export { default as openhwST7735 } from './openhw-st7735';
+export { driveLogicPin, cyclesToUs, numericAttr, disconnectedPins, issue } from './bridge-drive';
     // Removed duplicate export
 export { FullCircuitValidator, analyzeCodeHardwareSync, ProtocolAnalyzer, runUnifiedValidation } from '../circuit-validation/index.js';
 

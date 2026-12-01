@@ -1,0 +1,248 @@
+{
+  "type": "openhw-mcp23017",
+  "label": "MCP23017 GPIO Expander",
+  "group": "Modules",
+  "description": "MCP23017 GPIO Expander — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 110,
+  "h": 92,
+  "attrs": {
+    "address": "0x20"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 90,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 28,
+      "y": 90,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 44,
+      "y": 90,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 60,
+      "y": 90,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "A0",
+      "type": "input",
+      "x": 76,
+      "y": 90,
+      "description": "A0 input"
+    },
+    {
+      "id": "A1",
+      "type": "input",
+      "x": 88,
+      "y": 90,
+      "description": "A1 input"
+    },
+    {
+      "id": "A2",
+      "type": "input",
+      "x": 100,
+      "y": 90,
+      "description": "A2 input"
+    },
+    {
+      "id": "RESET",
+      "type": "input",
+      "x": 10,
+      "y": 8,
+      "description": "RESET input"
+    },
+    {
+      "id": "INTA",
+      "type": "output",
+      "x": 98,
+      "y": 8,
+      "description": "INTA output"
+    },
+    {
+      "id": "GPIOA0",
+      "type": "bidirectional",
+      "x": 10,
+      "y": 74,
+      "description": "GPIOA0 bidirectional"
+    },
+    {
+      "id": "GPIOA1",
+      "type": "bidirectional",
+      "x": 22,
+      "y": 74,
+      "description": "GPIOA1 bidirectional"
+    },
+    {
+      "id": "GPIOA2",
+      "type": "bidirectional",
+      "x": 34,
+      "y": 74,
+      "description": "GPIOA2 bidirectional"
+    },
+    {
+      "id": "GPIOA3",
+      "type": "bidirectional",
+      "x": 46,
+      "y": 74,
+      "description": "GPIOA3 bidirectional"
+    },
+    {
+      "id": "GPIOA4",
+      "type": "bidirectional",
+      "x": 58,
+      "y": 74,
+      "description": "GPIOA4 bidirectional"
+    },
+    {
+      "id": "GPIOA5",
+      "type": "bidirectional",
+      "x": 70,
+      "y": 74,
+      "description": "GPIOA5 bidirectional"
+    },
+    {
+      "id": "GPIOA6",
+      "type": "bidirectional",
+      "x": 82,
+      "y": 74,
+      "description": "GPIOA6 bidirectional"
+    },
+    {
+      "id": "GPIOA7",
+      "type": "bidirectional",
+      "x": 94,
+      "y": 74,
+      "description": "GPIOA7 bidirectional"
+    },
+    {
+      "id": "GPIOB0",
+      "type": "bidirectional",
+      "x": 10,
+      "y": 60,
+      "description": "GPIOB0 bidirectional"
+    },
+    {
+      "id": "GPIOB1",
+      "type": "bidirectional",
+      "x": 22,
+      "y": 60,
+      "description": "GPIOB1 bidirectional"
+    },
+    {
+      "id": "GPIOB2",
+      "type": "bidirectional",
+      "x": 34,
+      "y": 60,
+      "description": "GPIOB2 bidirectional"
+    },
+    {
+      "id": "GPIOB3",
+      "type": "bidirectional",
+      "x": 46,
+      "y": 60,
+      "description": "GPIOB3 bidirectional"
+    },
+    {
+      "id": "GPIOB4",
+      "type": "bidirectional",
+      "x": 58,
+      "y": 60,
+      "description": "GPIOB4 bidirectional"
+    },
+    {
+      "id": "GPIOB5",
+      "type": "bidirectional",
+      "x": 70,
+      "y": 60,
+      "description": "GPIOB5 bidirectional"
+    },
+    {
+      "id": "GPIOB6",
+      "type": "bidirectional",
+      "x": 82,
+      "y": 60,
+      "description": "GPIOB6 bidirectional"
+    },
+    {
+      "id": "GPIOB7",
+      "type": "bidirectional",
+      "x": 94,
+      "y": 60,
+      "description": "GPIOB7 bidirectional"
+    }
+  ],
+  "telemetry": {
+    "template": "IODIRA=${state.iodira} GPIOA=${state.gpioA} GPIOB=${state.gpioB} INT=${state.interrupt}",
+    "criticalKeys": [
+      "state.iodira",
+      "state.gpioA",
+      "state.gpioB",
+      "state.interrupt"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "gpioA",
+      "f1": "gpioB"
+    }
+  },
+  "ui": {
+    "svg": "./mcp23017.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 92
+  }
+}

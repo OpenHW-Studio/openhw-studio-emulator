@@ -1,0 +1,11 @@
+<svg width="100%" height="100%" viewBox="0 0 88 58" xmlns="http://www.w3.org/2000/svg" data-component="openhw-sht31" data-bind-root="true">
+  <rect x="1" y="1" width="86" height="56" rx="5" fill="#0f172a" stroke="#334155" />
+  <rect x="12" y="12" width="64" height="34" rx="3" fill="#1e293b" stroke="#475569" />
+  <text x="44" y="32" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="9" font-family="sans-serif">SHT31 Temp/Humidity</text>
+  <circle cx="12" cy="54" r="2.2" fill="#22c55e" data-pin="VCC" />
+  <circle cx="26" cy="54" r="2.2" fill="#22c55e" data-pin="GND" />
+  <circle cx="44" cy="54" r="2.2" fill="#94a3b8" data-pin="SCL" />
+  <circle cx="58" cy="54" r="2.2" fill="#94a3b8" data-pin="SDA" />
+  <circle cx="72" cy="54" r="2.2" fill="#94a3b8" data-pin="ADDR" />
+  <circle cx="81" cy="54" r="2.2" fill="#94a3b8" data-pin="ALERT" />
+</svg>

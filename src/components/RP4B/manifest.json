@@ -1,0 +1,250 @@
+{
+  "type": "openhw-rp4b",
+  "label": "Raspberry Pi 4 B (Linux sbc-emu / rp4b)",
+  "description": "Raspberry Pi 4 B rp4b — real Linux guest booted from a snapshot by sbc-emu; four opt-in host hooks",
+  "tooltip": "Raspberry Pi 4 B — real Linux guest on sbc-emu WASM (rp4b).\nBoots AArch64 Linux from a snapshot; UART shell + GPIO/IIO host hooks.\nDistinct engine from rp4a/Pyodide — this is the Linux Pi 4 tile.",
+  "group": "Boards",
+  "board": true,
+  "w": 156.25,
+  "h": 312.5,
+  "pins": [
+    {
+      "id": "EN",
+      "description": "EN",
+      "x": 7.5,
+      "y": 37.8
+    },
+    {
+      "id": "VP",
+      "description": "VP",
+      "x": 7.5,
+      "y": 52.8
+    },
+    {
+      "id": "VN",
+      "description": "VN",
+      "x": 7.5,
+      "y": 67.8
+    },
+    {
+      "id": "34",
+      "description": "34",
+      "x": 7.5,
+      "y": 82.8
+    },
+    {
+      "id": "35",
+      "description": "35",
+      "x": 7.5,
+      "y": 97.8
+    },
+    {
+      "id": "32",
+      "description": "32",
+      "x": 7.5,
+      "y": 112.8
+    },
+    {
+      "id": "33",
+      "description": "33",
+      "x": 7.5,
+      "y": 127.8
+    },
+    {
+      "id": "25",
+      "description": "25",
+      "x": 7.5,
+      "y": 142.8
+    },
+    {
+      "id": "26",
+      "description": "26",
+      "x": 7.5,
+      "y": 157.8
+    },
+    {
+      "id": "27",
+      "description": "27",
+      "x": 7.5,
+      "y": 172.8
+    },
+    {
+      "id": "14",
+      "description": "14",
+      "x": 7.5,
+      "y": 187.8
+    },
+    {
+      "id": "12",
+      "description": "12",
+      "x": 7.5,
+      "y": 202.8
+    },
+    {
+      "id": "13",
+      "description": "13",
+      "x": 7.5,
+      "y": 217.8
+    },
+    {
+      "id": "GND.2",
+      "description": "GND",
+      "x": 7.5,
+      "y": 232.8,
+      "type": "power"
+    },
+    {
+      "id": "VIN",
+      "description": "VIN",
+      "x": 7.5,
+      "y": 247.8,
+      "type": "power"
+    },
+    {
+      "id": "23",
+      "description": "23",
+      "x": 157.8,
+      "y": 37.5
+    },
+    {
+      "id": "22",
+      "description": "22",
+      "x": 157.8,
+      "y": 52.5
+    },
+    {
+      "id": "1",
+      "description": "TX",
+      "x": 157.8,
+      "y": 67.5
+    },
+    {
+      "id": "3",
+      "description": "RX",
+      "x": 157.8,
+      "y": 82.5
+    },
+    {
+      "id": "21",
+      "description": "21",
+      "x": 157.8,
+      "y": 97.5
+    },
+    {
+      "id": "19",
+      "description": "19",
+      "x": 157.8,
+      "y": 112.5
+    },
+    {
+      "id": "18",
+      "description": "18",
+      "x": 157.8,
+      "y": 127.5
+    },
+    {
+      "id": "5",
+      "description": "5",
+      "x": 157.8,
+      "y": 142.5
+    },
+    {
+      "id": "17",
+      "description": "TX2",
+      "x": 157.8,
+      "y": 157.5
+    },
+    {
+      "id": "16",
+      "description": "RX2",
+      "x": 157.8,
+      "y": 172.5
+    },
+    {
+      "id": "4",
+      "description": "4",
+      "x": 157.8,
+      "y": 187.5
+    },
+    {
+      "id": "2",
+      "description": "2",
+      "x": 157.8,
+      "y": 202.5
+    },
+    {
+      "id": "15",
+      "description": "15",
+      "x": 157.8,
+      "y": 217.5
+    },
+    {
+      "id": "GND.1",
+      "description": "GND",
+      "x": 157.8,
+      "y": 232.5,
+      "type": "power"
+    },
+    {
+      "id": "3V3",
+      "description": "3.3V",
+      "x": 157.8,
+      "y": 247.5,
+      "type": "power"
+    }
+  ],
+  "sab": {
+    "slotKind": 0,
+    "fields": {
+      "i0": "rxActive"
+    }
+  },
+  "ui": {
+    "svg": "./PI4.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "sbc-emu",
+    "firmware": "linux-shell",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 156.25,
+    "h": 312.5
+  },
+  "autocode": {
+    "family": "sbc-emu",
+    "engine": "sbc-emu",
+    "language": "shell",
+    "variant": "rp4b",
+    "pinRoles": {
+      "A": "17",
+      "K": "GND.1",
+      "1l": "26",
+      "2l": "GND.1",
+      "SDA": "2",
+      "SCL": "3",
+      "DIN": "19",
+      "CLK": "18",
+      "CS": "21",
+      "MISO": "9",
+      "SIG": "5",
+      "PWM": "18"
+    },
+    "gpioBase": 512,
+    "sysfsRoles": [
+      "A",
+      "1l"
+    ],
+    "i2c": {
+      "ssd1306": "3c",
+      "bme280": "76"
+    },
+    "spi": {
+      "mcp3008": "0:1"
+    },
+    "note": "Only GPIO17 out / GPIO27 in / BME280 I2C / MCP3008 SPI hooks are bridged by sbc-emu (boards-registry family rp4b)."
+  }
+}

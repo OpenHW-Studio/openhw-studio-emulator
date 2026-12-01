@@ -141,6 +141,12 @@ export const Pico2WUI = ({ state, attrs, isRunning }: { state: any; attrs: any; 
   const txOn = !!state?.txActive;
   const rxOn = !!state?.rxActive;
   const ledOn = !!state?.builtInLed;
+  // Visible host BLE proof: the runner publishes the gateway H4 uplink
+  // counters on this board instance's state (see pico-runner publishBleStatus).
+  const bleUp = !!state?.bleUp;
+  const bleTx = Number(state?.bleTx ?? 0) || 0;
+  const bleRx = Number(state?.bleRx ?? 0) || 0;
+  const bleCmds = Number(state?.bleCmds ?? 0) || 0;
 
   const handleResetPress = (e: React.PointerEvent) => {
     if (!isRunning) return;
@@ -159,6 +165,23 @@ export const Pico2WUI = ({ state, attrs, isRunning }: { state: any; attrs: any; 
 
   return (
     <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h, overflow: 'visible' }}>
+      <div
+        data-testid="pico-ble-status"
+        data-ble-up={String(bleUp)}
+        data-tx={bleTx}
+        data-rx={bleRx}
+        data-cmds={bleCmds}
+        style={{
+          position: 'absolute', top: 2, right: 2, zIndex: 30,
+          padding: '1px 3px', borderRadius: 2, font: '7px monospace',
+          color: bleUp ? '#3fd08c' : '#7a8496',
+          background: 'rgba(8,10,14,0.82)', border: '1px solid #2a3040',
+          pointerEvents: 'none',
+        }}
+        title={`BLE H4 uplink ${bleUp ? 'up' : 'down'} · TX ${bleTx} · RX ${bleRx} · CMD ${bleCmds}`}
+      >
+        BLE {bleUp ? 'UP' : '--'} T{bleTx} R{bleRx}
+      </div>
       <div style={{
         width: nativeW,
         height: nativeH,

@@ -1,105 +1,123 @@
 {
-    "type": "openhw-relay-module",
-    "label": "Relay Module",
-    "group": "Outputs",
+  "type": "openhw-relay-module",
+  "label": "Relay Module",
+  "group": "Outputs",
+  "w": 340,
+  "h": 180,
+  "attrs": {
+    "state": "off",
+    "triggerLevel": "low"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 30,
+      "y": 60,
+      "type": "input",
+      "description": "Power Supply (5V)"
+    },
+    {
+      "id": "GND",
+      "x": 30,
+      "y": 75,
+      "type": "input",
+      "description": "Ground"
+    },
+    {
+      "id": "IN",
+      "x": 30,
+      "y": 90,
+      "type": "input",
+      "description": "Control signal from Arduino"
+    },
+    {
+      "id": "NO",
+      "x": 300,
+      "y": 45,
+      "type": "passive",
+      "description": "Normally Open terminal"
+    },
+    {
+      "id": "COM",
+      "x": 300,
+      "y": 90,
+      "type": "passive",
+      "description": "Common terminal"
+    },
+    {
+      "id": "NC",
+      "x": 300,
+      "y": 135,
+      "type": "passive",
+      "description": "Normally Closed terminal"
+    }
+  ],
+  "telemetry": {
+    "template": "Energised=${state.energised}",
+    "criticalKeys": [
+      "state.energised"
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "const int relayPin_${COMP_SUFFIX} = ${IN};",
+      "setup": "pinMode(relayPin_${COMP_SUFFIX}, OUTPUT);\ndigitalWrite(relayPin_${COMP_SUFFIX}, HIGH); // Assumes active-low trigger",
+      "loop": "digitalWrite(relayPin_${COMP_SUFFIX}, LOW); // Energise relay\ndelay(1000);\ndigitalWrite(relayPin_${COMP_SUFFIX}, HIGH); // De-energise relay\ndelay(1000);"
+    },
+    "micropython": {
+      "globals": "from machine import Pin\nimport time",
+      "setup": "relay_${COMP_SUFFIX} = Pin(${IN}, Pin.OUT)\nrelay_${COMP_SUFFIX}.value(1) # Assumes active-low trigger",
+      "loop": "relay_${COMP_SUFFIX}.value(0) # Energise relay\ntime.sleep(1)\nrelay_${COMP_SUFFIX}.value(1) # De-energise relay\ntime.sleep(1)"
+    },
+    "retro": {
+      "8086": [
+        "MOV AL, ${MASK}",
+        "OUT 0E0h, AL"
+      ],
+      "8085": [
+        "MVI A, ${MASK}",
+        "OUT 0E0h"
+      ],
+      "8051": [
+        "ANL P1, #${NOTMASK}"
+      ]
+    }
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "IN",
+        "to": "arduino:2"
+      }
+    ]
+  },
+  "sab": {
+    "slotKind": 6,
+    "fields": {
+      "i0": "energised",
+      "i1": "ledOn"
+    }
+  },
+  "ui": {
+    "svg": "./relay-module.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
     "w": 340,
-    "h": 180,
-    "attrs": {
-        "state": "off",
-        "triggerLevel": "low"
-    },
-    "pins": [
-        {
-            "id": "VCC",
-            "x": 30,
-            "y": 60,
-            "type": "input",
-            "description": "Power Supply (5V)"
-        },
-        {
-            "id": "GND",
-            "x": 30,
-            "y": 75,
-            "type": "input",
-            "description": "Ground"
-        },
-        {
-            "id": "IN",
-            "x": 30,
-            "y": 90,
-            "type": "input",
-            "description": "Control signal from Arduino"
-        },
-        {
-            "id": "NO",
-            "x": 300,
-            "y": 45,
-            "type": "passive",
-            "description": "Normally Open terminal"
-        },
-        {
-            "id": "COM",
-            "x": 300,
-            "y": 90,
-            "type": "passive",
-            "description": "Common terminal"
-        },
-        {
-            "id": "NC",
-            "x": 300,
-            "y": 135,
-            "type": "passive",
-            "description": "Normally Closed terminal"
-        }
-    ],
-    "telemetry": {
-        "template": "Energised=${state.energised}",
-        "criticalKeys": [
-            "state.energised"
-        ]
-    },
-    "autocoding": {
-        "arduino": {
-            "globals": "const int relayPin_${COMP_SUFFIX} = ${IN};",
-            "setup": "pinMode(relayPin_${COMP_SUFFIX}, OUTPUT);\ndigitalWrite(relayPin_${COMP_SUFFIX}, HIGH); // Assumes active-low trigger",
-            "loop": "digitalWrite(relayPin_${COMP_SUFFIX}, LOW); // Energise relay\ndelay(1000);\ndigitalWrite(relayPin_${COMP_SUFFIX}, HIGH); // De-energise relay\ndelay(1000);"
-        },
-        "micropython": {
-            "globals": "from machine import Pin\nimport time",
-            "setup": "relay_${COMP_SUFFIX} = Pin(${IN}, Pin.OUT)\nrelay_${COMP_SUFFIX}.value(1) # Assumes active-low trigger",
-            "loop": "relay_${COMP_SUFFIX}.value(0) # Energise relay\ntime.sleep(1)\nrelay_${COMP_SUFFIX}.value(1) # De-energise relay\ntime.sleep(1)"
-        }
-    },
-    "autowiring": {
-        "connections": [
-            {
-                "from": "VCC",
-                "to": "arduino:5V"
-            },
-            {
-                "from": "GND",
-                "to": "arduino:GND"
-            },
-            {
-                "from": "IN",
-                "to": "arduino:2"
-            }
-        ]
-    },
-    "sab": {
-        "slotKind": 6,
-        "fields": {
-            "i0": "energised",
-            "i1": "ledOn"
-        }
-    },
-    "ui": {
-        "svg": "./relay-module.svg",
-        "interactive": []
-    },
-    "sim": {
-        "runtime": "js",
-        "validation": "inline"
-    },
-    "bounds": {"x": 0, "y": 0, "w": 340, "h": 180}
+    "h": 180
+  }
 }

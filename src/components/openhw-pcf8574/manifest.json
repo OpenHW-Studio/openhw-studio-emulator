@@ -1,0 +1,186 @@
+{
+  "type": "openhw-pcf8574",
+  "label": "PCF8574 I2C GPIO Expander",
+  "group": "Modules",
+  "description": "PCF8574 I2C GPIO Expander — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 96,
+  "h": 68,
+  "attrs": {
+    "address": "0x20",
+    "port": "0xff"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 66,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 26,
+      "y": 66,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 42,
+      "y": 66,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 56,
+      "y": 66,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "A0",
+      "type": "input",
+      "x": 68,
+      "y": 66,
+      "description": "A0 input"
+    },
+    {
+      "id": "A1",
+      "type": "input",
+      "x": 78,
+      "y": 66,
+      "description": "A1 input"
+    },
+    {
+      "id": "A2",
+      "type": "input",
+      "x": 88,
+      "y": 66,
+      "description": "A2 input"
+    },
+    {
+      "id": "INT",
+      "type": "output",
+      "x": 10,
+      "y": 8,
+      "description": "INT output"
+    },
+    {
+      "id": "P0",
+      "type": "bidirectional",
+      "x": 10,
+      "y": 50,
+      "description": "P0 bidirectional"
+    },
+    {
+      "id": "P1",
+      "type": "bidirectional",
+      "x": 21,
+      "y": 50,
+      "description": "P1 bidirectional"
+    },
+    {
+      "id": "P2",
+      "type": "bidirectional",
+      "x": 32,
+      "y": 50,
+      "description": "P2 bidirectional"
+    },
+    {
+      "id": "P3",
+      "type": "bidirectional",
+      "x": 43,
+      "y": 50,
+      "description": "P3 bidirectional"
+    },
+    {
+      "id": "P4",
+      "type": "bidirectional",
+      "x": 54,
+      "y": 50,
+      "description": "P4 bidirectional"
+    },
+    {
+      "id": "P5",
+      "type": "bidirectional",
+      "x": 65,
+      "y": 50,
+      "description": "P5 bidirectional"
+    },
+    {
+      "id": "P6",
+      "type": "bidirectional",
+      "x": 76,
+      "y": 50,
+      "description": "P6 bidirectional"
+    },
+    {
+      "id": "P7",
+      "type": "bidirectional",
+      "x": 87,
+      "y": 50,
+      "description": "P7 bidirectional"
+    }
+  ],
+  "telemetry": {
+    "template": "LATCH=${state.latch} PORT=${state.port} MASK=${state.direction} INT=${state.interrupt}",
+    "criticalKeys": [
+      "state.latch",
+      "state.port",
+      "state.direction",
+      "state.interrupt"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "port",
+      "f1": "latch"
+    }
+  },
+  "ui": {
+    "svg": "./pcf8574.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 68
+  }
+}

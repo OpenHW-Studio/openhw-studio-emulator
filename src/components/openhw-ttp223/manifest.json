@@ -1,0 +1,84 @@
+{
+  "type": "openhw-ttp223",
+  "label": "TTP223 Capacitive Touch",
+  "group": "Sensors",
+  "description": "TTP223 Capacitive Touch — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 74,
+  "h": 54,
+  "attrs": {
+    "holdCycles": "160000",
+    "threshold": "1"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 52,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 28,
+      "y": 52,
+      "description": "GND power"
+    },
+    {
+      "id": "OUT",
+      "type": "output",
+      "x": 52,
+      "y": 52,
+      "description": "OUT output"
+    }
+  ],
+  "telemetry": {
+    "template": "TOUCH=${state.touched} OUT=${state.output} HOLD=${state.hold}",
+    "criticalKeys": [
+      "state.touched",
+      "state.output",
+      "state.hold"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "output",
+      "f1": "touched"
+    }
+  },
+  "ui": {
+    "svg": "./ttp223.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 74,
+    "h": 54
+  }
+}

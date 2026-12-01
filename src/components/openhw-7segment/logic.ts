@@ -45,12 +45,11 @@ export class Wokwi7SegmentLogic extends BaseComponent {
             }
 
             if (digActive) {
-                this.segmentsList.forEach(seg => {
-                    const segVoltage = this.getPinVoltage(seg);
-                    if (this.isSegmentActive(segVoltage)) {
-                        this.state.digitSegments[i][seg] = true;
-                    }
-                });
+                const digit = this.state.digitSegments[i];
+                for (let s = 0; s < this.segmentsList.length; s++) {
+                    const seg = this.segmentsList[s];
+                    if (this.isSegmentActive(this.getPinVoltage(seg))) digit[seg] = true;
+                }
             }
         }
 
@@ -70,13 +69,25 @@ export class Wokwi7SegmentLogic extends BaseComponent {
         // 1. Evaluate current state one last time before syncing (crucial for static states)
         this.evaluateCurrentState();
         
-        // 2. Clone current accumulated state to send to UI
-        const syncData = JSON.parse(JSON.stringify(this.state));
-        
+        // 2. Clone the accumulated state for the UI. The JSON round-trip used
+        // here was the hottest allocation in this component (one parse +
+        // one stringify per frame); the state shape is fixed and shallow, so
+        // an explicit copy produces the same object graph without either.
+        const digits = this.state.digitSegments;
+        const clonedDigits = new Array(digits.length);
+        for (let i = 0; i < digits.length; i++) {
+            const d = digits[i];
+            clonedDigits[i] = {
+                A: d.A, B: d.B, C: d.C, D: d.D,
+                E: d.E, F: d.F, G: d.G, DP: d.DP,
+            };
+        }
+        const syncData = { digitSegments: clonedDigits, colon: this.state.colon };
+
         // Debug log to see if any digit is active
         const isAnyDigitOn = syncData.digitSegments && syncData.digitSegments.some((d: any) => Object.values(d).some(v => v === true));
         if (isAnyDigitOn) {
-            console.log('[7SEG DEBUG] SyncData has active segments:', JSON.stringify(syncData.digitSegments));
+            console.log('[7SEG DEBUG] SyncData has active segments:', syncData.digitSegments);
         }
 
         // 3. Clear state for the next frame to prevent digits staying "stuck" on

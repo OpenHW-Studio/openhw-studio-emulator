@@ -1,0 +1,172 @@
+{
+  "type": "openhw-74hc138",
+  "label": "74HC138 3-to-8 Decoder",
+  "group": "Logic",
+  "description": "74HC138 3-to-8 Decoder — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
+  "w": 100,
+  "h": 64,
+  "attrs": {},
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 62,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 26,
+      "y": 62,
+      "description": "GND power"
+    },
+    {
+      "id": "A",
+      "type": "input",
+      "x": 38,
+      "y": 62,
+      "description": "A input"
+    },
+    {
+      "id": "B",
+      "type": "input",
+      "x": 50,
+      "y": 62,
+      "description": "B input"
+    },
+    {
+      "id": "C",
+      "type": "input",
+      "x": 62,
+      "y": 62,
+      "description": "C input"
+    },
+    {
+      "id": "G1",
+      "type": "input",
+      "x": 74,
+      "y": 62,
+      "description": "G1 input"
+    },
+    {
+      "id": "G2A",
+      "type": "input",
+      "x": 86,
+      "y": 62,
+      "description": "G2A input"
+    },
+    {
+      "id": "G2B",
+      "type": "input",
+      "x": 98,
+      "y": 62,
+      "description": "G2B input"
+    },
+    {
+      "id": "Y0",
+      "type": "output",
+      "x": 10,
+      "y": 8,
+      "description": "Y0 output"
+    },
+    {
+      "id": "Y1",
+      "type": "output",
+      "x": 22,
+      "y": 8,
+      "description": "Y1 output"
+    },
+    {
+      "id": "Y2",
+      "type": "output",
+      "x": 34,
+      "y": 8,
+      "description": "Y2 output"
+    },
+    {
+      "id": "Y3",
+      "type": "output",
+      "x": 46,
+      "y": 8,
+      "description": "Y3 output"
+    },
+    {
+      "id": "Y4",
+      "type": "output",
+      "x": 58,
+      "y": 8,
+      "description": "Y4 output"
+    },
+    {
+      "id": "Y5",
+      "type": "output",
+      "x": 70,
+      "y": 8,
+      "description": "Y5 output"
+    },
+    {
+      "id": "Y6",
+      "type": "output",
+      "x": 82,
+      "y": 8,
+      "description": "Y6 output"
+    },
+    {
+      "id": "Y7",
+      "type": "output",
+      "x": 94,
+      "y": 8,
+      "description": "Y7 output"
+    }
+  ],
+  "telemetry": {
+    "template": "SEL=${state.selected} ENABLE=${state.enabled} OUTPUT=${state.decoded}",
+    "criticalKeys": [
+      "state.selected",
+      "state.enabled",
+      "state.decoded"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "selected",
+      "f1": "enabled"
+    }
+  },
+  "ui": {
+    "svg": "./74hc138.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 64
+  }
+}

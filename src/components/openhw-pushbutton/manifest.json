@@ -1,86 +1,112 @@
 {
-    "type": "openhw-pushbutton",
-    "label": "Push Button",
-    "description": "Momentary tactile push button.",
-    "group": "Basic",
+  "type": "openhw-pushbutton",
+  "label": "Push Button",
+  "description": "Momentary tactile push button.",
+  "group": "Basic",
+  "w": 75,
+  "h": 60,
+  "attrs": {
+    "color": "green",
+    "breadboard": {
+      "anchorPin": "1l",
+      "ravine": true
+    }
+  },
+  "telemetry": {
+    "template": "pressed=${state.pressed}",
+    "criticalKeys": [
+      "state.pressed"
+    ]
+  },
+  "pins": [
+    {
+      "id": "1l",
+      "x": 0,
+      "y": 15,
+      "type": "passive",
+      "description": "Terminal 1L"
+    },
+    {
+      "id": "2l",
+      "x": 0,
+      "y": 45,
+      "type": "passive",
+      "description": "Terminal 2L"
+    },
+    {
+      "id": "1r",
+      "x": 75,
+      "y": 15,
+      "type": "passive",
+      "description": "Terminal 1R"
+    },
+    {
+      "id": "2r",
+      "x": 75,
+      "y": 45,
+      "type": "passive",
+      "description": "Terminal 2R"
+    }
+  ],
+  "autowiring": {
+    "connections": [
+      {
+        "from": "1l",
+        "to": "arduino:2"
+      },
+      {
+        "from": "2l",
+        "to": "arduino:GND"
+      }
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "setup": "Serial.begin(9600);\npinMode(${1l}, INPUT_PULLUP);\nSerial.println(\"Push Button Ready\");",
+      "loop": "bool pressed_${COMP_SUFFIX} = (digitalRead(${1l}) == LOW);\nSerial.print(\"Button: \");\nSerial.println(pressed_${COMP_SUFFIX} ? \"PRESSED\" : \"released\");\ndelay(100);"
+    },
+    "esp32s3": {
+      "setup": "Serial.begin(115200);\npinMode(${1l}, INPUT_PULLUP);",
+      "loop": "Serial.print(\"BTN=\");\nSerial.println(digitalRead(${1l}));\ndelay(100);"
+    },
+    "esp32c3": {
+      "setup": "Serial.begin(115200);\npinMode(${1l}, INPUT_PULLUP);",
+      "loop": "Serial.print(\"BTN=\");\nSerial.println(digitalRead(${1l}));\ndelay(100);"
+    },
+    "esp32c6": {
+      "setup": "Serial.begin(115200);\npinMode(${1l}, INPUT_PULLUP);",
+      "loop": "Serial.print(\"BTN=\");\nSerial.println(digitalRead(${1l}));\ndelay(100);"
+    },
+    "pi": {
+      "globals": "import RPi.GPIO as GPIO\nGPIO.setmode(GPIO.BCM)\nGPIO.setup(${1l}, GPIO.IN, pull_up_down=GPIO.PUD_UP)",
+      "setup": "print(\"AUTO_BTN_${COMP_SUFFIX}=\" + str(GPIO.input(${1l})))",
+      "loop": "def rpi_poll():\n    print(\"AUTO_BTN_${COMP_SUFFIX}=\" + str(GPIO.input(${1l})))"
+    },
+    "rp4b": {
+      "setup": "echo ${1l} > /sys/class/gpio/export 2>/dev/null\necho in > /sys/class/gpio/gpio${1l}/direction\necho AUTO_BTN=$(cat /sys/class/gpio/gpio${1l}/value) > /dev/ttyAMA0",
+      "loop": "# host button drives the guest input line via sbc_gpio_input"
+    }
+  },
+  "sab": {
+    "slotKind": 5,
+    "fields": {
+      "i0": "pressed"
+    }
+  },
+  "ui": {
+    "svg": "./pushbutton.svg",
+    "interactive": [
+      "press"
+    ]
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
     "w": 75,
-    "h": 60,
-    "attrs": {
-        "color": "green",
-        "breadboard": {
-            "anchorPin": "1l",
-            "ravine": true
-        }
-    },
-    "telemetry": {
-        "template": "pressed=${state.pressed}",
-        "criticalKeys": [
-            "state.pressed"
-        ]
-    },
-    "pins": [
-        {
-            "id": "1l",
-            "x": 0,
-            "y": 15,
-            "type": "passive",
-            "description": "Terminal 1L"
-        },
-        {
-            "id": "2l",
-            "x": 0,
-            "y": 45,
-            "type": "passive",
-            "description": "Terminal 2L"
-        },
-        {
-            "id": "1r",
-            "x": 75,
-            "y": 15,
-            "type": "passive",
-            "description": "Terminal 1R"
-        },
-        {
-            "id": "2r",
-            "x": 75,
-            "y": 45,
-            "type": "passive",
-            "description": "Terminal 2R"
-        }
-    ],
-    "autowiring": {
-        "connections": [
-            {
-                "from": "1l",
-                "to": "arduino:2"
-            },
-            {
-                "from": "2l",
-                "to": "arduino:GND"
-            }
-        ]
-    },
-    "autocoding": {
-        "arduino": {
-            "setup": "Serial.begin(9600);\npinMode(${1l}, INPUT_PULLUP);\nSerial.println(\"Push Button Ready\");",
-            "loop": "bool pressed_${COMP_SUFFIX} = (digitalRead(${1l}) == LOW);\nSerial.print(\"Button: \");\nSerial.println(pressed_${COMP_SUFFIX} ? \"PRESSED\" : \"released\");\ndelay(100);"
-        }
-    },
-    "sab": {
-        "slotKind": 5,
-        "fields": {
-            "i0": "pressed"
-        }
-    },
-    "ui": {
-        "svg": "./pushbutton.svg",
-        "interactive": [
-            "press"
-        ]
-    },
-    "sim": {
-        "runtime": "js",
-        "validation": "inline"
-    },
-    "bounds": {"x": 0, "y": 0, "w": 75, "h": 60}
+    "h": 60
+  }
 }
