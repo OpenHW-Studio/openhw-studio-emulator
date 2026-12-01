@@ -1,0 +1,15 @@
+{
+  "name": "ili9341_core",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "ili9341_core_bg.wasm",
+    "ili9341_core.js",
+    "ili9341_core.d.ts"
+  ],
+  "main": "ili9341_core.js",
+  "types": "ili9341_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
