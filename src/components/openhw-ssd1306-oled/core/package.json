@@ -1,0 +1,15 @@
+{
+  "name": "ssd1306_core",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "sd_card_core_bg.wasm",
+    "sd_card_core.js",
+    "sd_card_core.d.ts"
+  ],
+  "main": "sd_card_core.js",
+  "types": "sd_card_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
