@@ -96,7 +96,7 @@ export const UI_OpenhwStm32f407ve = ({ state, attrs }: { state: any; attrs: any 
         {/* ===== micro-SD cage + USB micro-B (F407VE) ===== */}
         <rect x="74" y="142" width="20" height="12" fill="#8a939c" rx="1" stroke="#5d6d7e" strokeWidth="0.6" />
         <rect x="76" y="144" width="16" height="6" fill="#1a252f" rx="0.8" />
-        <text x="84" y="160" fill="#5d6d7e" font-size="2.4" fontFamily="monospace" textAnchor="middle">micro-SD</text>
+        <text x="84" y="160" fill="#5d6d7e" fontSize="2.4" fontFamily="monospace" textAnchor="middle">micro-SD</text>
         <rect x="96" y="176" width="20" height="10" fill="#aeb9c2" rx="2" stroke="#5d6d7e" strokeWidth="0.6" />
         <rect x="98" y="178" width="16" height="6" fill="#1a252f" rx="0.8" />
         <text x="106" y="192" fill="#5d6d7e" fontSize="2.4" fontFamily="monospace" textAnchor="middle">USB FS</text>
