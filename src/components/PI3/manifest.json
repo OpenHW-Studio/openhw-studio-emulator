@@ -4,192 +4,260 @@
   "description": "Raspberry Pi 3 B+ — CPython/Pyodide peripheral simulation (no Linux/ARM)",
   "group": "Boards",
   "board": true,
-  "w": 156.25,
-  "h": 312.5,
+  "w": 512,
+  "h": 342,
   "pins": [
     {
-      "id": "EN",
-      "description": "EN",
-      "x": 7.5,
-      "y": 37.8
-    },
-    {
-      "id": "VP",
-      "description": "VP",
-      "x": 7.5,
-      "y": 52.8
-    },
-    {
-      "id": "VN",
-      "description": "VN",
-      "x": 7.5,
-      "y": 67.8
-    },
-    {
-      "id": "34",
-      "description": "34",
-      "x": 7.5,
-      "y": 82.8
-    },
-    {
-      "id": "35",
-      "description": "35",
-      "x": 7.5,
-      "y": 97.8
-    },
-    {
-      "id": "32",
-      "description": "32",
-      "x": 7.5,
-      "y": 112.8
-    },
-    {
-      "id": "33",
-      "description": "33",
-      "x": 7.5,
-      "y": 127.8
-    },
-    {
-      "id": "25",
-      "description": "25",
-      "x": 7.5,
-      "y": 142.8
-    },
-    {
-      "id": "26",
-      "description": "26",
-      "x": 7.5,
-      "y": 157.8
-    },
-    {
-      "id": "27",
-      "description": "27",
-      "x": 7.5,
-      "y": 172.8
-    },
-    {
-      "id": "14",
-      "description": "14",
-      "x": 7.5,
-      "y": 187.8
-    },
-    {
-      "id": "12",
-      "description": "12",
-      "x": 7.5,
-      "y": 202.8
-    },
-    {
-      "id": "13",
-      "description": "13",
-      "x": 7.5,
-      "y": 217.8
-    },
-    {
-      "id": "GND.2",
-      "description": "GND",
-      "x": 7.5,
-      "y": 232.8,
+      "id": "3V3",
+      "description": "3.3V Power (Pin 1)",
+      "x": 49.41,
+      "y": 25.74,
       "type": "power"
     },
     {
-      "id": "VIN",
-      "description": "VIN",
-      "x": 7.5,
-      "y": 247.8,
+      "id": "5V",
+      "description": "5V Power (Pin 2)",
+      "x": 49.41,
+      "y": 10.74,
       "type": "power"
-    },
-    {
-      "id": "23",
-      "description": "23",
-      "x": 157.8,
-      "y": 37.5
-    },
-    {
-      "id": "22",
-      "description": "22",
-      "x": 157.8,
-      "y": 52.5
-    },
-    {
-      "id": "1",
-      "description": "TX",
-      "x": 157.8,
-      "y": 67.5
-    },
-    {
-      "id": "3",
-      "description": "RX",
-      "x": 157.8,
-      "y": 82.5
-    },
-    {
-      "id": "21",
-      "description": "21",
-      "x": 157.8,
-      "y": 97.5
-    },
-    {
-      "id": "19",
-      "description": "19",
-      "x": 157.8,
-      "y": 112.5
-    },
-    {
-      "id": "18",
-      "description": "18",
-      "x": 157.8,
-      "y": 127.5
-    },
-    {
-      "id": "5",
-      "description": "5",
-      "x": 157.8,
-      "y": 142.5
-    },
-    {
-      "id": "17",
-      "description": "TX2",
-      "x": 157.8,
-      "y": 157.5
-    },
-    {
-      "id": "16",
-      "description": "RX2",
-      "x": 157.8,
-      "y": 172.5
-    },
-    {
-      "id": "4",
-      "description": "4",
-      "x": 157.8,
-      "y": 187.5
     },
     {
       "id": "2",
-      "description": "2",
-      "x": 157.8,
-      "y": 202.5
+      "description": "GPIO2 / I2C1 SDA (Pin 3)",
+      "x": 64.41,
+      "y": 25.74
     },
     {
-      "id": "15",
-      "description": "15",
-      "x": 157.8,
-      "y": 217.5
+      "id": "5V.2",
+      "description": "5V Power (Pin 4)",
+      "x": 64.41,
+      "y": 10.74,
+      "type": "power"
+    },
+    {
+      "id": "3",
+      "description": "GPIO3 / I2C1 SCL (Pin 5)",
+      "x": 79.41,
+      "y": 25.74
     },
     {
       "id": "GND.1",
-      "description": "GND",
-      "x": 157.8,
-      "y": 232.5,
+      "description": "Ground (Pin 6)",
+      "x": 79.41,
+      "y": 10.74,
       "type": "power"
     },
     {
-      "id": "3V3",
-      "description": "3.3V",
-      "x": 157.8,
-      "y": 247.5,
+      "id": "4",
+      "description": "GPIO4 / GPCLK0 (Pin 7)",
+      "x": 94.41,
+      "y": 25.74
+    },
+    {
+      "id": "14",
+      "description": "GPIO14 / UART0 TXD (Pin 8)",
+      "x": 94.41,
+      "y": 10.74
+    },
+    {
+      "id": "GND.2",
+      "description": "Ground (Pin 9)",
+      "x": 109.41,
+      "y": 25.74,
       "type": "power"
+    },
+    {
+      "id": "15",
+      "description": "GPIO15 / UART0 RXD (Pin 10)",
+      "x": 109.41,
+      "y": 10.74
+    },
+    {
+      "id": "17",
+      "description": "GPIO17 (Pin 11)",
+      "x": 124.41,
+      "y": 25.74
+    },
+    {
+      "id": "18",
+      "description": "GPIO18 / PWM0 (Pin 12)",
+      "x": 124.41,
+      "y": 10.74
+    },
+    {
+      "id": "27",
+      "description": "GPIO27 (Pin 13)",
+      "x": 139.41,
+      "y": 25.74
+    },
+    {
+      "id": "GND.3",
+      "description": "Ground (Pin 14)",
+      "x": 139.41,
+      "y": 10.74,
+      "type": "power"
+    },
+    {
+      "id": "22",
+      "description": "GPIO22 (Pin 15)",
+      "x": 154.41,
+      "y": 25.74
+    },
+    {
+      "id": "23",
+      "description": "GPIO23 (Pin 16)",
+      "x": 154.41,
+      "y": 10.74
+    },
+    {
+      "id": "3V3.2",
+      "description": "3.3V Power (Pin 17)",
+      "x": 169.41,
+      "y": 25.74,
+      "type": "power"
+    },
+    {
+      "id": "24",
+      "description": "GPIO24 (Pin 18)",
+      "x": 169.41,
+      "y": 10.74
+    },
+    {
+      "id": "10",
+      "description": "GPIO10 / SPI0 MOSI (Pin 19)",
+      "x": 184.41,
+      "y": 25.74
+    },
+    {
+      "id": "GND.4",
+      "description": "Ground (Pin 20)",
+      "x": 184.41,
+      "y": 10.74,
+      "type": "power"
+    },
+    {
+      "id": "9",
+      "description": "GPIO9 / SPI0 MISO (Pin 21)",
+      "x": 199.41,
+      "y": 25.74
+    },
+    {
+      "id": "25",
+      "description": "GPIO25 (Pin 22)",
+      "x": 199.41,
+      "y": 10.74
+    },
+    {
+      "id": "11",
+      "description": "GPIO11 / SPI0 SCLK (Pin 23)",
+      "x": 214.41,
+      "y": 25.74
+    },
+    {
+      "id": "8",
+      "description": "GPIO8 / SPI0 CE0 (Pin 24)",
+      "x": 214.41,
+      "y": 10.74
+    },
+    {
+      "id": "GND.5",
+      "description": "Ground (Pin 25)",
+      "x": 229.41,
+      "y": 25.74,
+      "type": "power"
+    },
+    {
+      "id": "7",
+      "description": "GPIO7 / SPI0 CE1 (Pin 26)",
+      "x": 229.41,
+      "y": 10.74
+    },
+    {
+      "id": "0",
+      "description": "GPIO0 / ID_SD (Pin 27)",
+      "x": 244.41,
+      "y": 25.74
+    },
+    {
+      "id": "1",
+      "description": "GPIO1 / ID_SC (Pin 28)",
+      "x": 244.41,
+      "y": 10.74
+    },
+    {
+      "id": "5",
+      "description": "GPIO5 (Pin 29)",
+      "x": 259.41,
+      "y": 25.74
+    },
+    {
+      "id": "GND.6",
+      "description": "Ground (Pin 30)",
+      "x": 259.41,
+      "y": 10.74,
+      "type": "power"
+    },
+    {
+      "id": "6",
+      "description": "GPIO6 (Pin 31)",
+      "x": 274.41,
+      "y": 25.74
+    },
+    {
+      "id": "12",
+      "description": "GPIO12 / PWM0 (Pin 32)",
+      "x": 274.41,
+      "y": 10.74
+    },
+    {
+      "id": "13",
+      "description": "GPIO13 / PWM1 (Pin 33)",
+      "x": 289.41,
+      "y": 25.74
+    },
+    {
+      "id": "GND.7",
+      "description": "Ground (Pin 34)",
+      "x": 289.41,
+      "y": 10.74,
+      "type": "power"
+    },
+    {
+      "id": "19",
+      "description": "GPIO19 / SPI1 MISO (Pin 35)",
+      "x": 304.41,
+      "y": 25.74
+    },
+    {
+      "id": "16",
+      "description": "GPIO16 (Pin 36)",
+      "x": 304.41,
+      "y": 10.74
+    },
+    {
+      "id": "26",
+      "description": "GPIO26 (Pin 37)",
+      "x": 319.41,
+      "y": 25.74
+    },
+    {
+      "id": "20",
+      "description": "GPIO20 / SPI1 MOSI (Pin 38)",
+      "x": 319.41,
+      "y": 10.74
+    },
+    {
+      "id": "GND.8",
+      "description": "Ground (Pin 39)",
+      "x": 334.41,
+      "y": 25.74,
+      "type": "power"
+    },
+    {
+      "id": "21",
+      "description": "GPIO21 / SPI1 SCLK (Pin 40)",
+      "x": 334.41,
+      "y": 10.74
     }
   ],
   "sab": {

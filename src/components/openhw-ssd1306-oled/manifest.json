@@ -78,22 +78,22 @@
     },
     "esp32s3": {
       "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
-      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
       "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
     },
     "esp32c3": {
       "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
-      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
       "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
     },
     "esp32c6": {
       "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
-      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.fillRect(0, 0, 128, 64, SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
+      "setup": "Wire.begin(${SDA}, ${SCL});\ndisplay_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();\nSerial.begin(115200);\nSerial.println(\"SSD1306=OK\");",
       "loop": "delay(1000); // keep the SSD1306 VRAM frame lit"
     },
     "pi": {
       "globals": "import smbus\nbus_${COMP_SUFFIX} = smbus.SMBus(1)",
-      "setup": "# I2C bus 1: SDA=GPIO${SDA}, SCL=GPIO${SCL}\nfor cmd in [0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0x8d, 0x14, 0x20, 0x00, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xcf, 0xd9, 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0xaf]:\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x00, [cmd])\nfor _ in range(8):\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x40, [0xff] * 128)\nprint(\"AUTO_OLED_${COMP_SUFFIX}=ON\")",
+      "setup": "# I2C bus 1: SDA=GPIO${SDA}, SCL=GPIO${SCL}\nfor cmd in [0xae, 0xd5, 0x80, 0xa8, 0x3f, 0xd3, 0x00, 0x40, 0x8d, 0x14, 0x20, 0x00, 0xa1, 0xc8, 0xda, 0x12, 0x81, 0xcf, 0xd9, 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0xaf]:\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x00, [cmd])\n_text_${COMP_SUFFIX} = [0x7f,0x08,0x08,0x08,0x7f,0x00, 0x7f,0x49,0x49,0x49,0x41,0x00, 0x7f,0x40,0x40,0x40,0x40,0x00, 0x7f,0x40,0x40,0x40,0x40,0x00, 0x3e,0x41,0x41,0x41,0x3e,0x00, 0x5f]\n_row_${COMP_SUFFIX} = [0]*48 + _text_${COMP_SUFFIX} + [0]*(128 - 48 - len(_text_${COMP_SUFFIX}))\nfor _p in range(8):\n    bus_${COMP_SUFFIX}.write_i2c_block_data(0x3c, 0x40, _row_${COMP_SUFFIX} if _p == 3 else [0x00] * 128)\nprint(\"AUTO_OLED_${COMP_SUFFIX}=ON\")",
       "loop": "# SSD1306 VRAM stays lit in the host model"
     },
     "rp4b": {
