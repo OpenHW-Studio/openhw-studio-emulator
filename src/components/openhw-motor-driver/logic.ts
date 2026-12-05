@@ -3,6 +3,7 @@ import { createValidationIssue } from '../component-schema.js';
 
 export class MotorDriverLogic extends BaseComponent {
     private pinData: Record<string, { lastState: boolean, lastCycle: number, highCycles: number }> = {};
+    private pwmVoltages: Record<string, number> = {};
     private lastUpdateCycle = 0;
 
     constructor(id: string, manifest: any) {
@@ -25,6 +26,7 @@ export class MotorDriverLogic extends BaseComponent {
     onPWM(pinId: string, meta: any) {
         if (!meta || typeof meta.dutyCycle !== 'number') return;
         const v = Math.max(0, Math.min(1.0, meta.dutyCycle)) * 5.0;
+        this.pwmVoltages[pinId] = v;
         this.setPinVoltage(pinId, v);
     }
 
@@ -45,6 +47,9 @@ export class MotorDriverLogic extends BaseComponent {
         let dutyCycle = highCyclesToCount / elapsedCycles;
         dutyCycle = Math.max(0, Math.min(1, dutyCycle));
 
+        if (dutyCycle === 0 && this.pwmVoltages[pinId] !== undefined) {
+            return this.pwmVoltages[pinId];
+        }
         return dutyCycle * 5.0; // Assume 5V logic range
     }
 
