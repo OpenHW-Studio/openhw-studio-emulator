@@ -1,0 +1,16 @@
+{
+  "type": "openhw-ble-network",
+  "label": "BLE Network",
+  "group": "Network",
+  "description": "Shared BLE virtual air & nearby peripheral hub for all boards on the canvas.",
+  "w": 120,
+  "h": 80,
+  "attrs": {
+    "bleVirtualDevices": "[{\"name\":\"BLE-Sensor-1\",\"mac\":\"11:22:33:44:55:66\",\"rssi\":-55}]",
+    "bleRoomCode": ""
+  },
+  "pins": [],
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 120, "h": 80 }
+}
+
