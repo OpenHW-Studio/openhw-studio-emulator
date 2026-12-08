@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { FullCircuitValidator } from './engine.js';
+import { analyzeCodeHardwareSync } from './sync-analyzer.js';
 import { formatValidationError, validationCases } from './validation-examples.js';
 import { validateComponentManifest } from '../components/component-schema.js';
 import { createValidationIssue } from '../components/component-schema.js';
@@ -107,4 +108,74 @@ test('waivers suppress matching errors', () => {
     assert.equal(passed, true, 'waiver should allow run by suppressing fatal issue');
     assert.equal(validator.errors.length, 0);
     assert.equal(validator.lastRunMeta.ignoredErrors.length, 1);
+});
+
+const SYNC_ESP_PINS = [
+    { id: '13', type: 'digital' }, { id: '34', type: 'digital' }, { id: '18', type: 'digital' },
+    { id: '19', type: 'digital' }, { id: '23', type: 'digital' }, { id: '5', type: 'digital' },
+    { id: '3V3', type: 'power' }, { id: 'GND.2', type: 'power' },
+];
+const SYNC_PICO_PINS = [
+    { id: 'GP0', type: 'digital' }, { id: 'GP1', type: 'digital' }, { id: 'GP15', type: 'digital' },
+    { id: 'GP26', type: 'digital' }, { id: 'GND', type: 'power' }, { id: '3V3', type: 'power' },
+];
+
+test('sync: ESP32 analogWrite anywhere does not warn about PWM', () => {
+    const res = analyzeCodeHardwareSync({
+        components: [{ id: 'esp1', type: 'openhw-esp32', pins: SYNC_ESP_PINS }],
+        connections: [{ from: 'esp1:13', to: 'ext:1' }],
+        code: 'void setup(){pinMode(13,OUTPUT);}\nvoid loop(){analogWrite(13,128);}',
+    });
+    assert.ok(!res.issues.some(i => i.message.includes('does not support hardware PWM')));
+});
+
+test('sync: ESP32 input-only GPIO34 driven as output warns', () => {
+    const res = analyzeCodeHardwareSync({
+        components: [{ id: 'esp1', type: 'openhw-esp32', pins: SYNC_ESP_PINS }],
+        connections: [{ from: 'esp1:34', to: 'ext:1' }],
+        code: 'void setup(){pinMode(34,OUTPUT);}\nvoid loop(){digitalWrite(34,HIGH);}',
+    });
+    assert.ok(res.issues.some(i => i.message.includes('Input-Only Pin')));
+});
+
+test('sync: ESP32 SPI.begin unwired warns, wired VSPI does not', () => {
+    const bare = analyzeCodeHardwareSync({
+        components: [{ id: 'esp1', type: 'openhw-esp32', pins: SYNC_ESP_PINS }],
+        connections: [],
+        code: '#include <SPI.h>\nvoid setup(){SPI.begin();}\nvoid loop(){}',
+    });
+    assert.ok(bare.issues.some(i => i.message.includes('SPI Mismatch')));
+
+    const wired = analyzeCodeHardwareSync({
+        components: [{ id: 'esp1', type: 'openhw-esp32', pins: SYNC_ESP_PINS }],
+        connections: [{ from: 'esp1:18', to: 'nrf:SCK' }, { from: 'esp1:23', to: 'nrf:MOSI' }],
+        code: '#include <SPI.h>\nvoid setup(){SPI.begin();}\nvoid loop(){}',
+    });
+    assert.ok(!wired.issues.some(i => i.message.includes('SPI Mismatch')));
+});
+
+test('sync: Pico Serial (USB) tolerates GP0 wiring; Serial1 does not', () => {
+    const usb = analyzeCodeHardwareSync({
+        components: [{ id: 'pico1', type: 'openhw-pico', pins: SYNC_PICO_PINS }],
+        connections: [{ from: 'pico1:GP0', to: 'ext:1' }],
+        code: 'void setup(){Serial.begin(115200);}\nvoid loop(){}',
+    });
+    assert.ok(!usb.issues.some(i => i.message.includes('Serial Conflict')));
+
+    const uart = analyzeCodeHardwareSync({
+        components: [{ id: 'pico1', type: 'openhw-pico', pins: SYNC_PICO_PINS }],
+        connections: [{ from: 'pico1:GP0', to: 'ext:1' }],
+        code: 'void setup(){Serial1.begin(115200);}\nvoid loop(){}',
+    });
+    assert.ok(uart.issues.some(i => i.message.includes('Serial Conflict')));
+});
+
+test('sync: Pico analogRead(A0) resolves to wired GP26 without mismatch', () => {
+    const res = analyzeCodeHardwareSync({
+        components: [{ id: 'pico1', type: 'openhw-pico', pins: SYNC_PICO_PINS }],
+        connections: [{ from: 'pico1:GP26', to: 'pot:SIG' }],
+        code: 'void setup(){pinMode(A0,INPUT);}\nvoid loop(){ int v=analogRead(A0); }',
+    });
+    assert.ok(!res.issues.some(i => i.message.includes('not wired')), JSON.stringify(res.issues));
+    assert.ok(!res.issues.some(i => i.message.includes('analog-capable')), JSON.stringify(res.issues));
 });

@@ -6,6 +6,8 @@ export class FullCircuitValidator {
     constructor(projectData = {}, options = {}) {
         this.components = Array.isArray(projectData.components) ? projectData.components : [];
         this.connections = Array.isArray(projectData.connections) ? projectData.connections : [];
+        // Rules (deadlock scan, floating-input INPUT_PULLUP awareness) read code.
+        this.code = typeof projectData.code === 'string' ? projectData.code : '';
         this.registry = options.registry || null;
         this.graph = this.buildGraph(this.connections);
         this.resetValidationState();
@@ -395,6 +397,15 @@ export class FullCircuitValidator {
             return null;
         }
 
+        // Respect the active profile's severity floor for emitted entries
+        // too, not just rule selection: rules legitimately emit info-level
+        // notes (e.g. battery runtime estimates) that the 'balanced' profile
+        // (warn+) should not surface as validation errors.
+        const minimumSeverity = this.options?.minimumSeverity;
+        if (minimumSeverity && this.getSeverityRank(normalized.severity) > this.getSeverityRank(minimumSeverity)) {
+            return null;
+        }
+
         const signature = this.getErrorSignature(normalized);
         if (this.errorSet.has(signature)) {
             return normalized;
@@ -425,9 +436,15 @@ export class FullCircuitValidator {
         const clean = normalized.replace(/[\.\_\-\:]\d+$/g, '').trim();
 
         if (['5v', '5.0v', '5v0', 'vbus', 'vsys'].includes(clean) || clean.startsWith('5v') || clean.startsWith('5.0v')) return 5.0;
-        if (['3v3', '3.3v', '3v3_out', '3.3v_out', 'vdd'].includes(clean) || clean.startsWith('3v3') || clean.startsWith('3.3v')) return 3.3;
+        if (['3v3', '3.3v', '3v3_out', '3.3v_out'].includes(clean) || clean.startsWith('3v3') || clean.startsWith('3.3v')) return 3.3;
         if (clean === '12v' || clean.startsWith('12v')) return 12.0;
-        if (['vcc', 'v+', 'vin', 'vbat', 'raw', '+'].includes(clean) || clean.startsWith('vcc')) return 5.0;
+        // Generic load pins (VCC/VIN/VBAT/VDD/RAW/V+) are NOT voltage sources:
+        // their voltage is whatever they are wired to (3V3 rail today, 5V
+        // tomorrow). Labelling them 5.0V made calculateVoltageAtNode() report
+        // phantom 5V on e.g. a DHT22 powered from a Pico 3V3 pin, which in
+        // turn tripped validateRailConflicts ("Mixed-rail hard tie") on
+        // correct 3.3V circuits. isSupplyNode() keeps its own explicit
+        // generic-pin list, so supply detection is unaffected.
         return null;
     }
 
@@ -442,12 +459,8 @@ export class FullCircuitValidator {
     isMcuComponent(component) {
         if (!component) return false;
         const type = this.normalizeType(component.type);
-        return type.includes('arduino') ||
-            type.includes('esp32') ||
-            type.includes('pico') ||
-            type.includes('attiny') ||
-            type.includes('stm32') ||
-            type.includes('mcu');
+        if (!type || type.includes('sensor-shield')) return false;
+        return /arduino|esp32|pico|attiny|stm32|microbit|micro:bit|raspberry|openhw-pi|rp4|8086|8085|8088|8051|6502|z80|rv32|mcu/.test(type);
     }
 
     isPowerSupplyComponent(component) {
@@ -564,7 +577,22 @@ export class FullCircuitValidator {
             const def = this.getComponentDefinition(component);
             pins = def?.pins || def?.manifest?.pins;
         }
-        return (pins || []).map(p => p.id);
+        const ids = (pins || []).map(p => (typeof p === 'string' ? p : p?.id)).filter(Boolean);
+        if (ids.length) return ids;
+        // No pin metadata (pins-less instances from imports/e2e/grading):
+        // derive this component's pin ids from the wire graph itself so
+        // resistive traversal still crosses two-terminal parts (resistor,
+        // LED) instead of silently treating their far side as unreachable
+        // (which made node voltages collapse to 0 and fired reverse-
+        // polarity / over-current false positives).
+        const prefix = `${component.id}.`;
+        const fromGraph = [];
+        if (this.graph) {
+            for (const node of this.graph.keys()) {
+                if (node.startsWith(prefix)) fromGraph.push(node.slice(prefix.length));
+            }
+        }
+        return fromGraph;
     }
 
     getTwoTerminalPins(component) {
@@ -586,6 +614,8 @@ export class FullCircuitValidator {
             ['A', 'K'],
             ['GND', 'VCC'],
             ['GND', 'V+'],
+            ['1l', '2l'],
+            ['1r', '2r'],
         ];
 
         for (const [a, b] of explicitPairs) {
@@ -616,32 +646,20 @@ export class FullCircuitValidator {
 
         const cleanPin = String(pinId || '').toUpperCase().trim();
 
-        // 5V MCUs & Shields
-        if (this.isType(component,
-            'wokwi-arduino-uno', 'openhw-arduino-uno', 'mcu_uno',
-            'wokwi-arduino-mega', 'openhw-arduino-mega',
-            'wokwi-arduino-nano', 'openhw-arduino-nano',
-            'wokwi-attiny85', 'openhw-attiny85',
-            'openhw-arduino-sensor-shield'
-        )) {
-            if (/^(D?\d+|A\d+)$/.test(cleanPin)) return 5.0; // Assume logic high for safety check
+        // Board families by logic voltage. 3.3V: ESP32 all variants, Pico
+        // all variants, STM32 F1/F4 families, micro:bit, Raspberry Pi.
+        // 5V: AVR arduinos (Uno/Mega/Nano), ATtiny85, retro TTL kit.
+        const boardType = this.normalizeType(component.type);
+        const is33Board = /esp32|pico|stm32|microbit|micro:bit|raspberry|openhw-pi|rp4/.test(boardType);
+        const is5Board = !is33Board && /arduino|attiny|8086|8085|8088|8051|6502|z80|rv32/.test(boardType);
+        if (is5Board) {
+            if (/^(D?\d+|A\d+|P\d+)$/.test(cleanPin) || /^[LR]\d+$/.test(cleanPin)) return 5.0; // Assume logic high for safety check
             if (cleanPin.includes('5V') || cleanPin.includes('VCC')) return 5.0;
             if (cleanPin.includes('3V3') || cleanPin.includes('3.3V')) return 3.3;
         }
-
-        // 3.3V MCUs (ESP32, ESP32-Cam, Raspberry Pi Pico family, STM32 BluePill family)
-        if (this.isType(component,
-            'wokwi-esp32', 'openhw-esp32', 'esp32',
-            'wokwi-esp32-cam', 'openhw-esp32-cam', 'esp32-cam',
-            'wokwi-raspberry-pi-pico', 'openhw-pico', 'openhw-pico-w',
-            'openhw-pico-2', 'openhw-pico-2-w', 'openhw-pico-eth', 'openhw-pico-2-eth',
-            'wokwi-stm32-bluepill', 'openhw-stm32-bluepill',
-            'openhw-stm32f103cb', 'openhw-stm32f103rc',
-            'openhw-stm32-maple-mini', 'openhw-stm32-nucleo-f103rb',
-            'openhw-stm32-gd32f103c8', 'openhw-stm32-gd32f103cb', 'openhw-stm32-gd32f103rb'
-        )) {
+        if (is33Board) {
             if (cleanPin.includes('5V') || cleanPin.includes('VBUS')) return 5.0;
-            if (/^(D?\d+|A\d+|GP\d+|GPIO\d+|P[A-D]\d+)$/.test(cleanPin)) return 3.3;
+            if (/^(D?\d+|A\d+|GP\d+|GPIO\d+|P[A-D]\d+|P\d+)$/.test(cleanPin)) return 3.3;
             if (cleanPin.includes('3V3') || cleanPin.includes('3.3V') || cleanPin.includes('VCC') || cleanPin.includes('VSYS')) return 3.3;
         }
 
@@ -808,13 +826,9 @@ export class FullCircuitValidator {
     isDigitalPin(nodeId) {
         const { componentId, pinId } = this.getNodeParts(nodeId);
         const component = this.getComponentById(componentId);
-        if (!component) return false;
-        if (this.isType(component, 'wokwi-arduino-uno', 'openhw-arduino-uno', 'mcu_uno')) {
-            const pin = String(pinId || '').toUpperCase();
-            const isPin = /^(D?\d+|A\d+)$/.test(pin);
-            return isPin;
-        }
-        return false;
+        if (!component || !this.isMcuComponent(component)) return false;
+        const pin = String(pinId || '').toUpperCase();
+        return /^(D?\d+|A\d+|GP\d+|GPIO\d+|P[A-D]\d+|P\d+|[LR]\d+)$/.test(pin);
     }
 
     // --- CORE HELPER: Calculate Series Resistance ---

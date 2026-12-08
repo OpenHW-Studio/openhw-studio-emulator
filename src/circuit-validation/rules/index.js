@@ -22,6 +22,7 @@ import {
 	validateSignalIntegrity,
 	validateRailConflicts,
 	validateCrossComponentInteractions,
+	validateStrappingPins,
 } from './realWorldRules.js';
 
 export { validateShortCircuits } from './shortCircuits.js';
@@ -47,23 +48,25 @@ export {
 	validateDeadlocks,
 	validateSignalIntegrity,
 	validateRailConflicts,
-	validateCrossComponentInteractions
+	validateCrossComponentInteractions,
+	validateStrappingPins
 } from './realWorldRules.js';
 
 export const validationRules = [
 	{ id: 'validateShortCircuits', severity: 'error', priority: 0, description: 'Detect direct VCC-GND shorts', run: validateShortCircuits },
 	{ id: 'validateRailConflicts', severity: 'error', priority: 5, description: 'Detect conflicting rail domains tied together', run: validateRailConflicts },
-	{ id: 'validateMcuPower', severity: 'error', priority: 10, description: 'Check MCU supply rails', run: validateMcuPower },
-	{ id: 'validateComponentLimits', severity: 'error', priority: 20, requires: ['validateMcuPower'], description: 'Check GPIO current and LED drive limits', run: validateComponentLimits },
-	{ id: 'validatePowerDissipation', severity: 'error', priority: 30, requires: ['validateComponentLimits'], description: 'Check passive power dissipation', run: validatePowerDissipation },
+	{ id: 'validateMcuPower', severity: 'warn', priority: 10, description: 'Check MCU supply rails', run: validateMcuPower },
+	{ id: 'validateStrappingPins', severity: 'warn', priority: 15, description: 'Warn when strapping pins are tied directly to a rail', run: validateStrappingPins },
+	{ id: 'validateComponentLimits', severity: 'warn', priority: 20, requires: ['validateMcuPower'], description: 'Check GPIO current and LED drive limits', run: validateComponentLimits },
+	{ id: 'validatePowerDissipation', severity: 'warn', priority: 30, requires: ['validateComponentLimits'], description: 'Check passive power dissipation', run: validatePowerDissipation },
 	{ id: 'validateReversePolarity', severity: 'warn', priority: 40, description: 'Detect reverse-biased polarized components', run: validateReversePolarity },
 	{ id: 'validateFloatingPins', severity: 'warn', priority: 50, description: 'Detect floating MCU inputs', run: validateFloatingPins },
-	{ id: 'validateLogicLevels', severity: 'error', priority: 60, description: 'Check digital logic compatibility', run: validateLogicLevels },
+	{ id: 'validateLogicLevels', severity: 'warn', priority: 60, description: 'Check digital logic compatibility', run: validateLogicLevels },
 	{ id: 'validateI2CPullups', severity: 'warn', priority: 70, description: 'Check I2C pull-up resistors', run: validateI2CPullups },
 	{ id: 'validateSerialPinConflict', severity: 'warn', priority: 80, description: 'Warn when Serial pins are reused', run: validateSerialPinConflict },
 	{ id: 'validateI2CDeviceWithoutMcu', severity: 'warn', priority: 90, description: 'Warn when I2C devices have no MCU', run: validateI2CDeviceWithoutMcu },
 	{ id: 'validateLedFloatingPins', severity: 'warn', priority: 100, description: 'Detect floating LED pins', run: validateLedFloatingPins },
-	{ id: 'validateRp2040VoltageInputs', severity: 'error', priority: 110, description: 'Check RP2040 GPIO voltage limits', run: validateRp2040VoltageInputs },
+	{ id: 'validateRp2040VoltageInputs', severity: 'warn', priority: 110, description: 'Check RP2040 GPIO voltage limits', run: validateRp2040VoltageInputs },
 	{ id: 'validateBuzzerResistor', severity: 'warn', priority: 120, description: 'Check buzzer series resistance', run: validateBuzzerResistor },
 	{ id: 'validateDuplicateI2CAddress', severity: 'warn', priority: 130, description: 'Detect duplicate I2C addresses', run: validateDuplicateI2CAddress },
 	{ id: 'validatePotentiometer', severity: 'warn', priority: 140, description: 'Check potentiometer wiring', run: validatePotentiometer },

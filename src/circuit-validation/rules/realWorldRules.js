@@ -1,4 +1,19 @@
-const MCU_TYPES = ['openhw-arduino-uno', 'mcu_uno', 'openhw-pico', 'openhw-pico-w', 'openhw-esp32', 'openhw-esp32-cam'];
+import { protocolPinsFor, normalizeBoardPin } from '../boardPins.js';
+
+function isBoardComponent(validator, component) {
+    return !!component && validator.isMcuComponent(component);
+}
+
+function boardLogicVoltage(validator, component) {
+    if (!component) return null;
+    const fromAttrs = Number(component?.attrs?.logicVoltage);
+    if (Number.isFinite(fromAttrs) && fromAttrs > 0) return fromAttrs;
+    if (!isBoardComponent(validator, component)) return null;
+    const t = validator.normalizeType(component.type);
+    if (/esp32|pico|stm32|microbit|micro:bit|raspberry|openhw-pi|rp4/.test(t)) return 3.3;
+    if (/arduino|attiny|8086|8085|8088|8051|6502|z80|rv32/.test(t)) return 5.0;
+    return null;
+}
 const I2C_DEVICE_TYPES = [
     'openhw-lcd1602-i2c',
     'openhw-lcd2004-i2c',
@@ -13,7 +28,10 @@ const I2C_DEVICE_TYPES = [
 const DRIVER_TYPES = ['openhw-motor-driver', 'shift_register'];
 
 function getPinId(nodeId) {
-    return String(nodeId || '').split('.')[1] || '';
+    // Endpoints arrive as "comp.pin" (engine graph) or "comp:pin"
+    // (frontend wires). Splitting on '.' only made every colon-format
+    // wire read as pin '' (silently disabling logic-level checks).
+    return String(nodeId || '').split(/[.:]/)[1] || '';
 }
 
 function getPinLower(nodeId) {
@@ -24,10 +42,21 @@ function getComponentPins(component) {
     return component?.pins || component?.manifest?.pins || [];
 }
 
+function getResolvedPins(validator, component) {
+    const local = getComponentPins(component);
+    if (local.length) return local;
+    if (!validator) return local;
+    return validator.getComponentPins(component).map(id => ({ id }));
+}
+
 function getNodeType(component, pinId) {
     const pins = getComponentPins(component);
     const pin = pins.find(p => p.id === pinId);
-    return pin?.type || null;
+    if (pin?.type) return pin.type;
+    // Manifests for ESP32/Pico-class boards often carry no per-pin type;
+    // a digital-shaped pin id is still a data path for logic-level checks.
+    if (/^(GP\d+|GPIO\d+|P[A-D]\d+|P\d+|\d+|D\d+|A\d+)$/i.test(String(pinId || ''))) return 'digital';
+    return null;
 }
 
 function getEndpointPinsConnectedToMcuDigital(validator, endpointNode) {
@@ -36,7 +65,7 @@ function getEndpointPinsConnectedToMcuDigital(validator, endpointNode) {
 
     neighbors.forEach(neighbor => {
         const comp = validator.getComponent(neighbor);
-        if (!comp || !validator.isType(comp, ...MCU_TYPES)) return;
+        if (!comp || !isBoardComponent(validator, comp)) return;
 
         const pin = getPinId(neighbor);
         if (/^\d+$/.test(pin) || /^D\d+$/i.test(pin) || /^A\d+$/i.test(pin)) {
@@ -47,13 +76,18 @@ function getEndpointPinsConnectedToMcuDigital(validator, endpointNode) {
     return hits;
 }
 
-function getMcuDigitalPins(component) {
-    const pins = getComponentPins(component);
+function getMcuDigitalPins(validator, component) {
+    const pins = getResolvedPins(validator, component);
     const fromManifest = pins
-        .filter(pin => pin.type === 'digital')
+        .filter(pin => ['digital', 'digital_inout', 'gpio', 'inout', 'input', 'output'].includes(String(pin.type || '').toLowerCase()))
         .map(pin => pin.id);
 
     if (fromManifest.length) return fromManifest;
+
+    const patterned = pins
+        .filter(pin => /^(GP\d+|GPIO\d+|P[A-D]\d+|P\d+|\d+|D\d+|[LR]\d+)$/i.test(String(pin.id || '')))
+        .map(pin => pin.id);
+    if (patterned.length) return patterned;
 
     return ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'];
 }
@@ -63,11 +97,8 @@ function hasConnection(validator, nodeId) {
 }
 
 
-function hasI2CDeviceConnected(validator, mcu) {
-    const a4Node = `${mcu.id}.A4`;
-    const a5Node = `${mcu.id}.A5`;
-
-    const queue = [a4Node, a5Node];
+function hasI2CDeviceConnected(validator, startNodes) {
+    const queue = [...startNodes];
     const visited = new Set(queue);
 
     while (queue.length > 0) {
@@ -102,51 +133,47 @@ function hasI2CDeviceConnected(validator, mcu) {
 function getComponentLogicVoltage(validator, component) {
     if (!component) return null;
 
-    if (validator.isType(component, 'openhw-arduino-uno')) return 5.0;
-    if (validator.isType(component, 'max30102')) return 3.3;
-
     const fromAttrs = Number(component?.attrs?.logicVoltage);
     if (Number.isFinite(fromAttrs) && fromAttrs > 0) return fromAttrs;
 
-    return null;
+    if (validator.isType(component, 'max30102')) return 3.3;
+
+    return boardLogicVoltage(validator, component);
 }
 
 export function validateMcuPower(validator) {
     console.log('🔍 Checking MCU power input limits...');
 
     validator.components
-        .filter(comp => validator.isType(comp, ...MCU_TYPES))
-        .forEach(mcu => {
-            const vinNode = `${mcu.id}.vin`;
-            const v5Node = `${mcu.id}.5V`;
-            const v33Node = `${mcu.id}.3v3`;
+        .filter(comp => isBoardComponent(validator, comp))
+        .forEach(board => {
+            const logicV = boardLogicVoltage(validator, board);
+            getResolvedPins(validator, board).forEach(pin => {
+                const node = `${board.id}.${pin.id}`;
+                if (!hasConnection(validator, node)) return;
+                const clean = String(pin.id || '').toLowerCase().replace(/[\.\_\-\:]\d+$/g, '');
+                const v = validator.calculateVoltageAtNode(node);
 
-            if (hasConnection(validator, vinNode)) {
-                const vin = validator.calculateVoltageAtNode(vinNode);
-                if (vin > 0 && (vin < validator.mcuSpecs.vinMin || vin > validator.mcuSpecs.vinMax)) {
-                    validator.addError(
-                        `🔥 [MCU ${mcu.id}] VIN out of safe range: ${vin.toFixed(2)}V. Use ${validator.mcuSpecs.vinMin}-${validator.mcuSpecs.vinMax}V on VIN.`
-                    );
+                if (clean === 'vin' && logicV === 5.0) {
+                    if (v > 0 && (v < validator.mcuSpecs.vinMin || v > validator.mcuSpecs.vinMax)) {
+                        validator.addError(
+                            `⚠️ [MCU ${board.id}] VIN out of safe range: ${v.toFixed(2)}V. Use ${validator.mcuSpecs.vinMin}-${validator.mcuSpecs.vinMax}V on VIN.`
+                        );
+                    }
+                } else if (clean === '5v' || clean.startsWith('5v')) {
+                    if (v > 5.5) {
+                        validator.addError(
+                            `⚠️ [MCU ${board.id}] Regulator bypass damage: ${v.toFixed(2)}V applied to 5V pin.`
+                        );
+                    }
+                } else if (clean === '3v3' || clean === '3.3v' || clean.startsWith('3v3') || clean.startsWith('3.3v')) {
+                    if (v > 3.6) {
+                        validator.addError(
+                            `⚠️ [MCU ${board.id}] 3.3V rail over-voltage: ${v.toFixed(2)}V detected on ${pin.id} pin.`
+                        );
+                    }
                 }
-            }
-
-            if (hasConnection(validator, v5Node)) {
-                const v5 = validator.calculateVoltageAtNode(v5Node);
-                if (v5 > 5.5) {
-                    validator.addError(
-                        `🔥 [MCU ${mcu.id}] Regulator bypass damage: ${v5.toFixed(2)}V applied to 5V pin.`
-                    );
-                }
-            }
-
-            if (hasConnection(validator, v33Node)) {
-                const v33 = validator.calculateVoltageAtNode(v33Node);
-                if (v33 > 3.6) {
-                    validator.addError(
-                        `🔥 [MCU ${mcu.id}] 3.3V rail over-voltage: ${v33.toFixed(2)}V detected on 3v3 pin.`
-                    );
-                }
-            }
+            });
         });
 }
 
@@ -165,7 +192,7 @@ export function validateComponentLimits(validator) {
             const cathodeMcuPins = getEndpointPinsConnectedToMcuDigital(validator, cathode);
             if (anodeMcuPins.length > 0 && cathodeMcuPins.length > 0) {
                 validator.addError(
-                    `🔥 [LED ${component.id}] Unsupported pin-to-pin drive: LED is connected between MCU GPIO pins (${anodeMcuPins[0].boardId}:${anodeMcuPins[0].pin} and ${cathodeMcuPins[0].boardId}:${cathodeMcuPins[0].pin}).`
+                    `⚠️ [LED ${component.id}] Unsupported pin-to-pin drive: LED is connected between MCU GPIO pins (${anodeMcuPins[0].boardId}:${anodeMcuPins[0].pin} and ${cathodeMcuPins[0].boardId}:${cathodeMcuPins[0].pin}).`
                 );
             }
 
@@ -204,7 +231,7 @@ export function validateComponentLimits(validator) {
                 
                 if (seriesResistance <= 0) {
                     validator.addError(
-                        `🔥 [LED ${component.id}] No series resistance detected. LED will burn out. Fix: Add a 220 ohm resistor in series.`
+                        `⚠️ [LED ${component.id}] No series resistance detected. LED will burn out. Fix: Add a 220 ohm resistor in series.`
                     );
                     return;
                 }
@@ -212,15 +239,15 @@ export function validateComponentLimits(validator) {
                 const currentA = driveVoltage / seriesResistance;
                 if (currentA > ledSpec.maxCurrentA) {
                     validator.addError(
-                        `🔥 [LED ${component.id}] Over-current ${Math.round(currentA * 1000)}mA > ${Math.round(ledSpec.maxCurrentA * 1000)}mA. Increase resistor value.`
+                        `⚠️ [LED ${component.id}] Over-current ${Math.round(currentA * 1000)}mA > ${Math.round(ledSpec.maxCurrentA * 1000)}mA. Increase resistor value.`
                     );
                 }
             }
         }
 
-        if (!validator.isType(component, ...MCU_TYPES)) return;
+        if (!isBoardComponent(validator, component)) return;
 
-        const digitalPins = getMcuDigitalPins(component);
+        const digitalPins = getMcuDigitalPins(validator, component);
         let packageCurrent = 0;
 
         digitalPins.forEach(pinId => {
@@ -245,14 +272,14 @@ export function validateComponentLimits(validator) {
                 if (validator.isType(neighborComp, 'openhw-motor')) {
                     loadCurrent = validator.componentSpecs['openhw-motor'].typicalCurrentA;
                     validator.addError(
-                        `🔥 [MCU ${component.id}] GPIO ${pinId} drives DC motor ${neighborComp.id} directly. Use a transistor or motor driver.`
+                        `⚠️ [MCU ${component.id}] GPIO ${pinId} drives DC motor ${neighborComp.id} directly. Use a transistor or motor driver.`
                     );
                 } else if (validator.isType(neighborComp, 'openhw-servo')) {
                     // Only warn if we are connected to a power pin. PWM signal is fine.
                     if (nPinType === 'power' || nPinId === 'V+' || nPinId === 'GND') {
                         loadCurrent = validator.componentSpecs['openhw-servo'].typicalCurrentA;
                         validator.addError(
-                            `🔥 [MCU ${component.id}] GPIO ${pinId} is sourcing servo ${neighborComp.id} power directly. Provide external 5V rail.`
+                            `⚠️ [MCU ${component.id}] GPIO ${pinId} is sourcing servo ${neighborComp.id} power directly. Provide external 5V rail.`
                         );
                     }
                 } else if (validator.isType(neighborComp, 'openhw-buzzer')) {
@@ -264,7 +291,7 @@ export function validateComponentLimits(validator) {
 
             if (pinCurrent > validator.mcuSpecs.gpioPinMaxCurrentA) {
                 validator.addError(
-                    `🔥 [MCU ${component.id}] GPIO ${pinId} current ${Math.round(pinCurrent * 1000)}mA exceeds ${Math.round(validator.mcuSpecs.gpioPinMaxCurrentA * 1000)}mA limit.`
+                    `⚠️ [MCU ${component.id}] GPIO ${pinId} current ${Math.round(pinCurrent * 1000)}mA exceeds ${Math.round(validator.mcuSpecs.gpioPinMaxCurrentA * 1000)}mA limit.`
                 );
             }
 
@@ -277,7 +304,7 @@ export function validateComponentLimits(validator) {
     packageCurrentByMcu.forEach((totalCurrent, mcuId) => {
         if (totalCurrent > validator.mcuSpecs.gpioPackageMaxCurrentA) {
             validator.addError(
-                `🔥 [MCU ${mcuId}] Total GPIO package current ${Math.round(totalCurrent * 1000)}mA exceeds ${Math.round(validator.mcuSpecs.gpioPackageMaxCurrentA * 1000)}mA maximum.`
+                `⚠️ [MCU ${mcuId}] Total GPIO package current ${Math.round(totalCurrent * 1000)}mA exceeds ${Math.round(validator.mcuSpecs.gpioPackageMaxCurrentA * 1000)}mA maximum.`
             );
         }
     });
@@ -291,7 +318,7 @@ export function validatePowerDissipation(validator) {
             return;
         }
 
-        const pins = getComponentPins(component).map(pin => pin.id);
+        const pins = getResolvedPins(validator, component).map(pin => pin.id);
         if (pins.length < 2) return;
 
         const nodeA = `${component.id}.${pins[0]}`;
@@ -316,7 +343,7 @@ export function validatePowerDissipation(validator) {
 
         if (powerW > maxPowerW) {
             validator.addError(
-                `🔥 [${component.id}] Power dissipation ${powerW.toFixed(2)}W exceeds ${maxPowerW.toFixed(2)}W rating.`
+                `⚠️ [${component.id}] Power dissipation ${powerW.toFixed(2)}W exceeds ${maxPowerW.toFixed(2)}W rating.`
             );
         }
     });
@@ -332,18 +359,12 @@ export function validateReversePolarity(validator) {
             const cathodeNode = `${led.id}.K`;
             if (!hasConnection(validator, anodeNode) || !hasConnection(validator, cathodeNode)) return;
 
-            let va = validator.calculateVoltageAtNode(anodeNode);
-            let vk = validator.calculateVoltageAtNode(cathodeNode);
-
-            // Predictive check: If pins are connected to digital GPIOs, assume worst-case polarity.
-            const anodeSources = validator.collectVoltageSources(anodeNode);
-            const cathodeSources = validator.collectVoltageSources(cathodeNode);
-            
-            const canAnodeGoLow = anodeSources.some(s => validator.isDigitalPin(s.nodeId));
-            const canCathodeGoHigh = cathodeSources.some(s => validator.isDigitalPin(s.nodeId));
-
-            if (canAnodeGoLow && va >= 4.5) va = 0.0;
-            if (canCathodeGoHigh && vk <= 0.5) vk = 5.0;
+            // Judge the solved steady-state voltages only. The previous
+            // worst-case GPIO overrides (assume a connected digital pin can
+            // drive the LED cathode to +5V) flagged every active-low LED
+            // (5V -> resistor -> LED -> GPIO) as reverse breakdown.
+            const va = validator.calculateVoltageAtNode(anodeNode);
+            const vk = validator.calculateVoltageAtNode(cathodeNode);
 
             if (vk <= va) return;
 
@@ -351,13 +372,13 @@ export function validateReversePolarity(validator) {
             const ledSpec = validator.componentSpecs['openhw-led'];
             const vBreak = ledSpec.reverseBreakdownVoltage;
 
-            if (reverseV >= vBreak) {
+            if (reverseV > vBreak) {
                 validator.addError(
-                    `🔥 [LED ${led.id}] Reverse breakdown: ${reverseV.toFixed(2)}V exceeds ${vBreak.toFixed(2)}V. LED will be destroyed.`
+                    `⚠️ [LED ${led.id}] Reverse breakdown: ${reverseV.toFixed(2)}V exceeds ${vBreak.toFixed(2)}V. LED will be destroyed.`
                 );
             } else {
                 validator.addError(
-                    `🔥 [LED ${led.id}] Reverse polarity detected. LED is connected backwards and will not light. Flip the LED or check your wiring.`
+                    `⚠️ [LED ${led.id}] Reverse polarity detected. LED is connected backwards and will not light. Flip the LED or check your wiring.`
                 );
             }
         });
@@ -367,11 +388,16 @@ export function validateFloatingPins(validator) {
     console.log('🔍 Checking floating MCU digital inputs...');
 
     validator.components
-        .filter(component => validator.isType(component, ...MCU_TYPES))
+        .filter(component => isBoardComponent(validator, component))
         .forEach(mcu => {
-            const digitalPins = getMcuDigitalPins(mcu);
+            const digitalPins = getMcuDigitalPins(validator, mcu);
 
             digitalPins.forEach(pinId => {
+                // pinMode(pin, INPUT_PULLUP) in the sketch is a deliberate
+                // stable bias — the classic button-to-GND wiring. Don't
+                // flag it as floating.
+                const code = validator.code || '';
+                if (code && new RegExp(`pinMode\\s*\\(\\s*D?${pinId}\\s*,\\s*INPUT_PULLUP`).test(code)) return;
                 const startNode = `${mcu.id}.${pinId}`;
                 const neighbors = validator.getNeighbors(startNode);
                 if (!neighbors.length) return;
@@ -441,36 +467,74 @@ export function validateLogicLevels(validator) {
 
         if (fromV > toV + 0.6 && toV <= 3.3) {
             validator.addError(
-                `🔥 Logic mismatch: ${fromComp.id} (${fromV.toFixed(1)}V logic) drives ${toComp.id} (${toV.toFixed(1)}V logic). Add level shifting.`
+                `⚠️ Logic mismatch: ${fromComp.id} (${fromV.toFixed(1)}V logic) drives ${toComp.id} (${toV.toFixed(1)}V logic). Add level shifting.`
             );
         }
     });
+}
+
+function getBoardI2CPins(validator, board) {
+    const pins = getResolvedPins(validator, board);
+    const sda = [];
+    const scl = [];
+    for (const pin of pins) {
+        const id = String(pin.id || '');
+        const hay = `${id} ${pin.description || ''}`;
+        if (/sda/i.test(id) || /i2c.*sda|sda.*i2c/i.test(hay)) { if (!sda.includes(id)) sda.push(id); }
+        if (/scl/i.test(id) || /i2c.*scl|scl.*i2c/i.test(hay)) { if (!scl.includes(id)) scl.push(id); }
+    }
+    if (!sda.length || !scl.length) {
+        const t = validator.normalizeType(board.type);
+        const fam = [
+            [/arduino-mega/, 'SDA', 'SCL'],
+            [/arduino-uno|arduino-nano/, 'A4', 'A5'],
+            [/esp32-cam/, null, null],
+            [/esp32c6|esp32c3|esp32s3/, '8', '9'],
+            [/esp32/, '21', '22'],
+            [/pico/, 'GP4', 'GP5'],
+            [/stm32/, 'PB6', 'PB7'],
+            [/attiny/, 'P0', 'P2'],
+            [/microbit/, 'P19', 'P20'],
+            [/openhw-pi|rp4/, '2', '3'],
+        ];
+        const hit = fam.find(([re]) => re.test(t));
+        if (hit) {
+            if (!sda.length && hit[1]) sda.push(hit[1]);
+            if (!scl.length && hit[2]) scl.push(hit[2]);
+        }
+    }
+    const have = new Set(pins.map(pin => String(pin.id)));
+    return { sda: sda.filter(id => have.has(id)), scl: scl.filter(id => have.has(id)) };
 }
 
 export function validateI2CPullups(validator) {
     console.log('🔍 Checking I2C pull-up requirements...');
 
     validator.components
-        .filter(component => validator.isType(component, ...MCU_TYPES))
+        .filter(component => isBoardComponent(validator, component))
         .forEach(mcu => {
-            const sdaNode = `${mcu.id}.A4`;
-            const sclNode = `${mcu.id}.A5`;
+            const { sda, scl } = getBoardI2CPins(validator, mcu);
+            const sdaNodes = sda.map(id => `${mcu.id}.${id}`);
+            const sclNodes = scl.map(id => `${mcu.id}.${id}`);
+            const allNodes = [...sdaNodes, ...sclNodes];
+            if (!allNodes.some(node => hasConnection(validator, node))) return;
+            if (!hasI2CDeviceConnected(validator, allNodes)) return;
 
-            if (!hasConnection(validator, sdaNode) || !hasConnection(validator, sclNode)) return;
-            if (!hasI2CDeviceConnected(validator, mcu)) return;
-
-            if (!validator.hasResistivePathToSupply(sdaNode)) {
-                validator.addError(`⚠️ [I2C ${mcu.id}] SDA missing pull-up. Fix: Add 4.7k I2C pull-up resistors.`);
-            }
-
-            if (!validator.hasResistivePathToSupply(sclNode)) {
-                validator.addError(`⚠️ [I2C ${mcu.id}] SCL missing pull-up. Fix: Add 4.7k I2C pull-up resistors.`);
-            }
+            sdaNodes.forEach(node => {
+                if (hasConnection(validator, node) && !validator.hasResistivePathToSupply(node)) {
+                    validator.addError(`⚠️ [I2C ${mcu.id}] SDA missing pull-up. Fix: Add 4.7k I2C pull-up resistors.`);
+                }
+            });
+            sclNodes.forEach(node => {
+                if (hasConnection(validator, node) && !validator.hasResistivePathToSupply(node)) {
+                    validator.addError(`⚠️ [I2C ${mcu.id}] SCL missing pull-up. Fix: Add 4.7k I2C pull-up resistors.`);
+                }
+            });
         });
 }export function validateSerialPinConflict(validator) {
     console.log('🔍 Checking Serial pin (D0/D1) conflicts...');
     validator.components
-        .filter(comp => validator.isType(comp, 'openhw-arduino-uno'))
+        .filter(comp => validator.isType(comp, 'openhw-arduino-uno', 'openhw-arduino-nano', 'openhw-arduino-mega'))
         .forEach(uno => {
             ['0', '1'].forEach(pin => {
                 const node = `${uno.id}.${pin}`;
@@ -484,7 +548,7 @@ export function validateI2CPullups(validator) {
 
 export function validateI2CDeviceWithoutMcu(validator) {
     console.log('🔍 Checking for I2C devices without MCU...');
-    const hasMcu = validator.components.some(comp => validator.isType(comp, ...MCU_TYPES));
+    const hasMcu = validator.components.some(comp => isBoardComponent(validator, comp));
     if (hasMcu) return;
 
     validator.components.forEach(comp => {
@@ -507,29 +571,28 @@ export function validateLedFloatingPins(validator) {
             if (!aConn && !kConn) {
                 validator.addError(`⚠️ [LED ${led.id}] Component is unconnected.`);
             } else if (!aConn) {
-                validator.addError(`🔥 [LED ${led.id}] Anode (A) is floating. Fix: Connect to power or digital pin.`);
+                validator.addError(`⚠️ [LED ${led.id}] Anode (A) is floating. Fix: Connect to power or digital pin.`);
             } else if (!kConn) {
-                validator.addError(`🔥 [LED ${led.id}] Cathode (K) is floating. Fix: Connect to GND.`);
+                validator.addError(`⚠️ [LED ${led.id}] Cathode (K) is floating. Fix: Connect to GND.`);
             }
         });
 }
 
 export function validateRp2040VoltageInputs(validator) {
-    console.log('🔍 Checking RP2040 3.3V logic limits...');
-    const PICO_TYPES = ['openhw-pico', 'openhw-pico-w'];
-    
+    console.log('🔍 Checking 3.3V logic limits...');
+
     validator.components
-        .filter(comp => validator.isType(comp, ...PICO_TYPES))
-        .forEach(pico => {
-            // Check all pins connected to this pico
-            const pins = getComponentPins(pico);
-            pins.forEach(pin => {
-                const node = `${pico.id}.${pin.id}`;
+        .filter(comp => isBoardComponent(validator, comp) && boardLogicVoltage(validator, comp) === 3.3)
+        .forEach(board => {
+            const digitalIds = new Set(getMcuDigitalPins(validator, board));
+            getResolvedPins(validator, board).forEach(pin => {
+                if (!digitalIds.has(pin.id)) return;
+                const node = `${board.id}.${pin.id}`;
                 if (!hasConnection(validator, node)) return;
 
                 const v = validator.calculateVoltageAtNode(node);
                 if (v > 3.6) {
-                    validator.addError(`🔥 [Pico ${pico.id}] Over-voltage on ${pin.id}: ${v.toFixed(1)}V exceeds 3.3V logic limit! Fix: Use a voltage divider.`);
+                    validator.addError(`⚠️ [${board.id}] Over-voltage on ${pin.id}: ${v.toFixed(1)}V exceeds 3.3V logic limit! Fix: Use a voltage divider.`);
                 }
             });
         });
@@ -540,10 +603,13 @@ export function validateBuzzerResistor(validator) {
     validator.components
         .filter(comp => validator.isType(comp, 'openhw-buzzer'))
         .forEach(buzzer => {
-            const pins = getComponentPins(buzzer).map(p => p.id);
+            const pins = getResolvedPins(validator, buzzer).map(p => p.id);
             if (pins.length < 2) return;
 
-            const node1 = `${buzzer.id}.${pins[0]}`;
+            const sigPin = pins.find(pin => /sig/i.test(pin))
+                || pins.find(pin => pin.toUpperCase() !== 'GND')
+                || pins[0];
+            const node1 = `${buzzer.id}.${sigPin}`;
             if (!hasConnection(validator, node1)) return;
 
             const res = validator.findSeriesResistance(node1);
@@ -691,7 +757,7 @@ export function validateVoltageDrops(validator) {
 export function validateDeadlocks(validator) {
     // Basic software deadlock check (simulated based on code analysis)
     // This looks for blocking calls without interrupts
-    const mcus = validator.components.filter(c => validator.isType(c, ...MCU_TYPES));
+    const mcus = validator.components.filter(c => isBoardComponent(validator, c));
     mcus.forEach(mcu => {
         const code = validator.code || '';
         if (code.includes('while(1)') && !code.includes('interrupt') && !code.includes('millis()')) {
@@ -715,13 +781,26 @@ export function validateRailConflicts(validator) {
     console.log('🔍 Checking for mixed rail conflicts...');
 
     const supplyNodes = [];
+    const seenSupplyNode = new Set();
+    const pushSupplyNode = (node, voltage) => {
+        if (seenSupplyNode.has(node)) return;
+        seenSupplyNode.add(node);
+        supplyNodes.push({ node, voltage });
+    };
     validator.components.forEach(component => {
-        const pins = getComponentPins(component);
+        const pins = getResolvedPins(validator, component);
         pins.forEach(pin => {
             const node = `${component.id}.${pin.id}`;
-            const directVoltage = validator.getNodeDirectVoltage(node);
-            if (Number.isFinite(directVoltage) && directVoltage > 0) {
-                supplyNodes.push({ node, voltage: directVoltage });
+            const label = validator.getPinNumericVoltageLabel(pin.id);
+            if (label !== null && label > 0) {
+                // Rail pin (5V/VBUS/VSYS/3V3/12V): source voltage is the
+                // solved node voltage (its own label wins at R=0).
+                pushSupplyNode(node, validator.calculateVoltageAtNode(node));
+                return;
+            }
+            if (validator.isPowerSupplyComponent(component)) {
+                const v = validator.getNodeDirectVoltage(node);
+                if (Number.isFinite(v) && v > 0) pushSupplyNode(node, v);
             }
         });
     });
@@ -770,11 +849,11 @@ export function validateCrossComponentInteractions(validator) {
     if (!surgeComponents.length || !sensitiveComponents.length) return;
 
     const hasSharedSupplyPath = surgeComponents.some(surge => {
-        const surgePins = getComponentPins(surge);
+        const surgePins = getResolvedPins(validator, surge);
         return surgePins.some(pin => {
             const surgeNode = `${surge.id}.${pin.id}`;
             return sensitiveComponents.some(sensitive => {
-                const sensitivePins = getComponentPins(sensitive);
+                const sensitivePins = getResolvedPins(validator, sensitive);
                 return sensitivePins.some(sensitivePin => {
                     const sensitiveNode = `${sensitive.id}.${sensitivePin.id}`;
                     const resistance = validator.findResistanceBetween(surgeNode, sensitiveNode);
@@ -795,4 +874,25 @@ export function validateCrossComponentInteractions(validator) {
             confidence: 0.8,
         });
     }
+}
+
+export function validateStrappingPins(validator) {
+    console.log('🔍 Checking strapping pin ties...');
+    validator.components
+        .filter(component => isBoardComponent(validator, component))
+        .forEach(board => {
+            const proto = protocolPinsFor(board.type, getResolvedPins(validator, board));
+            if (!proto.strapping.size) return;
+            getResolvedPins(validator, board).forEach(pin => {
+                if (!proto.strapping.has(normalizeBoardPin(pin.id))) return;
+                const node = `${board.id}.${pin.id}`;
+                if (!hasConnection(validator, node)) return;
+                const tiedDirectly = (validator.getNeighbors(node) || []).some(neighbor =>
+                    validator.getNodeDirectVoltage(neighbor) !== null &&
+                    validator.findResistanceBetween(node, neighbor) === 0);
+                if (tiedDirectly) {
+                    validator.addError(`⚠️ [${board.id}] Pin ${pin.id} is a strapping pin tied directly to a rail/GND — this can change the boot mode. Use a resistor or a different pin.`);
+                }
+            });
+        });
 }

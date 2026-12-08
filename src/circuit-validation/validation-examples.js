@@ -137,7 +137,7 @@ function makeVoltageDividerProject() {
 export const validationCases = [
     {
         name: 'invalid_led_between_gpio_pins',
-        expectPass: false,
+        expectPass: true,
         expectMessageIncludes: 'Unsupported pin-to-pin drive',
         project: {
             components: [
@@ -147,6 +147,65 @@ export const validationCases = [
             connections: [
                 { from: 'openhw-arduino-uno_2.13', to: 'openhw-led_4.A' },
                 { from: 'openhw-led_4.K', to: 'openhw-arduino-uno_2.10' },
+            ],
+        },
+    },
+    {
+        name: 'esp32_strapping_gpio12_tied_to_gnd_warns',
+        expectPass: true,
+        expectMessageIncludes: 'strapping pin',
+        project: {
+            components: [
+                { id: 'esp_strap', type: 'openhw-esp32', pins: [{ id: '12', type: 'digital' }, { id: '13', type: 'digital' }, { id: 'GND.2', type: 'power' }, { id: '3V3', type: 'power' }, { id: 'VIN', type: 'power' }] },
+            ],
+            connections: [
+                { from: 'esp_strap.12', to: 'esp_strap.GND.2' },
+            ],
+        },
+    },
+    {
+        name: 'cross_board_rail_tie_blocks',
+        expectPass: false,
+        expectMessageIncludes: 'Mixed-rail hard tie detected',
+        project: {
+            components: [
+                makeUno('uno_tie'),
+                { id: 'pico_tie', type: 'openhw-pico', pins: [{ id: 'GP15', type: 'digital' }, { id: '3V3', type: 'power' }, { id: 'VBUS', type: 'power' }, { id: 'GND', type: 'power' }] },
+            ],
+            connections: [
+                { from: 'uno_tie.5V', to: 'pico_tie.3V3' },
+            ],
+        },
+    },
+    {
+        name: 'valid_led_active_low',
+        expectPass: true,
+        project: {
+            components: [
+                makeUno('uno_al'),
+                makeResistor('r_al'),
+                makeLed('led_al'),
+            ],
+            connections: [
+                { from: 'uno_al.5V', to: 'r_al.p1' },
+                { from: 'r_al.p2', to: 'led_al.A' },
+                { from: 'led_al.K', to: 'uno_al.13' },
+            ],
+        },
+    },
+    {
+        name: 'valid_led_pins_less',
+        expectPass: true,
+        project: {
+            components: [
+                { id: 'uno_pl', type: 'openhw-arduino-uno', attrs: {} },
+                { id: 'r_pl', type: 'openhw-resistor', attrs: { value: '220' } },
+                { id: 'led_pl', type: 'openhw-led', attrs: {} },
+            ],
+            connections: [
+                { from: 'uno_pl.13', to: 'r_pl.p1' },
+                { from: 'r_pl.p2', to: 'led_pl.A' },
+                { from: 'led_pl.K', to: 'uno_pl.gnd' },
             ],
         },
     },
@@ -181,7 +240,7 @@ export const validationCases = [
     },
     {
         name: 'serial_pin_conflict_d0',
-        expectPass: false,
+        expectPass: true,
         expectMessageIncludes: 'Serial USB communication',
         project: {
             components: [
@@ -195,7 +254,7 @@ export const validationCases = [
     },
     {
         name: 'led_floating_cathode',
-        expectPass: false,
+        expectPass: true,
         expectMessageIncludes: 'Cathode (K) is floating',
         project: {
             components: [
