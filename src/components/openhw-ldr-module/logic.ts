@@ -14,6 +14,23 @@ export class LdrModuleLogic extends BaseComponent {
         };
     }
 
+    // AO is a driven (op-amp) output: report the computed drive voltage
+    // on read, like PhotoresistorLogic's p2 override. The pins-map value
+    // gets clobbered by rail-side resistor propagation in divider
+    // circuits before ADC polling, which pinned AO reads near the rail.
+    getPinVoltage(pinId: string): number {
+        if (pinId === 'AO') {
+            const vcc = this.getPinVoltage('VCC');
+            const gnd = this.getPinVoltage('GND');
+            if (vcc > 2.0 && gnd < 1.0) {
+                const targetAdc = Number(this.state.light) || 0;
+                return vcc * ((targetAdc + 0.1) / 1023);
+            }
+            return 0;
+        }
+        return super.getPinVoltage(pinId);
+    }
+
     // This handles updates from the Context Menu's onUpdate call or interactive sliders
     onEvent(event: any) {
         if (event.type === 'SET_ATTR') {
