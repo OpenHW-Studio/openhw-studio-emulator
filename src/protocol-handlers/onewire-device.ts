@@ -142,9 +142,45 @@ export class OneWireProtocol extends BaseComponent {
         }
     }
 
+    // Own-release echo swallow counter: runners that replay model-driven
+    // DQ edges back through dispatchOptionalOneWire (STM32F1 poll/hook
+    // path) would otherwise count our own presence/read-slot release as
+    // a guest slot, shifting every following byte by one bit (0xCC read
+    // as 0x66). releaseDQ arms 2 (WriteBit + Slot dispatches for the
+    // same edge); each handler swallows one. AVR's synchronous echo
+    // consumes both inside the drive call below.
+    private ownReleaseEchoCount = 0;
+
+    private ownReleaseEchoArmedCycle = -1;
+
+    /** Runner cooperation: returns true (and consumes one echo credit)
+     *  when an edge on this pin is the echo of our own releaseDQ drive,
+     *  so the runner can skip it entirely — including its slot-timing
+     *  state, which otherwise clobbers the guest fall stamp and
+     *  re-fires bogus resets measured from presence edges. Credits
+     *  expire after 30µs of sim time: if the guest takes over the line
+     *  before the echo is ever published (write slots end driving
+     *  HIGH), a stale credit would otherwise swallow the next real
+     *  guest slot and desync search triplets. */
+    public consumeOwnReleaseEcho(): boolean {
+        if (this.ownReleaseEchoCount <= 0) return false;
+        try {
+            const now = Number((this as any)._boardCyclesNow?.());
+            if (Number.isFinite(now) && this.ownReleaseEchoArmedCycle >= 0
+                && now - this.ownReleaseEchoArmedCycle > 30 * this.owCpus()) {
+                this.ownReleaseEchoCount = 0;
+                return false;
+            }
+        } catch { /* fall through to consume */ }
+        this.ownReleaseEchoCount--;
+        return true;
+    }
+
     private releaseDQ(pinId: string) {
         this._lastDrivenVoltage = 5.0;
         this._drivingBus = false;
+        this.ownReleaseEchoCount = 2;
+        try { this.ownReleaseEchoArmedCycle = Number((this as any)._boardCyclesNow?.()) || 0; } catch { this.ownReleaseEchoArmedCycle = -1; }
         // Release always ends our low pulse — clear the slot flag too.
         // ARM runners inject model-driven DQ into the engine IN latch
         // directly (no edge replay comes back through dispatchOptionalOneWire),
@@ -180,6 +216,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireReset(pinId: string, meta: any): void {
+        this.ownReleaseEchoCount = 0;
         this.state.ow_state = 'RESET';
         this.state.ow_byteBuffer = [];
         this.activeReadBuffer = [];
@@ -206,6 +243,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
+        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
         if (this.state.ow_state === 'IDLE') return;
 
         // If we just sent a bit or presence pulse by holding the line low, ignore our own echo
@@ -296,6 +334,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
+        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
         if (this.sendingBit || this._drivingBus) {
             this.sendingBit = false;
             return;

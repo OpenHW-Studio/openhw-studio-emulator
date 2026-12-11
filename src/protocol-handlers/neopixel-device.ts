@@ -88,6 +88,7 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
     private neoLastUpdateCycle = 0;
     private neoLastEdgeUpdateCycle = -1;
     private neoEdgeSinceUpdate = false;
+    private lastEdgeSimCycle = 0;
 
     /** Runner fine-slicing gate (STM32F1): true shortly after DIN edges
      *  so ticks slice to µs granularity while a frame is streaming. */
@@ -184,7 +185,10 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         }
         if (!this.neoWasm && this.buffer.length > 0) {
             const idleThreshold = this.cpuFreqMHz * 50;
-            if (cpuCycles - this.lastCycle > idleThreshold) {
+            // Idle latch compares in the update() clock domain
+            // (simCycleCount), not the exact-stamp decode domain —
+            // the two differ by a boot offset larger than the window.
+            if (cpuCycles - this.lastEdgeSimCycle > idleThreshold) {
                 const pixels = NeoPixelBusFramer.packPixels(this.buffer);
                 this.buffer = [];
                 this.currentBit = 0;
@@ -199,6 +203,17 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number): void {
         super.onPinStateChange(pinId, isHigh, cpuCycles);
         this.neoEdgeSinceUpdate = true;
+        this.lastEdgeSimCycle = Number(cpuCycles) || 0;
+        // Sync MHz from the runner service before decoding: edges in
+        // the first tick arrive before update() ever ran, and the
+        // board-type guess (16MHz) mis-decodes every bit window.
+        try {
+            const perUs = Number((this as any)._boardCyclesPerUs?.());
+            if (Number.isFinite(perUs) && perUs > 0) {
+                this.cpuFreqMHz = perUs;
+                this.freqDetected = true;
+            }
+        } catch { /* keep detected */ }
         // Exact engine edge stamps when the runner provides them
         // (_boardEdgeCycle): fan-out stamps are tick-quantized, which
         // collapses 1.25µs WS2812 bits to zero width.
