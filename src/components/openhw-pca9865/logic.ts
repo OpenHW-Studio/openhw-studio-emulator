@@ -14,6 +14,13 @@ export class PCA9865Logic extends I2CProtocol {
         }
     }
 
+    // Keep the runner-visible address (getI2CAddress, used to attach the
+    // engine-side device that ACKs) in sync with the address onI2CStart
+    // claims (see PCA9685Logic).
+    getI2CAddress(): number {
+        return this.i2cAddress;
+    }
+
     onI2CStart(address: number, read: boolean): boolean {
         const addr7 = (address > 0x7F) ? (address >> 1) : address;
         return addr7 === this.i2cAddress;
