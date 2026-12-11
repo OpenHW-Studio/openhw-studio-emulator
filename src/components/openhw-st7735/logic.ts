@@ -67,10 +67,11 @@ export class ST7735Logic extends SPIProtocol {
     }
 
     onCSAssert(): void {
-        this.command = CMD_NOP;
-        this.paramsNeeded = 0;
-        this.paramIndex = 0;
-        this.pixelByte = 0;
+        // Command/parameter state persists across CS cycles: real ST7735
+        // drivers (Adafruit) assert CS separately for the command byte and
+        // each data phase, so resetting here dropped CASET/RASET params and
+        // RAMWR pixels (written stayed 0 with per-phase CS toggling).
+        super.onCSAssert();
     }
 
     private setWindow(axis: 'x' | 'y', value: number): void {
