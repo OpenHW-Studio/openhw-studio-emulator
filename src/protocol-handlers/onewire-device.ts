@@ -11,6 +11,13 @@ export class OneWireProtocol extends BaseComponent {
     private searchSlotStep = 0;
     protected ignoreNextSlot = false;
 
+    /** Runner fine-slicing gate (STM32F1): true while a 1-Wire
+     *  transaction is in flight (reset/presence/search/data slots have
+     *  µs windows coarse tick batches quantize away). */
+    public isTransactionActive(): boolean {
+        return this.state.ow_state !== undefined && this.state.ow_state !== 'IDLE';
+    }
+
     // Guard: true while DS18B20 actively drives DQ — prevents re-entrant onPinStateChange.
     private _drivingBus: boolean = false;
     private _lastDrivenVoltage: number = 5.0;

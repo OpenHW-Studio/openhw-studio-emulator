@@ -4,6 +4,15 @@ import { PulseProtocol } from '../../protocol-handlers/index';
 
 export class HCSR04Logic extends PulseProtocol {
     private isEchoing = false;
+
+    /** Runner fine-slicing gate (STM32F1): true from TRIG acceptance
+     *  until the ECHO pulse completes, so the runner slices ticks to
+     *  µs granularity and the scheduled ECHO edges land inside the
+     *  guest's pulseIn window instead of at coarse batch boundaries. */
+    public isTransactionActive(): boolean {
+        return this.isEchoing;
+    }
+
     private _simCpu?: any;
     private isUpdating: boolean = false;
     public echoOutputVoltage: number = 0.0;

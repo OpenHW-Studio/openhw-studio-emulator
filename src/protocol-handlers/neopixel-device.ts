@@ -85,9 +85,38 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         // Subclasses override
     }
     
+    private neoLastUpdateCycle = 0;
+    private neoLastEdgeUpdateCycle = -1;
+    private neoEdgeSinceUpdate = false;
+
+    /** Runner fine-slicing gate (STM32F1): true shortly after DIN edges
+     *  so ticks slice to µs granularity while a frame is streaming. */
+    public isTransactionActive(): boolean {
+        if (this.neoLastEdgeUpdateCycle < 0) return false;
+        const windowCycles = 5000 * Math.max(1, this.cpuFreqMHz);
+        return this.neoLastUpdateCycle - this.neoLastEdgeUpdateCycle < windowCycles;
+    }
+
     update(cpuCycles: number, currentWires: any[], instances: BaseComponent[]) {
         super.update(cpuCycles, currentWires, instances);
-        
+        this.neoLastUpdateCycle = Number(cpuCycles) || 0;
+        if (this.neoEdgeSinceUpdate) {
+            this.neoLastEdgeUpdateCycle = this.neoLastUpdateCycle;
+            this.neoEdgeSinceUpdate = false;
+        }
+
+        // Runner-provided cycles/µs is authoritative (F1=72, AVR=16,
+        // Pico=125...): the board-type guess below mis-decodes WS2812
+        // bit windows on every non-Pico/ESP32 board (16MHz assumed).
+        try {
+            const svc = (this as any)._boardCyclesPerUs;
+            const perUs = typeof svc === 'function' ? Number(svc()) : 0;
+            if (Number.isFinite(perUs) && perUs > 0) {
+                this.cpuFreqMHz = perUs;
+                this.freqDetected = true;
+            }
+        } catch { /* keep board guess */ }
+
         if (!this.freqDetected && instances) {
             // instances may be a Map on the runner fast path — iterate both.
             const list: any[] = instances instanceof Map ? [...instances.values()] : (instances as any[]);
@@ -169,6 +198,17 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
 
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number): void {
         super.onPinStateChange(pinId, isHigh, cpuCycles);
+        this.neoEdgeSinceUpdate = true;
+        // Exact engine edge stamps when the runner provides them
+        // (_boardEdgeCycle): fan-out stamps are tick-quantized, which
+        // collapses 1.25µs WS2812 bits to zero width.
+        try {
+            const svc = (this as any)._boardEdgeCycle;
+            if (typeof svc === 'function') {
+                const exact = Number(svc(pinId));
+                if (Number.isFinite(exact) && exact > 0) cpuCycles = exact;
+            }
+        } catch { /* fall back to fan-out stamp */ }
 
         // Skip bit-banging if DMA is configured
         const dmaAddress = parseInt(this.attrs?.dmaAddress || this.state?.dmaAddress || '0', 16);
