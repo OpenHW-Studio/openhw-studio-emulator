@@ -22,7 +22,13 @@ export class PCF8574Logic extends I2CProtocol {
 
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
-        if (addr === 0x20) addr |= (this.addrPins[2] ? 4 : 0) | (this.addrPins[1] ? 2 : 0) | (this.addrPins[0] ? 1 : 0);
+        // Live strap read OR edge cache: rail-strapped A pins never produce a
+        // guest edge, so the cache alone stayed 0x20 while A0 was wired to
+        // 3V3 (Pico sweep: PCF8574 at 0x21 NACKed every write).
+        const hi = (p: string, cached: boolean) => {
+            try { return this.getPinVoltage(p) > 2.5 || cached; } catch { return cached; }
+        };
+        if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;
     }
 
@@ -45,6 +51,15 @@ export class PCF8574Logic extends I2CProtocol {
             }
             this.setState({ port: after, interrupt: this.interrupt });
         }
+    }
+
+    // Register-less part: the single write byte IS the port value. The shared
+    // I2CProtocol framing (byte0 = register) would discard every real guest
+    // write (data=[] after the "register"), so commit the buffer here.
+    onI2CStop(): void {
+        const buf: number[] = this.state?._currentWriteBuffer || [];
+        this.state._currentWriteBuffer = [];
+        if (buf.length > 0) this.onI2CWriteRegister(0, [buf[0] & 0xff]);
     }
 
     onI2CWriteRegister(_reg: number, data: number[]): void {
