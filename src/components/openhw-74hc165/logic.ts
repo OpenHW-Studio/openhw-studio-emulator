@@ -12,6 +12,24 @@ export class HC165Logic extends BaseComponent {
         };
     }
 
+    update(): void {
+        // Level-sensitive parallel load (datasheet): while PL is held low
+        // the register continuously follows the parallel inputs. The
+        // edge-driven path in onPinStateChange misses the case where PL
+        // simply starts (or stays) low from pinMode with no transition.
+        if (this.getPinVoltage('pl') <= 0.5) {
+            let val = 0;
+            for (let i = 0; i < 8; i++) {
+                if (this.getPinVoltage(`d${i}`) > 0.5) val |= (1 << i);
+            }
+            if (val !== this.state.shiftReg) {
+                this.state.shiftReg = val;
+                this.updateOutputs();
+                this.stateChanged = true;
+            }
+        }
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, _cpuCycles: number): void {
         const pin = pinId.toLowerCase();
 
