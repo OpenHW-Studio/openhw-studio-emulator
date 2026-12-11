@@ -5,12 +5,25 @@ import { PulseProtocol } from '../../protocol-handlers/index';
 export class HCSR04Logic extends PulseProtocol {
     private isEchoing = false;
 
+    private lastActiveCycle = -1;
+    private lastUpdateCycleHC = 0;
+    private lastSeenTriggerCount = 0;
+
     /** Runner fine-slicing gate (STM32F1): true from TRIG acceptance
-     *  until the ECHO pulse completes, so the runner slices ticks to
-     *  µs granularity and the scheduled ECHO edges land inside the
-     *  guest's pulseIn window instead of at coarse batch boundaries. */
+     *  until ~30ms after the echo completes, so the runner slices
+     *  ticks to µs granularity and the scheduled ECHO edges land
+     *  inside the guest's pulseIn window instead of at coarse batch
+     *  boundaries. The post-echo margin covers pulseIn settle and
+     *  the guest's next trigger pulse. */
     public isTransactionActive(): boolean {
-        return this.isEchoing;
+        if (this.isEchoing) return true;
+        if (this.lastActiveCycle < 0) return false;
+        let perUs = 16;
+        try {
+            const v = Number((this as any)._boardCyclesPerUs?.());
+            if (Number.isFinite(v) && v > 0) perUs = v;
+        } catch { /* keep default */ }
+        return this.lastUpdateCycleHC - this.lastActiveCycle < 30000 * perUs;
     }
 
     private _simCpu?: any;
@@ -135,7 +148,11 @@ export class HCSR04Logic extends PulseProtocol {
         // pulse still HAPPENED — only its width is unknown — so accept it
         // and let startEcho() use the component's own distance. Boards
         // with cycle-accurate stamps (AVR) keep the >= 8 us noise floor.
-        if (pinId === 'TRIG' && isHighPulse && (durationUs >= 8 || durationUs === 0)) {
+        // >= 5 (not 8): runner fan-out stamps are slice-quantized on
+        // STM32F1 (512-instr slices ≈ 7µs), so a true 10µs trigger
+        // measures 0 / ~7.1 / ~14.2µs depending on slice phase — the
+        // 7.1 case must accept or every second trigger is dropped.
+        if (pinId === 'TRIG' && isHighPulse && (durationUs >= 5 || durationUs === 0)) {
             this.triggerCount++;
             this.startEcho();
         }
@@ -202,6 +219,12 @@ export class HCSR04Logic extends PulseProtocol {
 
     update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
         super.update(cpuCycles, wires, instances);
+        this.lastUpdateCycleHC = Number(cpuCycles) || 0;
+        if (this.triggerCount !== this.lastSeenTriggerCount) {
+            this.lastSeenTriggerCount = this.triggerCount;
+            this.lastActiveCycle = this.lastUpdateCycleHC;
+        }
+        if (this.isEchoing) this.lastActiveCycle = this.lastUpdateCycleHC;
     }
 
     onCustomTelemetry() {
