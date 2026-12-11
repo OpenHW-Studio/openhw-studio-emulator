@@ -17,6 +17,7 @@ const folders = [
   'openhw-ads1115', 'openhw-sht31', 'openhw-bh1750', 'openhw-ina219', 'openhw-ds3231',
   'openhw-mcp3008', 'openhw-mcp23017', 'openhw-pcf8574', 'openhw-uln2003',
   'openhw-tb6612fng', 'openhw-ttp223', 'openhw-74hc138', 'openhw-st7735',
+  'MQ2-gas-sensor',
 ];
 const files = [
   'components/BaseComponent.ts', 'components/bridge-drive.ts',
@@ -250,6 +251,47 @@ test('PWMProtocol still emits the same settled averages after the one-pass chang
   assert.equal(inst.state.pwmFrequencyHz, 1001.5);
   assert.equal(inst.state.pwmDutyCycle, 0.5);
   assert.equal(inst.state.pwmPulseUs, 501.5);
+});
+
+test('DS3231 repeated-start pointer write does not reset seconds', async () => {
+  const { inst } = await make('openhw-ds3231', 'DS3231Logic', { epoch: '1767225600' });
+  inst.onI2CWriteRegister(0x00, [0x30]); // set seconds = 30 BCD
+  assert.equal(inst.onI2CReadRequest(0x00, 1)[0], 0x30);
+  inst.onI2CWriteRegister(0x00, []); // pointer-only write (repeated start)
+  assert.equal(inst.onI2CReadRequest(0x00, 1)[0], 0x30);
+});
+
+test('MCP23017 datasheet BANK=0 map: GPIO read returns OLAT pattern', async () => {
+  const { inst } = await make('openhw-mcp23017', 'MCP23017Logic');
+  inst.onI2CWriteRegister(0x00, [0x00]); // IODIRA = outputs
+  inst.onI2CWriteRegister(0x14, [0xa5]); // OLATA = 0xA5
+  assert.equal(inst.onI2CReadRequest(0x12, 1)[0], 0xa5); // GPIOA
+  assert.equal(inst.onI2CReadRequest(0x14, 1)[0], 0xa5); // OLATA
+});
+
+test('PCF8574 single-byte write latches the port byte', async () => {
+  const { inst } = await make('openhw-pcf8574', 'PCF8574Logic');
+  // Register-less device: bus layer delivers lone byte as reg=<byte>, data=[].
+  inst.onI2CWriteRegister(0xf0, []);
+  assert.equal(inst.state.latch, 0xf0);
+});
+
+test('MCP3008 standard framing decodes channel from byte1', async () => {
+  const { inst } = await make('openhw-mcp3008', 'MCP3008Logic', { ch1: '2.5', vref: '5' });
+  inst.onCSAssert();
+  inst.onSPIByteReceived(0x01, 0);
+  inst.onSPIByteReceived(0x90, 1); // SGL=1, CH1
+  assert.equal(inst.getCode(), Math.round(2.5 / 5 * 1023));
+  inst.onSPIByteReceived(0x00, 2);
+  assert.equal(inst.onSPIByteExchange(0x00, 1), (inst.getCode() >> 2) & 0xff);
+});
+
+test('MQ2 AO scales with the real VCC pin voltage, not the 5V fallback', async () => {
+  const { inst } = await make('MQ2-gas-sensor', 'GasSensorLogic', { gasLevel: '600' });
+  inst.pins.VCC.voltage = 3.3;
+  inst.update(0);
+  assert.ok(Math.abs(inst.getPinVoltage('AO') - (600 / 1023) * 3.3) < 0.01,
+    `AO=${inst.getPinVoltage('AO')}`);
 });
 
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
