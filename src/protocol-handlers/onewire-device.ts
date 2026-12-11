@@ -331,7 +331,6 @@ export class OneWireProtocol extends BaseComponent {
             if (byteIndex < buffer.length) {
                 const byte = buffer[byteIndex];
                 const outBit = (byte >> bitOffset) & 1;
-                
                 if (outBit === 0) {
                     this.triggerLowPulse(pinId);
                 }
@@ -344,12 +343,15 @@ export class OneWireProtocol extends BaseComponent {
         this.sendingBit = true;
         this.driveDQ(pinId, 0.0);
 
-        // Hold LOW for ~60 µs so an ARM-edged replay (which lands ≤~25 us
-        // after the master fell) is guaranteed to overlap the master's
-        // sample window; the slot still ends well inside the 120 us budget.
+        // Hold LOW for ~30 µs: past the master's sample point (+13 µs)
+        // with margin, but released well before the next slot's dispatch
+        // (+69 µs at library 66 µs slot timing). The previous 60 µs hold
+        // straddled the next slot on Uno/AVR, tripping the sendingBit
+        // guard in onOneWireSlot and desyncing every following bit
+        // (ROM search read family 0x04, scratchpad all-zero).
         this.schedule(() => {
             this.releaseDQ(pinId);
-        }, Math.floor(60 * this.owCpus()));
+        }, Math.floor(30 * this.owCpus()));
     }
 }
 
