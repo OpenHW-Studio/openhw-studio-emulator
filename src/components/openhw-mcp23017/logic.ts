@@ -29,7 +29,12 @@ export class MCP23017Logic extends I2CProtocol {
 
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
-        if (addr === 0x20) addr |= (this.addrPins[2] ? 4 : 0) | (this.addrPins[1] ? 2 : 0) | (this.addrPins[0] ? 1 : 0);
+        // Live strap read OR edge cache (rail straps produce no guest edge;
+        // see PCF8574 getI2CAddress).
+        const hi = (p: string, cached: boolean) => {
+            try { return this.getPinVoltage(p) > 2.5 || cached; } catch { return cached; }
+        };
+        if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;
     }
 

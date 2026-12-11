@@ -34,7 +34,18 @@ export class I2CProtocol extends BaseComponent {
     }
 
     getI2CAddress(): number {
-        return this.address;
+        let addr = this.address;
+        // ADDR strap pin (ADS1115/BH1750/SHT31 class): datasheet address is
+        // base | ADDR-level. The pin voltage is live (rail write-back sets it
+        // at boot), so read it here instead of trusting attrs alone — a part
+        // strapped to VCC answered on the low address and NACKed every
+        // transaction at the strapped one (Pico 1 sweep: BH1750/ADS1115
+        // class with ADDR wired high). OR-ing is idempotent when attrs
+        // already carry the strap bit.
+        try {
+            if (this.pins?.['ADDR'] && Number(this.getPinVoltage('ADDR')) > 2.5) addr |= 1;
+        } catch { /* pin read never breaks addressing */ }
+        return addr & 0x7f;
     }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
