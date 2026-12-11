@@ -173,6 +173,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireReset(pinId: string, meta: any): void {
+        if (this.sendingBit || this._drivingBus) this.releaseDQ(pinId);
         this.state.ow_state = 'RESET';
         this.state.ow_byteBuffer = [];
         this.activeReadBuffer = [];
@@ -289,9 +290,14 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
+        // Release the previous slot's low pulse first, then serve this
+        // slot. The timed release alone straddled the next dispatch at
+        // library 66us timing (release scheduled +63us vs dispatch at
+        // +69us — any scheduling jitter tripped the old guard-return and
+        // desynced every following bit). Releasing on slot entry makes
+        // the handshake self-synchronizing at any slot period.
         if (this.sendingBit || this._drivingBus) {
-            this.sendingBit = false;
-            return;
+            this.releaseDQ(pinId);
         }
 
         if (this.ignoreNextSlot) {
@@ -343,15 +349,12 @@ export class OneWireProtocol extends BaseComponent {
         this.sendingBit = true;
         this.driveDQ(pinId, 0.0);
 
-        // Hold LOW for ~30 µs: past the master's sample point (+13 µs)
-        // with margin, but released well before the next slot's dispatch
-        // (+69 µs at library 66 µs slot timing). The previous 60 µs hold
-        // straddled the next slot on Uno/AVR, tripping the sendingBit
-        // guard in onOneWireSlot and desyncing every following bit
-        // (ROM search read family 0x04, scratchpad all-zero).
+        // Primary release is on the NEXT slot entry (see onOneWireSlot);
+        // this 120us timer is only a backstop for idle gaps between
+        // transactions so DQ never sticks low with no following slot.
         this.schedule(() => {
             this.releaseDQ(pinId);
-        }, Math.floor(30 * this.owCpus()));
+        }, Math.floor(120 * this.owCpus()));
     }
 }
 
