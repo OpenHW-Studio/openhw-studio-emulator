@@ -197,6 +197,13 @@ export class ILI9341TouchLogic extends BaseComponent {
         return res;
     }
 
+    // Runner bridge contract (bus-bridge read path calls onI2CReadByte);
+    // delegate to the register-pointer read above so ESP32/AVR-style
+    // bridges deliver FT6206 bytes instead of idle 0xFF.
+    onI2CReadByte(_addr?: number): number {
+        return this.onI2CByteRead(_addr ?? 0);
+    }
+
     // FT6206 register image for the runner's I2C map push (master reads).
     // Mirrors `onI2CByteRead` but is pure/indexed by register number so the
     // engine's own read pointer can walk it.

@@ -22,7 +22,13 @@ export class PCF8574Logic extends I2CProtocol {
 
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
-        if (addr === 0x20) addr |= (this.addrPins[2] ? 4 : 0) | (this.addrPins[1] ? 2 : 0) | (this.addrPins[0] ? 1 : 0);
+        if (addr === 0x20) {
+            // Address straps are static levels: also read live pin voltages,
+            // because rail-seeded strap pins (A0 tied to VCC) may never fire
+            // onPinStateChange before the runner resolves the mirror address.
+            const strap = (i: number) => this.addrPins[i] || this.getPinVoltage(`A${i}`) > 2.5;
+            addr |= (strap(2) ? 4 : 0) | (strap(1) ? 2 : 0) | (strap(0) ? 1 : 0);
+        }
         return addr;
     }
 
