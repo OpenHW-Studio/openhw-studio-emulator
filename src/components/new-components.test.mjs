@@ -294,4 +294,18 @@ test('MQ2 AO scales with the real VCC pin voltage, not the 5V fallback', async (
     `AO=${inst.getPinVoltage('AO')}`);
 });
 
+test('SHT31 measurement starts at command byte arrival, not at read drain', async () => {
+  const { inst } = await make('openhw-sht31', 'SHT31Logic', { temperature: '24.5', humidity: '48.0' });
+  inst.update(0);
+  inst.onI2CStart(0x44, false);
+  inst.onI2CByte(-1, 0x2c);
+  inst.onI2CByte(-1, 0x06);
+  // No STOP/drain commit yet: conversion must already be running.
+  assert.equal(inst.state.ready, false);
+  inst.update(16_000_000); // >> 15ms at the default 16 cycles/us
+  assert.equal(inst.state.ready, true);
+  const frame = inst.onI2CReadRequest(0, 6);
+  assert.equal(frame[0], 0x65); // (24.5+45)/175*65535 = 26030 = 0x65AE
+});
+
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));
