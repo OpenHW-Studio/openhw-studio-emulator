@@ -47,9 +47,12 @@ export class PCF8574Logic extends I2CProtocol {
         }
     }
 
-    onI2CWriteRegister(_reg: number, data: number[]): void {
-        if (!data.length) return;
-        const next = data[0] & 0xff;
+    onI2CWriteRegister(reg: number, data: number[]): void {
+        // PCF8574 has no register pointer: a real single-byte write IS the
+        // port byte. The I2C bus layer delivers it as reg=<byte>, data=[] —
+        // previously dropped, so port writes never latched. Accept the
+        // register byte as the value when no data follows it.
+        const next = (data.length ? data[0] : reg) & 0xff;
         this.latch = next;
         // Quasi-bidirectional outputs: latched lows drive their pins, highs
         // become inputs (released) so an external device can pull them low.

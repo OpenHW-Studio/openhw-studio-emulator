@@ -83,10 +83,13 @@ export class MCP23017Logic extends I2CProtocol {
             case 0x08: case 0x09: return this.intcon[port];
             case 0x0a: case 0x0b: return 0x00; // IOCON (BANK=0, sequential)
             case 0x0c: case 0x0d: return this.gppu[port];
-            case 0x10: case 0x11: return this.intf[port];
-            case 0x12: case 0x13: return this.intcap[port];
-            case 0x14: case 0x15: return this.gpio[port];
-            case 0x16: case 0x17: return this.olat[port];
+            // Datasheet BANK=0 sequential map: INTF 0x0E/0x0F, INTCAP 0x10/0x11,
+            // GPIO 0x12/0x13, OLAT 0x14/0x15. (Previously shifted +2, so a
+            // datasheet GPIO read returned INTCAP and OLAT reads returned GPIO.)
+            case 0x0e: case 0x0f: return this.intf[port];
+            case 0x10: case 0x11: return this.intcap[port];
+            case 0x12: case 0x13: return this.gpio[port];
+            case 0x14: case 0x15: return this.olat[port];
             default: return 0xff;
         }
     }
@@ -130,7 +133,9 @@ export class MCP23017Logic extends I2CProtocol {
         for (let i = 0; i < count; i++) {
             const r = (this.normalise(reg) + i) % 0x18;
             out.push(this.getRegister(r));
-            if (r === 0x12 || r === 0x13 || r === 0x14 || r === 0x15) {
+            // Datasheet: reading INTCAP (0x10/0x11) or GPIO (0x12/0x13) clears
+            // the interrupt flags for that port.
+            if (r === 0x10 || r === 0x11 || r === 0x12 || r === 0x13) {
                 const port = r & 1;
                 this.intf[port] = 0;
                 this.setInterrupt(port, false);
