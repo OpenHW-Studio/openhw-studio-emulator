@@ -35,7 +35,10 @@ export class LdrModuleLogic extends BaseComponent {
             this.state.pwrLed = true;
 
             // Analog Output (AO): Force analogRead() to perfectly equal the slider value (1:1 mapping)
-            const targetAdc = this.state.light;
+            // NOTE: light may arrive as a string attr ('200'); without numeric
+            // coercion `targetAdc + 0.1` string-concatenates ('2000.1') and
+            // AO rails at ~9.8V (analogRead saturates 1023 at any lux).
+            const targetAdc = Number(this.state.light) || 0;
             const aoVoltage = vcc * ((targetAdc + 0.1) / 1023); // +0.1 prevents rounding down
             this.propagatePin('AO', aoVoltage, wires, instances);
 
