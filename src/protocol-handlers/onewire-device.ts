@@ -163,6 +163,17 @@ export class OneWireProtocol extends BaseComponent {
      *  HIGH), a stale credit would otherwise swallow the next real
      *  guest slot and desync search triplets. */
     public consumeOwnReleaseEcho(): boolean {
+        return this.takeOwnReleaseEchoCredit();
+    }
+
+    // Shared expiry-aware credit take for handlers + runner cooperation.
+    // Handlers MUST use this (not the raw counter): on runners without
+    // echo replay (AVR) no echo ever arrives to consume the credits,
+    // and the first real guest slot after presence (~400us later)
+    // would otherwise be swallowed -> every byte shifted by one bit
+    // (0xCC read as 0x66). Credits expire 30us after arming; genuine
+    // guest slots are >=60us apart, so expiry never eats a real slot.
+    private takeOwnReleaseEchoCredit(): boolean {
         if (this.ownReleaseEchoCount <= 0) return false;
         try {
             const now = Number((this as any)._boardCyclesNow?.());
@@ -243,7 +254,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; const dbg:any=((this.state as any).dbgEcho ||= []); if (dbg.length < 14) { let dUs=-1; try { const nw=Number((this as any)._boardCyclesNow?.()); if (Number.isFinite(nw) && this.ownReleaseEchoArmedCycle >= 0) dUs=Math.round((nw-this.ownReleaseEchoArmedCycle)/this.owCpus()); } catch {} dbg.push('WB bit='+bit+' cntBefore='+(this.ownReleaseEchoCount+1)+' deltaUs='+dUs+' st='+this.state.ow_state); } return; }
+        if (this.takeOwnReleaseEchoCredit()) return;
         if (this.state.ow_state === 'IDLE') return;
 
         // A new slot dispatch always ends our previous slot's low
@@ -345,7 +356,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; const dbg:any=((this.state as any).dbgEcho ||= []); if (dbg.length < 14) { let dUs=-1; try { const nw=Number((this as any)._boardCyclesNow?.()); if (Number.isFinite(nw) && this.ownReleaseEchoArmedCycle >= 0) dUs=Math.round((nw-this.ownReleaseEchoArmedCycle)/this.owCpus()); } catch {} dbg.push('SLOT cntBefore='+(this.ownReleaseEchoCount+1)+' deltaUs='+dUs+' st='+this.state.ow_state); } return; }
+        if (this.takeOwnReleaseEchoCredit()) return;
         // Release the previous slot's low pulse first, then serve this
         // slot. The timed release alone straddled the next dispatch at
         // library 66us timing (release scheduled +63us vs dispatch at
