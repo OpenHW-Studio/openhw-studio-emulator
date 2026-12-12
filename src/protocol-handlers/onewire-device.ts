@@ -188,10 +188,17 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     private releaseDQ(pinId: string) {
+        // Arm echo credits ONLY on an actual driving->released edge.
+        // The timed backstop release fires after slot-entry already
+        // released the same pulse; re-arming there lands a fresh
+        // credit <30us before the next real guest slot and eats it.
+        const wasDriving = this._drivingBus || this.sendingBit;
         this._lastDrivenVoltage = 5.0;
         this._drivingBus = false;
-        this.ownReleaseEchoCount = 2;
-        try { this.ownReleaseEchoArmedCycle = Number((this as any)._boardCyclesNow?.()) || 0; } catch { this.ownReleaseEchoArmedCycle = -1; }
+        if (wasDriving) {
+            this.ownReleaseEchoCount = 2;
+            try { this.ownReleaseEchoArmedCycle = Number((this as any)._boardCyclesNow?.()) || 0; } catch { this.ownReleaseEchoArmedCycle = -1; }
+        }
         // Release always ends our low pulse — clear the slot flag too.
         // ARM runners inject model-driven DQ into the engine IN latch
         // directly (no edge replay comes back through dispatchOptionalOneWire),
