@@ -177,10 +177,19 @@ export class OneWireProtocol extends BaseComponent {
         if (this.ownReleaseEchoCount <= 0) return false;
         try {
             const now = Number((this as any)._boardCyclesNow?.());
-            if (Number.isFinite(now) && this.ownReleaseEchoArmedCycle >= 0
-                && now - this.ownReleaseEchoArmedCycle > 30 * this.owCpus()) {
-                this.ownReleaseEchoCount = 0;
-                return false;
+            if (Number.isFinite(now) && this.ownReleaseEchoArmedCycle >= 0) {
+                const delta = now - this.ownReleaseEchoArmedCycle;
+                // Same-cycle guard: credits armed by THIS dispatch's own
+                // slot-entry release (WriteBit releases, then the paired
+                // Slot handler runs at the identical cpu cycle) must not
+                // be consumable by the paired handler — that ate every
+                // serve following a served-0 bit (scratchpad 0x90 read
+                // back 0xAA). Genuine runner echoes arrive later cycles.
+                if (delta <= 0) return false;
+                if (delta > 30 * this.owCpus()) {
+                    this.ownReleaseEchoCount = 0;
+                    return false;
+                }
             }
         } catch { /* fall through to consume */ }
         this.ownReleaseEchoCount--;
