@@ -98,6 +98,9 @@ export class HP4067Logic extends BaseComponent {
         const volts = enabled
             ? this.channelVoltage(channel, currentWires, allComponentsInstances)
             : 0;
+        if (channel === 2 && ((this as any)._dbgN = ((this as any)._dbgN || 0) + 1) <= 8) {
+            console.log('[HPDBG] upd ch2 volts=' + volts + ' sig=' + this.sigVoltage + ' S0=' + this.getPinVoltage('S0') + ' S1=' + this.getPinVoltage('S1') + ' S2=' + this.getPinVoltage('S2') + ' C2=' + this.getPinVoltage('C2') + ' EN=' + this.getPinVoltage('EN') + ' en=' + enabled);
+        }
 
         if (this.activeChannel !== channel || this.enabled !== enabled
             || Math.abs(this.sigVoltage - volts) > 0.01) {
