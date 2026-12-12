@@ -48,7 +48,6 @@ export class HP4067Logic extends BaseComponent {
         this.pins['SIG'].voltage = volts;
         this.state = { ...this.state, activeChannel: channel, enabled, sigVoltage: Number(volts.toFixed(3)) };
         this.stateChanged = true;
-        console.log('[HPDBG] sync cyc=' + cycles + ' pin=' + pinId + ' ch=' + channel + ' volts=' + volts + ' S0=' + this.getPinVoltage('S0') + ' S1=' + this.getPinVoltage('S1') + ' S2=' + this.getPinVoltage('S2') + ' C0=' + this.getPinVoltage('C0') + ' C1=' + this.getPinVoltage('C1') + ' C2=' + this.getPinVoltage('C2'));
     }
 
     private readSelect(pinId: string): number {
@@ -99,10 +98,6 @@ export class HP4067Logic extends BaseComponent {
         const volts = enabled
             ? this.channelVoltage(channel, currentWires, allComponentsInstances)
             : 0;
-        if (channel === 2 && ((this as any)._dbgN = ((this as any)._dbgN || 0) + 1) <= 8) {
-            console.log('[HPDBG] upd ch2 volts=' + volts + ' sig=' + this.sigVoltage + ' S0=' + this.getPinVoltage('S0') + ' S1=' + this.getPinVoltage('S1') + ' S2=' + this.getPinVoltage('S2') + ' C2=' + this.getPinVoltage('C2') + ' EN=' + this.getPinVoltage('EN') + ' en=' + enabled);
-        }
-
         if (this.activeChannel !== channel || this.enabled !== enabled
             || Math.abs(this.sigVoltage - volts) > 0.01) {
             this.activeChannel = channel;
