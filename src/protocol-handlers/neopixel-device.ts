@@ -89,16 +89,26 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         super.update(cpuCycles, currentWires, instances);
         
         if (!this.freqDetected && instances) {
-            // instances may be a Map on the runner fast path — iterate both.
-            const list: any[] = instances instanceof Map ? [...instances.values()] : (instances as any[]);
-            const hasPico = list.some(i => i.manifest?.type?.includes('pico'));
-            const hasEsp32 = list.some(i => i.manifest?.type?.includes('esp32'));
-            if (hasPico) {
-                this.cpuFreqMHz = 125;
-            } else if (hasEsp32) {
-                this.cpuFreqMHz = 240;
+            // Runner-provided cycles/us wins (ARM runners set
+            // _boardCyclesPerUs = chip MHz: F4 84-180, F1 72, Pico 125).
+            // The type heuristic below assumed every non-Pico/ESP32 board
+            // is a 16MHz AVR — on STM32F4 that made the WS2812 bit
+            // threshold 9 cycles instead of ~95, decoding every bit 1.
+            const svc = Number((this as any)?._boardCyclesPerUs?.());
+            if (Number.isFinite(svc) && svc > 0) {
+                this.cpuFreqMHz = svc;
             } else {
-                this.cpuFreqMHz = 16;
+                // instances may be a Map on the runner fast path — iterate both.
+                const list: any[] = instances instanceof Map ? [...instances.values()] : (instances as any[]);
+                const hasPico = list.some(i => i.manifest?.type?.includes('pico'));
+                const hasEsp32 = list.some(i => i.manifest?.type?.includes('esp32'));
+                if (hasPico) {
+                    this.cpuFreqMHz = 125;
+                } else if (hasEsp32) {
+                    this.cpuFreqMHz = 240;
+                } else {
+                    this.cpuFreqMHz = 16;
+                }
             }
             this.freqDetected = true;
         }
