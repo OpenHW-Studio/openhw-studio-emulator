@@ -21,6 +21,9 @@ export class RaindropPadLogic extends BaseComponent {
             raindropSharedState.rainDetected = limitExceeded;
             raindropSharedState.padVoltage   = analogVoltage;
 
+            // Own state must track the event too: the module reads the shared
+            // state, but pad telemetry/UI showed rainLevel stuck at 0.
+            this.setState({ rainLevel: level, limitExceeded });
             this.updateVoltages();
         }
     }

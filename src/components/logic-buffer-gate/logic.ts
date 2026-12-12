@@ -19,6 +19,10 @@ export class BufferGateLogic extends BaseComponent {
         }
 
         const outVoltage = outputHigh ? 5.0 : 0.0;
+        // Mirror AndGateLogic: runners sync board pins from pins['OUT'].voltage;
+        // without this the buffer output read back as a permanent LOW.
+        if (!this.pins['OUT']) this.pins['OUT'] = { voltage: 0, mode: 'OUTPUT' };
+        this.pins['OUT'].voltage = outVoltage;
         const outPinKey = `${this.id}:OUT`;
         const visited = new Set<string>();
         visited.add(outPinKey);

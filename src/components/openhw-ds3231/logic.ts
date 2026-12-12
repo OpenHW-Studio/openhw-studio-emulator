@@ -58,6 +58,11 @@ export class DS3231Logic extends I2CProtocol {
     }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
+        // Repeated-start register-pointer writes arrive with no data; on
+        // real hardware they only set the pointer. Without this guard the
+        // pointer write re-ran the register write with value 0 (e.g. a
+        // seconds read reset the clock to :00).
+        if (!data.length) return;
         const value = data[0] & 0xff;
         if (reg === 0x00) this.halted = (value & 0x80) !== 0;
         if (reg >= 0x00 && reg <= 0x06) {

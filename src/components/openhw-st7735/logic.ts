@@ -67,9 +67,11 @@ export class ST7735Logic extends SPIProtocol {
     }
 
     onCSAssert(): void {
-        this.command = CMD_NOP;
-        this.paramsNeeded = 0;
-        this.paramIndex = 0;
+        // Real ST7735 command register persists across CS toggles: drivers
+        // (Adafruit) send RAMWR in its own CS frame, then stream pixels in
+        // the next CS frame. Resetting command here dropped every pixel
+        // burst that followed a CS toggle (Pico sweep: written stayed 0
+        // despite correct bytes/DC). Only byte-pair alignment resets.
         this.pixelByte = 0;
     }
 
@@ -99,7 +101,12 @@ export class ST7735Logic extends SPIProtocol {
 
     onSPIByteReceived(byte: number): void {
         const b = byte & 0xff;
-        if (!this.dc) {
+        // Live DC pin read (ILI9341 pattern): the event-set `dc` field lags
+        // tick-drained SPI bytes on Pico (edges replay after the drain in
+        // the same tick), which parsed pixel bursts as commands
+        // (written stayed 0, lastCommand=0xF8). Pin voltage is published by
+        // the same fan-out before the callback, so it is never staler.
+        if (this.getPinVoltage('DC') <= 2.5) {
             this.command = b;
             this.paramIndex = 0;
             this.pixelByte = 0;

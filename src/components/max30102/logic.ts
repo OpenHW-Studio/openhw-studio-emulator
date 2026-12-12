@@ -159,6 +159,39 @@ export class MAX30102Logic extends WasmComponent {
         return this.readReg();
     }
 
+    /**
+     * Pure register peek for runner pre-staging (STM32F1/F4 bridges call
+     * this at the pointer write, ahead of the take batch). Without it the
+     * F1 runner falls back to the reactive read path, where the engine's
+     * address-phase preload (the attached EEPROM sink's 0x00) wins the
+     * single-byte read and every register reads back 0x00. FIFO_DATA
+     * peeks the current byte without advancing the FIFO state.
+     */
+    onI2CReadRequest(reg: number, count: number): number[] {
+        const out: number[] = [];
+        for (let addr = reg & 0xff; out.length < count; addr = (addr + 1) & 0xff) {
+            out.push(addr === REG_FIFO_DATA ? this.peekFifoByte() : this.regs[addr] & 0xff);
+        }
+        return out;
+    }
+
+    private peekFifoByte(): number {
+        const rdPtr = this.regs[REG_FIFO_RD_PTR] & 0x1F;
+        const wrPtr = this.regs[REG_FIFO_WR_PTR] & 0x1F;
+        if (rdPtr === wrPtr) return 0; // FIFO empty
+        const entry = this.fifo[rdPtr];
+        const mode = this.regs[REG_MODE_CONFIG] & 0x07;
+        const bytesPerSample = (mode === 0x02) ? 3 : 6;
+        switch (this.fifoReadByteIdx % bytesPerSample) {
+            case 0: return (entry.red >> 16) & 0x03;
+            case 1: return (entry.red >> 8) & 0xFF;
+            case 2: return entry.red & 0xFF;
+            case 3: return (entry.ir >> 16) & 0x03;
+            case 4: return (entry.ir >> 8) & 0xFF;
+            default: return entry.ir & 0xFF;
+        }
+    }
+
     /** Alias – some simulator builds use this name */
     readByte(): number {
         return this.readReg();

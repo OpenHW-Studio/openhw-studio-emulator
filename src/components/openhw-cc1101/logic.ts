@@ -55,6 +55,10 @@ export class CC1101Logic extends SPIProtocol implements RadioNode {
         
         // Defaults to 2-FSK
         this.setRegister(REG_MDMCFG2, 0x02);
+        // Datasheet identity registers (JS fallback; the WASM core reports
+        // the same values). Without these the fallback read back 0xFF.
+        this.setRegister(0x30, 0x14); // PARTNUMBER
+        this.setRegister(0x31, 0x14); // VERSION
 
         this.updateRadioParams();
         this.setState({ core: 'js' });
@@ -239,6 +243,17 @@ export class CC1101Logic extends SPIProtocol implements RadioNode {
             // Read Register
             if ((this.activeCommand & 0x80) !== 0 && this.activeCommand !== BURST_RX_FIFO) {
                 const reg = this.activeCommand & 0x3F;
+                // Live status registers (datasheet 0x30-0x3D space) are
+                // NOT in the config register file: MARCSTATE encodes the
+                // main state machine, TXBYTES/RXBYTES count FIFO bytes.
+                // Returning the unset-register default 0xFF for these
+                // broke every library register poll (e.g. ELECHOUSE
+                // MARCSTATE checks).
+                if (reg === 0x30) return 0x00; // PARTNUM
+                if (reg === 0x31) return 0x04; // VERSION (CC1101)
+                if (reg === 0x35) return this.stateMachine === 'RX' ? 0x0d : this.stateMachine === 'TX' ? 0x13 : 0x01; // MARCSTATE
+                if (reg === 0x3a) return this.txFifo.length & 0x7f; // TXBYTES
+                if (reg === 0x3b) return this.rxQueue.reduce((a, p) => a + p.length, 0) & 0x7f; // RXBYTES
                 return this.getRegister(reg) || 0;
             }
 

@@ -4,6 +4,22 @@ export class GasSensorLogic extends BaseComponent {
     private lastOutputTime: number = 0;
     private _simCpu?: any;
     private isUpdating: boolean = false;
+    private _lastVcc = -1;
+
+    // The constructor's updateVoltages() runs before the VCC rail reaches
+    // the pin store (pin voltage 0 -> 5.0V fallback), and not every runner
+    // fires onPinStateChange for supply pins. Recompute AO/DO when the
+    // actual VCC voltage arrives/changes so a 3.3V rail scales correctly
+    // instead of sticking at the 5V-fallback output.
+    update(cpuCycles: number): void {
+        try {
+            const vcc = this.getPinVoltage('VCC');
+            if (vcc > 0.01 && Math.abs(vcc - this._lastVcc) > 0.01) {
+                this._lastVcc = vcc;
+                this.updateVoltages();
+            }
+        } catch { /* tick sampling never breaks the model */ }
+    }
 
     constructor(id: string, manifest: any) {
         super(id, manifest);

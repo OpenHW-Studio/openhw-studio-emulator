@@ -87,9 +87,21 @@ export class HX711Logic extends BaseComponent {
         } catch { /* drive never breaks sim */ }
     }
 
+    private lastSckCycle = -1;
+    private lastUpdateCycle = 0;
+
+    /** Runner fine-slicing gate (STM32F1): true while the guest is
+     *  clocking bits out (SCK edges within the last ~20ms of cycles) so
+     *  DT drives land inside the guest's read-after-edge window. */
+    public isTransactionActive(): boolean {
+        if (this.pulseCount > 0) return true;
+        return this.lastSckCycle >= 0 && this.lastUpdateCycle - this.lastSckCycle < 20_000_000;
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, _cpuCycles: number): void {
         try {
             if (String(pinId || '').toUpperCase() !== 'SCK') return;
+            this.lastSckCycle = Number(_cpuCycles) || 0;
             const rising = isHigh && !this.lastSckHigh;
             this.lastSckHigh = isHigh;
             if (!rising) return;
@@ -109,6 +121,7 @@ export class HX711Logic extends BaseComponent {
 
     update(cycles: number, _wires?: any, _instances?: any): void {
         try {
+            this.lastUpdateCycle = Number(cycles) || 0;
             if (this.pulseCount >= 25) this.pulseCount = 0;
             if (this.pulseCount === 0 && cycles >= this.nextSampleCycle) {
                 // Raw readings are 0-2100 for 0-5kg on the 5kg load cell.

@@ -48,12 +48,20 @@ export class TB6612FNGLogic extends PWMProtocol {
         return 'coast';
     }
 
+    private lastDriven: Array<[boolean, boolean] | undefined> = [undefined, undefined];
+
     private apply(channel: number, _frequencyHz?: number): void {
         const dir = this.directionName(channel);
         const prefix = channel === 0 ? 'AO' : 'BO';
         const active = this.speed[channel] > 0 && (dir === 'forward' || dir === 'reverse');
         const out1 = dir === 'brake' || (active && dir === 'forward');
         const out2 = dir === 'brake' || (active && dir === 'reverse');
+        // Skip redundant drives: runners re-enter apply() from nested
+        // repropagates triggered by driveLogicPin itself, so unconditional
+        // re-driving recursed the AVR worker stack to death on Uno.
+        const last = this.lastDriven[channel];
+        if (last && last[0] === out1 && last[1] === out2) return;
+        this.lastDriven[channel] = [out1, out2];
         driveLogicPin(this, `${prefix}1`, out1);
         driveLogicPin(this, `${prefix}2`, out2);
         this.setState({

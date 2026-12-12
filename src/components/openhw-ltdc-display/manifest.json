@@ -1,6 +1,6 @@
 {
   "type": "openhw-ltdc-display",
-  "label": "LTDC TFT Display",
+  "label": "LTDC TFT Display (STM32 only)",
   "group": "Displays",
   "description": "Parallel-RGB TFT sink for STM32 LTDC scanout (framebuffer pushed by runner)",
   "w": 168,

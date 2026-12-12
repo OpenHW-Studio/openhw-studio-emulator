@@ -8,6 +8,16 @@ export class I2CProtocol extends BaseComponent {
     private readonly address: number;
     private readonly readQueue: number[] = [];
 
+    /** Mirror addressing model for runners with a byte-map mirror (Pico):
+     * 'byte' (default) = flat stream from onI2CReadRequest(0,N) matches
+     * register addressing (1-byte registers); 'reg' = register-scoped
+     * push with i2cRegStride bytes per register (multi-byte registers);
+     * 'noreg' = pointer-less device (commands/port byte), reads serve
+     * the onI2CReadRequest stream from index 0 each transaction. */
+    i2cMirrorMode: 'byte' | 'reg' | 'noreg' = 'byte';
+    /** Bytes per register for 'reg' mirror mode (default 1). */
+    i2cRegStride = 1;
+
     constructor(id: string, manifest: any) {
         super(id, manifest);
         
@@ -47,7 +57,18 @@ export class I2CProtocol extends BaseComponent {
     }
 
     getI2CAddress(): number {
-        return this.address;
+        let addr = this.address;
+        // ADDR strap pin (ADS1115/BH1750/SHT31 class): datasheet address is
+        // base | ADDR-level. The pin voltage is live (rail write-back sets it
+        // at boot), so read it here instead of trusting attrs alone — a part
+        // strapped to VCC answered on the low address and NACKed every
+        // transaction at the strapped one (Pico 1 sweep: BH1750/ADS1115
+        // class with ADDR wired high). OR-ing is idempotent when attrs
+        // already carry the strap bit.
+        try {
+            if (this.pins?.['ADDR'] && Number(this.getPinVoltage('ADDR')) > 2.5) addr |= 1;
+        } catch { /* pin read never breaks addressing */ }
+        return addr & 0x7f;
     }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
