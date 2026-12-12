@@ -159,6 +159,25 @@ export class OneWireProtocol extends BaseComponent {
         if (this._simUpdatePhysics) this._simUpdatePhysics();
     }
 
+    // Schedule at an absolute edge-stamp + offset (board cycles). Delivery
+    // latency (slice granularity) must not shift slot responses: the guest
+    // samples read slots ~15us after the slot edge, so a response computed
+    // from delivery time lands after the sample point. Falls back to a
+    // relative delay when no stamp/service is available.
+    private scheduleAt(stampCycles: any, offsetUs: number, cb: () => void) {
+        const cpu = this.owCpus();
+        const stamp = Number(stampCycles);
+        const nowFn = (this as any)._boardCyclesNow;
+        if (Number.isFinite(stamp) && typeof nowFn === 'function') {
+            try {
+                const delay = Math.max(0, Math.floor(stamp + offsetUs * cpu - Number(nowFn())));
+                this.schedule(cb, delay);
+                return;
+            } catch { /* fall through */ }
+        }
+        this.schedule(cb, Math.floor(offsetUs * cpu));
+    }
+
     private schedule(cb: () => void, delayCycles: number) {
         // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
         // fallback. Identical timing either way on AVR.
@@ -186,16 +205,15 @@ export class OneWireProtocol extends BaseComponent {
         this.ignoreNextSlot = false;
         this.stateChanged = true;
 
-        // Schedule Presence Pulse: wait ~30 µs, pull DQ low for ~120 µs
-        const cpu = this.owCpus();
-        this.schedule(() => {
+        // Schedule Presence Pulse: wait ~30 µs, pull DQ low for ~120 µs,
+        // anchored to the release edge stamp (meta.cycles), not delivery.
+        this.scheduleAt((meta as any)?.cycles, 30, () => {
             this.sendingBit = true;
             this.driveDQ(pinId, 0.0);
-
-            this.schedule(() => {
-                this.releaseDQ(pinId);
-            }, Math.floor(120 * cpu));
-        }, Math.floor(30 * cpu));
+        });
+        this.scheduleAt((meta as any)?.cycles, 150, () => {
+            this.releaseDQ(pinId);
+        });
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
@@ -318,7 +336,7 @@ export class OneWireProtocol extends BaseComponent {
             }
 
             if (outBit === 0) {
-                this.triggerLowPulse(pinId);
+                this.triggerLowPulse(pinId, (meta as any)?.cycles);
             }
             return;
         }
@@ -332,26 +350,25 @@ export class OneWireProtocol extends BaseComponent {
                 const byte = buffer[byteIndex];
                 const outBit = (byte >> bitOffset) & 1;
                 if (outBit === 0) {
-                    this.triggerLowPulse(pinId);
+                    this.triggerLowPulse(pinId, (meta as any)?.cycles);
                 }
             }
             this.readBitIndex++;
         }
     }
 
-    private triggerLowPulse(pinId: string): void {
+    private triggerLowPulse(pinId: string, stampCycles?: any): void {
         this.sendingBit = true;
-        this.driveDQ(pinId, 0.0);
-
-        // Hold LOW for ~30 µs: past the master's sample point (+13 µs)
-        // with margin, but released well before the next slot's dispatch
-        // (+69 µs at library 66 µs slot timing). The previous 60 µs hold
-        // straddled the next slot on Uno/AVR, tripping the sendingBit
-        // guard in onOneWireSlot and desyncing every following bit
-        // (ROM search read family 0x04, scratchpad all-zero).
-        this.schedule(() => {
+        // Drive at slot-stamp +2us (always before the master's +15us
+        // sample), release at +32us (past the sample, before the next
+        // slot). Stamp-anchored so slice delivery latency cannot shift
+        // the response past the sample point.
+        this.scheduleAt(stampCycles, 2, () => {
+            this.driveDQ(pinId, 0.0);
+        });
+        this.scheduleAt(stampCycles, 32, () => {
             this.releaseDQ(pinId);
-        }, Math.floor(30 * this.owCpus()));
+        });
     }
 }
 
