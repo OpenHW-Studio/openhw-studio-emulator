@@ -48,7 +48,7 @@ export class HP4067Logic extends BaseComponent {
         this.pins['SIG'].voltage = volts;
         this.state = { ...this.state, activeChannel: channel, enabled, sigVoltage: Number(volts.toFixed(3)) };
         this.stateChanged = true;
-        if (((this as any)._syncN = ((this as any)._syncN || 0) + 1) <= 6) console.log('[HPDBG] sync pin=' + pinId + ' ch=' + channel + ' volts=' + volts + ' S0=' + this.getPinVoltage('S0') + ' S1=' + this.getPinVoltage('S1') + ' C0=' + this.getPinVoltage('C0') + ' C1=' + this.getPinVoltage('C1') + ' C2=' + this.getPinVoltage('C2'));
+        console.log('[HPDBG] sync pin=' + pinId + ' ch=' + channel + ' volts=' + volts + ' S0=' + this.getPinVoltage('S0') + ' S1=' + this.getPinVoltage('S1') + ' C0=' + this.getPinVoltage('C0') + ' C1=' + this.getPinVoltage('C1') + ' C2=' + this.getPinVoltage('C2'));
     }
 
     private readSelect(pinId: string): number {
