@@ -38,7 +38,19 @@ export class DHT22Logic extends BaseComponent {
      */
     private getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        // Runner-agnostic net query first (plan §5.3); legacy wire scan below.
+        // Full-netlist pin lookup first: _boardNetOf only claims passive
+        // nets, so DHT DATA on an active net resolved null and ACK drives
+        // never reached the engine pin.
+        try {
+            const pinOf = (this as any)._boardPinOf;
+            if (typeof pinOf === 'function') {
+                for (const pn of ['DATA', 'SDA']) {
+                    const pin = pinOf(pn);
+                    if (pin) { (this as any)._connectedPin = pin; return pin; }
+                }
+            }
+        } catch { /* fall through */ }
+        // Runner-agnostic net query next (plan §5.3); legacy wire scan below.
         try {
             const netOf = (this as any)._boardNetOf;
             if (typeof netOf === 'function') {

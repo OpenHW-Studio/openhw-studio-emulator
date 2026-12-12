@@ -72,7 +72,18 @@ export class OneWireProtocol extends BaseComponent {
     private getBoardPin(): string | null {
         if (this._boardPin !== undefined && this._boardPin !== null) return this._boardPin;
 
-        // Runner-agnostic net query first (plan §5.3); legacy scan below.
+        // Full-netlist pin lookup first (see DHT22): _boardNetOf misses
+        // active nets, which left presence/slot drives unrouted.
+        try {
+            const pinOf = (this as any)._boardPinOf;
+            if (typeof pinOf === 'function') {
+                for (const pn of ['DQ', 'DATA']) {
+                    const pin = pinOf(pn);
+                    if (pin) { this._boardPin = pin; return pin; }
+                }
+            }
+        } catch { /* fall through */ }
+        // Runner-agnostic net query next (plan §5.3); legacy scan below.
         try {
             const netOf = (this as any)._boardNetOf;
             if (typeof netOf === 'function') {
