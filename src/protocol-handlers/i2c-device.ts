@@ -8,6 +8,16 @@ export class I2CProtocol extends BaseComponent {
     private readonly address: number;
     private readonly readQueue: number[] = [];
 
+    /** Mirror addressing model for runners with a byte-map mirror (Pico):
+     * 'byte' (default) = flat stream from onI2CReadRequest(0,N) matches
+     * register addressing (1-byte registers); 'reg' = register-scoped
+     * push with i2cRegStride bytes per register (multi-byte registers);
+     * 'noreg' = pointer-less device (commands/port byte), reads serve
+     * the onI2CReadRequest stream from index 0 each transaction. */
+    i2cMirrorMode: 'byte' | 'reg' | 'noreg' = 'byte';
+    /** Bytes per register for 'reg' mirror mode (default 1). */
+    i2cRegStride = 1;
+
     constructor(id: string, manifest: any) {
         super(id, manifest);
         

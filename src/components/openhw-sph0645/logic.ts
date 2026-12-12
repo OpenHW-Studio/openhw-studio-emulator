@@ -9,7 +9,24 @@ export class Logic extends BaseComponent {
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
-        this.setPinVoltage('DOUT', 0);
+        this.driveDout(0);
+    }
+
+    /** Drive DOUT locally + into the engine input latch (INMP441 pattern):
+     * setPinVoltage alone only reaches the guest via the runner's tick-rate
+     * INPUT-half poll, which misses per-bit changes at I2S clock rates. */
+    private driveDout(voltage: number) {
+        this.setPinVoltage('DOUT', voltage);
+        const isHigh = voltage > 1.8;
+        let boardPin: string | null = null;
+        try {
+            const netOf = (this as any)._boardNetOf;
+            if (typeof netOf === 'function') boardPin = netOf('DOUT');
+        } catch { /* ignore */ }
+        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
+            (this as any)._driveBoardPin(boardPin, isHigh);
+        }
+        (this as any)._simUpdatePhysics?.();
     }
 
     onCustomTelemetry() {
@@ -60,15 +77,15 @@ export class Logic extends BaseComponent {
                     // No SCK delay for SPH0645! (Left Justified or typical I2S variant depending on SEL)
                     // We'll simulate standard behavior where data starts immediately or on first clock
                     const bit = (this.currentSample & (1 << (23 - this.bitsShifted))) !== 0 ? 1 : 0;
-                    this.setPinVoltage('DOUT', bit ? 3.3 : 0);
+                    this.driveDout(bit ? 3.3 : 0);
                     this.bitsShifted++;
                 } else if (this.bitsShifted < 24) { // 24 bit data
                     const bit = (this.currentSample & (1 << (23 - this.bitsShifted))) !== 0 ? 1 : 0;
-                    this.setPinVoltage('DOUT', bit ? 3.3 : 0);
+                    this.driveDout(bit ? 3.3 : 0);
                     this.bitsShifted++;
                 } else {
                     // Pad with 0
-                    this.setPinVoltage('DOUT', 0);
+                    this.driveDout(0);
                     this.bitsShifted++;
                 }
             }

@@ -55,6 +55,10 @@ export class CC1101Logic extends SPIProtocol implements RadioNode {
         
         // Defaults to 2-FSK
         this.setRegister(REG_MDMCFG2, 0x02);
+        // Datasheet identity registers (JS fallback; the WASM core reports
+        // the same values). Without these the fallback read back 0xFF.
+        this.setRegister(0x30, 0x14); // PARTNUMBER
+        this.setRegister(0x31, 0x14); // VERSION
 
         this.updateRadioParams();
         this.setState({ core: 'js' });
