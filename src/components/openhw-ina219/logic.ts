@@ -36,7 +36,12 @@ export class INA219Logic extends I2CProtocol {
     }
 
     getI2CAddress(): number {
-        return (numericAttr(this.manifest?.attrs?.address, 0x40) & 0x7f) | (this.a1 ? 2 : 0) | (this.a0 ? 1 : 0);
+        // Live strap read OR edge cache (rail straps produce no guest edge;
+        // see PCF8574 getI2CAddress).
+        const hi = (p: string, cached: boolean) => {
+            try { return this.getPinVoltage(p) > 2.5 || cached; } catch { return cached; }
+        };
+        return (numericAttr(this.manifest?.attrs?.address, 0x40) & 0x7f) | (hi('A1', this.a1) ? 2 : 0) | (hi('A0', this.a0) ? 1 : 0);
     }
 
     onPinStateChange(pinId: string, isHigh: boolean): void {

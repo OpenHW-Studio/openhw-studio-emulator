@@ -18,6 +18,19 @@ export class I2CProtocol extends BaseComponent {
             type === 'openhw-bmp180' || type === 'wokwi-bmp180' || type === 'openhw-bmp180-breakout' || type === 'wokwi-bmp180-breakout' ? 0x77 :
             type === 'openhw-mpu6050' || type === 'wokwi-mpu6050' ? 0x68 :
             type === 'openhw-ds1307-rtc' || type === 'wokwi-ds1307-rtc' ? 0x68 :
+            // F4 sweep (2026-12-11): the remaining I2CProtocol sensors fell
+            // through to the 0x3C OLED default, so runners collected the
+            // wrong slave address (BH1750/SHT31/ADS1115 NACKed on the bus;
+            // DS3231/PCA* collided with the OLED). Defaults below are the
+            // models' datasheet addresses with ADDR pins grounded/floating
+            // (BH1750 0x23, SHT31 0x44, ADS1115 0x48 — pin-selected models
+            // with their own getI2CAddress overrides are unaffected).
+            type === 'openhw-bh1750' || type === 'wokwi-bh1750' ? 0x23 :
+            type === 'openhw-sht31' || type === 'wokwi-sht31' ? 0x44 :
+            type === 'openhw-ads1115' || type === 'wokwi-ads1115' ? 0x48 :
+            type === 'openhw-ds3231' || type === 'wokwi-ds3231' ? 0x68 :
+            type === 'openhw-pca9685' || type === 'wokwi-pca9685' || type === 'openhw-pca9865' || type === 'wokwi-pca9865' ? 0x40 :
+            type === 'openhw-ina219' || type === 'wokwi-ina219' ? 0x40 :
             0x3c;
         const rawAddress = Number(manifest?.attrs?.address ?? manifest?.attrs?.i2cAddress ?? manifest?.attrs?.addr ?? defaultAddress);
         this.address = Number.isFinite(rawAddress) ? (rawAddress & 0x7f) : defaultAddress;
@@ -34,7 +47,18 @@ export class I2CProtocol extends BaseComponent {
     }
 
     getI2CAddress(): number {
-        return this.address;
+        let addr = this.address;
+        // ADDR strap pin (ADS1115/BH1750/SHT31 class): datasheet address is
+        // base | ADDR-level. The pin voltage is live (rail write-back sets it
+        // at boot), so read it here instead of trusting attrs alone — a part
+        // strapped to VCC answered on the low address and NACKed every
+        // transaction at the strapped one (Pico 1 sweep: BH1750/ADS1115
+        // class with ADDR wired high). OR-ing is idempotent when attrs
+        // already carry the strap bit.
+        try {
+            if (this.pins?.['ADDR'] && Number(this.getPinVoltage('ADDR')) > 2.5) addr |= 1;
+        } catch { /* pin read never breaks addressing */ }
+        return addr & 0x7f;
     }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
