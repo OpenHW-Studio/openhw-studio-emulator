@@ -64,7 +64,7 @@ Boards (42 catalog items) are N/A as Uno peripherals. Of the 118 non-board compo
 
 ## Known limitations and remaining work
 
-1. **T4 HP_CH2 crowded-only stale read:** HP4067 channel 2 (3V3) reads 0 in crowded T4 while solo I3 reads 675 (×3). CH0/CH1 correct after rdStable+delay and sync recompute on select edges. Next step: log mux sigVoltage/activeChannel + S1/C2 pin voltages at rdStable time in crowded T4 to find why channelVoltage(2) settles at 0 there.
+1. **T4 HP_CH2 crowded-only stale read — FIXED:** `pollADCChannels` ran once per outer tick (up to 100ms guest), so a guest chunk that selected a mux channel and analogRead within one tick burst converted the previous poll's voltages. Poll now also runs at each 32k-cycle chunk boundary (2ms guest) alongside component updates. Crowded T4: HP_CH0:1023 HP_CH1:0 HP_CH2:675 ✓.
 2. **Browser-compile alternation (T2):** roughly every other fresh-page compile falls back browser→backend (`E_BROWSER_COMPILE`, markers still pass). Same-page consecutive compiles stay on browser (probe ×3). Retry-once-on-cold-failure landed in `simulatorService.js` (frontend), but a subsequent sweep run still fell back after both attempts, so the cold failure persists across an immediate fresh-worker retry. Probe spec: `uno-probe7.spec.js` (logs fallback code+reason ×6 cold compiles).
 3. **Crowded SPI intermittency (T3):** whole-bus 0xFF reads occurred in ~50% of runs when ST7735 CS model voltage lagged guest setup (attachPort propagation downstream of unguarded observers). Fixed by never letting board-pin observers/protocol dispatches skip `updateOopPin` (avr-runner port listener guards); probe ×3 consecutive all-pass and full sweep T3 pass (`compileSource=browser`) after the fix.
 4. **ADC/USB extras:** analog comparator (ACSR), brown-out/fuse effects, EEPROM wear timing are ⏳ (not modelled); DTR-reset behaviour is partial.
@@ -79,4 +79,4 @@ Boards (42 catalog items) are N/A as Uno peripherals. Of the 118 non-board compo
 ## Version
 
 - 2026-12-12 — Uno engfix close-out (branch `test/uno-components`): pushbutton sync, ADC poll restriction, LDR AO coercion, OneWire slot handshakes (×2), CC1101 live status registers + WASM rebuild, SoftwareSerial timing validation, port-listener propagation guards, T4/I3 poll hardening, I8 telemetry assert.
-- Counts (118 non-board): PASS 111 · ⚠️ partial 1 crowded-cell assert (T4 HP_CH2; mux component proven solo) · 🚫 N/A-by-silicon 7 · FAIL 0 · BLOCKED 0.
+- Counts (118 non-board): PASS 111 · 🚫 N/A-by-silicon 7 · FAIL 0 · BLOCKED 0. Full sweep 15/15 and isolated 38/38 passing (2026-12-12 final verification).
