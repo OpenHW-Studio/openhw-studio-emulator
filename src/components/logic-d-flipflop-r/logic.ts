@@ -9,6 +9,39 @@ export class DFlipFlopRLogic extends BaseComponent {
         this.state = { d: false, clk: false, r: false, q: false, qbar: true };
     }
 
+    private driveOutputs(q: boolean, qbar: boolean) {
+        this.setPinVoltage('Q', q ? 5.0 : 0.0);
+        this.setPinVoltage('Qbar', qbar ? 5.0 : 0.0);
+        try {
+            const drive = (this as any)._driveBoardPin;
+            const pinFor = (this as any)._boardPinFor ?? (this as any)._boardNetOf;
+            if (typeof drive === 'function' && typeof pinFor === 'function') {
+                const bpQ = pinFor('Q');
+                if (bpQ) drive(bpQ, q);
+                const bpQb = pinFor('Qbar');
+                if (bpQb) drive(bpQb, qbar);
+                (this as any)._drivingBus = true;
+                (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
+            }
+        } catch { /* drive never breaks sim */ }
+    }
+
+    onPinStateChange(pinId: string, isHigh: boolean, _cycles: number): void {
+        const pin = String(pinId || '').toUpperCase();
+        if (pin !== 'CLK' && pin !== 'D' && pin !== 'R') return;
+        const d = this.getPinVoltage('D') >= 2.5;
+        const clk = this.getPinVoltage('CLK') >= 2.5;
+        const r = this.getPinVoltage('R') >= 2.5;
+        let q = this.state.q;
+        let qbar = this.state.qbar;
+        if (r) { q = false; qbar = true; }
+        else if (clk && !this.prevClk) { q = d; qbar = !d; }
+        this.prevClk = clk;
+        this.state.d = d; this.state.clk = clk; this.state.r = r; this.state.q = q; this.state.qbar = qbar;
+        this.stateChanged = true;
+        this.driveOutputs(q, qbar);
+    }
+
     update(time: number, wires: any[], instances: BaseComponent[]) {
         super.update(time, wires, instances);
 
@@ -41,6 +74,21 @@ export class DFlipFlopRLogic extends BaseComponent {
         // Propagate outputs
         this.propagatePin('Q', q ? 5.0 : 0.0, wires, instances);
         this.propagatePin('Qbar', qbar ? 5.0 : 0.0, wires, instances);
+        // Drive wired board pins into the engine input latch (ARM
+        // runners own board nets there; propagatePin only sets model
+        // pin voltages, so guest digitalRead saw a permanent 0).
+        try {
+            const drive = (this as any)._driveBoardPin;
+            const pinFor = (this as any)._boardPinFor ?? (this as any)._boardNetOf;
+            if (typeof drive === 'function' && typeof pinFor === 'function') {
+                const bpQ = pinFor('Q');
+                if (bpQ) drive(bpQ, q);
+                const bpQb = pinFor('Qbar');
+                if (bpQb) drive(bpQb, qbar);
+                (this as any)._drivingBus = true;
+                (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
+            }
+        } catch { /* drive never breaks sim */ }
     }
 
     private propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {

@@ -27,6 +27,29 @@ export class HP4067Logic extends BaseComponent {
         };
     }
 
+    // Synchronous recompute on select/enable edges: the tick-driven
+    // update() can lag a guest chunk that selects and samples within
+    // one tick budget (crowded circuits read the stale channel).
+    // Own-pin voltages are current here because the runner writes
+    // them (visitNode setPinVoltage) before onPinStateChange.
+    onPinStateChange(pinId: string, isHigh: boolean, cycles: number): void {
+        super.onPinStateChange(pinId, isHigh, cycles);
+        if (!/^(S[0-3]|EN)$/.test(pinId)) return;
+        const channel = this.readSelect('S0')
+            | (this.readSelect('S1') << 1)
+            | (this.readSelect('S2') << 2)
+            | (this.readSelect('S3') << 3);
+        const enabled = this.getPinVoltage('EN') < 1.65;
+        const volts = enabled ? this.getPinVoltage(`C${channel}`) : 0;
+        this.activeChannel = channel;
+        this.enabled = enabled;
+        this.sigVoltage = volts;
+        if (!this.pins['SIG']) this.pins['SIG'] = { voltage: 0, mode: 'OUTPUT' };
+        this.pins['SIG'].voltage = volts;
+        this.state = { ...this.state, activeChannel: channel, enabled, sigVoltage: Number(volts.toFixed(3)) };
+        this.stateChanged = true;
+    }
+
     private readSelect(pinId: string): number {
         return this.getPinVoltage(pinId) >= 1.65 ? 1 : 0;
     }
@@ -75,7 +98,6 @@ export class HP4067Logic extends BaseComponent {
         const volts = enabled
             ? this.channelVoltage(channel, currentWires, allComponentsInstances)
             : 0;
-
         if (this.activeChannel !== channel || this.enabled !== enabled
             || Math.abs(this.sigVoltage - volts) > 0.01) {
             this.activeChannel = channel;

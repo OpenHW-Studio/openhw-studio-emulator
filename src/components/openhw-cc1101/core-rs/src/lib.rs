@@ -281,7 +281,22 @@ pub extern "C" fn cc1101_spi(h: u32, byte: u32) -> u32 {
         // Register read (bit7 set, not RX-FIFO mode).
         if c.cmd & 0x80 != 0 && c.cmd != BURST_RX_FIFO {
             let reg = (c.cmd & 0x3F) as usize;
-            let v = if reg < 64 { c.regs[reg] } else { 0xFF };
+            // Live status registers (datasheet 0x30-0x3D space) are NOT
+            // in the config register file: MARCSTATE encodes the main
+            // state machine, TXBYTES/RXBYTES count FIFO bytes. Mirrors
+            // the JS reference in logic.ts exactly.
+            let v = match reg {
+                0x30 => 0x00, // PARTNUM
+                0x31 => 0x04, // VERSION (CC1101)
+                0x35 => match c.state_machine { 1 => 0x0D, 2 => 0x13, _ => 0x01 }, // MARCSTATE
+                0x3A => c.tx_fifo_len & 0x7F, // TXBYTES
+                0x3B => {
+                    let mut n: u16 = 0;
+                    for i in 0..(c.rx_count as usize) { n += c.rx_lens[i] as u16; }
+                    (n & 0x7F) as u8 // RXBYTES
+                }
+                _ => if reg < 64 { c.regs[reg] } else { 0xFF },
+            };
             c.sync_view();
             // Mirrors `getRegister(reg) || 0` (0x00 stays 0x00, unset 0xFF).
             return v as u32;

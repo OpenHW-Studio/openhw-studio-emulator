@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import { cyclesToUs } from '../bridge-drive';
 
 export class ClockGeneratorLogic extends BaseComponent {
     private lastToggleTime: number = 0;
@@ -21,16 +22,20 @@ export class ClockGeneratorLogic extends BaseComponent {
     update(time: number, wires: any[], instances: BaseComponent[]) {
         super.update(time, wires, instances);
 
+        // Runners pass CPU CYCLES as `time`, not nanoseconds — comparing
+        // cycles against a nanosecond period made the clock run ~16^2x
+        // slow on AVR (a 2 Hz clock never toggled within a 2.6 s poll).
+        const nowNs = cyclesToUs(this as any, time) * 1000;
         const currentFreqHz = this.getFrequency();
         const periodNs = 1000000000 / currentFreqHz;
         const halfNs = periodNs / 2;
 
-        if (time - this.lastToggleTime >= halfNs) {
+        if (nowNs - this.lastToggleTime >= halfNs) {
             this.outputState = !this.outputState;
             // Catch-up logic to keep it somewhat stable if simulator stutters
             this.lastToggleTime += halfNs;
-            if (time - this.lastToggleTime > periodNs * 2) {
-                this.lastToggleTime = time; // Resync if fell too far behind
+            if (nowNs - this.lastToggleTime > periodNs * 2) {
+                this.lastToggleTime = nowNs; // Resync if fell too far behind
             }
 
             if (this.state.out !== this.outputState) {

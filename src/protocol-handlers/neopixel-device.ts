@@ -85,20 +85,60 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         // Subclasses override
     }
     
+    private neoLastUpdateCycle = 0;
+    private neoLastEdgeUpdateCycle = -1;
+    private neoEdgeSinceUpdate = false;
+    private lastEdgeSimCycle = 0;
+
+    /** Runner fine-slicing gate (STM32F1): true shortly after DIN edges
+     *  so ticks slice to µs granularity while a frame is streaming. */
+    public isTransactionActive(): boolean {
+        if (this.neoLastEdgeUpdateCycle < 0) return false;
+        const windowCycles = 5000 * Math.max(1, this.cpuFreqMHz);
+        return this.neoLastUpdateCycle - this.neoLastEdgeUpdateCycle < windowCycles;
+    }
+
     update(cpuCycles: number, currentWires: any[], instances: BaseComponent[]) {
         super.update(cpuCycles, currentWires, instances);
-        
+        this.neoLastUpdateCycle = Number(cpuCycles) || 0;
+        if (this.neoEdgeSinceUpdate) {
+            this.neoLastEdgeUpdateCycle = this.neoLastUpdateCycle;
+            this.neoEdgeSinceUpdate = false;
+        }
+
+        // Runner-provided cycles/µs is authoritative (F1=72, AVR=16,
+        // Pico=125...): the board-type guess below mis-decodes WS2812
+        // bit windows on every non-Pico/ESP32 board (16MHz assumed).
+        try {
+            const svc = (this as any)._boardCyclesPerUs;
+            const perUs = typeof svc === 'function' ? Number(svc()) : 0;
+            if (Number.isFinite(perUs) && perUs > 0) {
+                this.cpuFreqMHz = perUs;
+                this.freqDetected = true;
+            }
+        } catch { /* keep board guess */ }
+
         if (!this.freqDetected && instances) {
-            // instances may be a Map on the runner fast path — iterate both.
-            const list: any[] = instances instanceof Map ? [...instances.values()] : (instances as any[]);
-            const hasPico = list.some(i => i.manifest?.type?.includes('pico'));
-            const hasEsp32 = list.some(i => i.manifest?.type?.includes('esp32'));
-            if (hasPico) {
-                this.cpuFreqMHz = 125;
-            } else if (hasEsp32) {
-                this.cpuFreqMHz = 240;
+            // Runner-provided cycles/us wins (ARM runners set
+            // _boardCyclesPerUs = chip MHz: F4 84-180, F1 72, Pico 125).
+            // The type heuristic below assumed every non-Pico/ESP32 board
+            // is a 16MHz AVR — on STM32F4 that made the WS2812 bit
+            // threshold 9 cycles instead of ~95, decoding every bit 1.
+            const svc = Number((this as any)?._boardCyclesPerUs?.());
+            if (Number.isFinite(svc) && svc > 0) {
+                this.cpuFreqMHz = svc;
             } else {
-                this.cpuFreqMHz = 16;
+                // instances may be a Map on the runner fast path — iterate both.
+                const list: any[] = instances instanceof Map ? [...instances.values()] : (instances as any[]);
+                const hasPico = list.some(i => i.manifest?.type?.includes('pico'));
+                const hasEsp32 = list.some(i => i.manifest?.type?.includes('esp32'));
+                if (hasPico) {
+                    this.cpuFreqMHz = 125;
+                } else if (hasEsp32) {
+                    this.cpuFreqMHz = 240;
+                } else {
+                    this.cpuFreqMHz = 16;
+                }
             }
             this.freqDetected = true;
         }
@@ -155,7 +195,10 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         }
         if (!this.neoWasm && this.buffer.length > 0) {
             const idleThreshold = this.cpuFreqMHz * 50;
-            if (cpuCycles - this.lastCycle > idleThreshold) {
+            // Idle latch compares in the update() clock domain
+            // (simCycleCount), not the exact-stamp decode domain —
+            // the two differ by a boot offset larger than the window.
+            if (cpuCycles - this.lastEdgeSimCycle > idleThreshold) {
                 const pixels = NeoPixelBusFramer.packPixels(this.buffer);
                 this.buffer = [];
                 this.currentBit = 0;
@@ -169,6 +212,28 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
 
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number): void {
         super.onPinStateChange(pinId, isHigh, cpuCycles);
+        this.neoEdgeSinceUpdate = true;
+        this.lastEdgeSimCycle = Number(cpuCycles) || 0;
+        // Sync MHz from the runner service before decoding: edges in
+        // the first tick arrive before update() ever ran, and the
+        // board-type guess (16MHz) mis-decodes every bit window.
+        try {
+            const perUs = Number((this as any)._boardCyclesPerUs?.());
+            if (Number.isFinite(perUs) && perUs > 0) {
+                this.cpuFreqMHz = perUs;
+                this.freqDetected = true;
+            }
+        } catch { /* keep detected */ }
+        // Exact engine edge stamps when the runner provides them
+        // (_boardEdgeCycle): fan-out stamps are tick-quantized, which
+        // collapses 1.25µs WS2812 bits to zero width.
+        try {
+            const svc = (this as any)._boardEdgeCycle;
+            if (typeof svc === 'function') {
+                const exact = Number(svc(pinId));
+                if (Number.isFinite(exact) && exact > 0) cpuCycles = exact;
+            }
+        } catch { /* fall back to fan-out stamp */ }
 
         // Skip bit-banging if DMA is configured
         const dmaAddress = parseInt(this.attrs?.dmaAddress || this.state?.dmaAddress || '0', 16);
