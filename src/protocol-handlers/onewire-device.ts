@@ -336,6 +336,12 @@ export class OneWireProtocol extends BaseComponent {
 
             if (outBit === 0) {
                 this.triggerLowPulse(pinId);
+            } else {
+                // Drive HIGH actively: the runner's repropagate writes
+                // the guest's driven LOW level into the external pin
+                // latch during the master's slot pulse, clobbering the
+                // timed-release HIGH — a served-1 bit then reads LOW.
+                this.releaseDQ(pinId);
             }
             return;
         }
@@ -350,6 +356,11 @@ export class OneWireProtocol extends BaseComponent {
                 const outBit = (byte >> bitOffset) & 1;
                 if (outBit === 0) {
                     this.triggerLowPulse(pinId);
+                } else {
+                    // See SEARCH_ROM serve: actively drive HIGH so a
+                    // served-1 bit survives the runner's external-pin
+                    // latch clobber during the master's low pulse.
+                    this.releaseDQ(pinId);
                 }
             }
             this.readBitIndex++;
