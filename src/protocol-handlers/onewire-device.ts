@@ -243,7 +243,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
+        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; const dbg:any=((this.state as any).dbgEcho ||= []); if (dbg.length < 14) { let dUs=-1; try { const nw=Number((this as any)._boardCyclesNow?.()); if (Number.isFinite(nw) && this.ownReleaseEchoArmedCycle >= 0) dUs=Math.round((nw-this.ownReleaseEchoArmedCycle)/this.owCpus()); } catch {} dbg.push('WB bit='+bit+' cntBefore='+(this.ownReleaseEchoCount+1)+' deltaUs='+dUs+' st='+this.state.ow_state); } return; }
         if (this.state.ow_state === 'IDLE') return;
 
         // A new slot dispatch always ends our previous slot's low
@@ -345,7 +345,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
+        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; const dbg:any=((this.state as any).dbgEcho ||= []); if (dbg.length < 14) { let dUs=-1; try { const nw=Number((this as any)._boardCyclesNow?.()); if (Number.isFinite(nw) && this.ownReleaseEchoArmedCycle >= 0) dUs=Math.round((nw-this.ownReleaseEchoArmedCycle)/this.owCpus()); } catch {} dbg.push('SLOT cntBefore='+(this.ownReleaseEchoCount+1)+' deltaUs='+dUs+' st='+this.state.ow_state); } return; }
         // Release the previous slot's low pulse first, then serve this
         // slot. The timed release alone straddled the next dispatch at
         // library 66us timing (release scheduled +63us vs dispatch at
