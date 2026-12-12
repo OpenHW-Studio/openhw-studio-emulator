@@ -18,6 +18,9 @@ const MUX_SINGLE = [0x4000, 0x5000, 0x6000, 0x7000];
 const MUX_DIFF = [0x0000, 0x1000, 0x2000, 0x3000];
 
 export class ADS1115Logic extends I2CProtocol {
+    // 16-bit registers: mirror must address by register, not byte stream.
+    override i2cMirrorMode = 'reg' as const;
+    override i2cRegStride = 2;
     private config = 0x8583; // OS=1, MUX AIN0/AIN1, PGA ±2.048V, 128 SPS, continuous-off
     private loThresh = 0x8000;
     private hiThresh = 0x7fff;

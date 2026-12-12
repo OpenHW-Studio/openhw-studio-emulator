@@ -14,6 +14,9 @@ const REG_CURRENT = 0x04;
 const REG_CALIBRATION = 0x05;
 
 export class INA219Logic extends I2CProtocol {
+    // 16-bit registers: mirror must address by register, not byte stream.
+    override i2cMirrorMode = 'reg' as const;
+    override i2cRegStride = 2;
     private busVoltage: number;
     private shuntVoltage: number;
     private shuntOhms: number;

@@ -7,6 +7,8 @@ import { disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-d
 // transition on any port pin asserts the open-drain INT output.
 
 export class PCF8574Logic extends I2CProtocol {
+    // Register-less port expander: reads return the port stream.
+    override i2cMirrorMode = 'noreg' as const;
     private latch = 0xff;
     private external = 0xff;
     private addrPins = [false, false, false];

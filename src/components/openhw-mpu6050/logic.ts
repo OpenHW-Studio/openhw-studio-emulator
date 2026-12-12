@@ -68,7 +68,13 @@ export class MPU6050Logic extends I2CProtocol {
 
     // Override address detection to support AD0 pin
     onI2CStart(address: number, read: boolean): boolean {
-        if (!this.powered) return false;
+        // Do NOT gate ACK on `powered`: it is seeded by update() from the
+        // VCC/GND pin voltages, which may not have ticked yet when the
+        // guest's first transaction (the PWR_MGMT_1 wake write) arrives —
+        // gating NACKs that write permanently and the part never wakes
+        // (observed on STM32F4: MPU_ACC -1,-1,-1; wake only landed via
+        // bridge broadcast fan-out sometimes). Same fix as ADXL345.
+        // `powered` remains live telemetry via update().
         // AD0 pin high → address 0x69
         const ad0 = this.getPinVoltage('AD0') > 2.0;
         const myAddr = ad0 ? 0x69 : 0x68;

@@ -11,6 +11,13 @@ export class OneWireProtocol extends BaseComponent {
     private searchSlotStep = 0;
     protected ignoreNextSlot = false;
 
+    /** Runner fine-slicing gate (STM32F1): true while a 1-Wire
+     *  transaction is in flight (reset/presence/search/data slots have
+     *  µs windows coarse tick batches quantize away). */
+    public isTransactionActive(): boolean {
+        return this.state.ow_state !== undefined && this.state.ow_state !== 'IDLE';
+    }
+
     // Guard: true while DS18B20 actively drives DQ — prevents re-entrant onPinStateChange.
     private _drivingBus: boolean = false;
     private _lastDrivenVoltage: number = 5.0;
@@ -146,9 +153,45 @@ export class OneWireProtocol extends BaseComponent {
         }
     }
 
+    // Own-release echo swallow counter: runners that replay model-driven
+    // DQ edges back through dispatchOptionalOneWire (STM32F1 poll/hook
+    // path) would otherwise count our own presence/read-slot release as
+    // a guest slot, shifting every following byte by one bit (0xCC read
+    // as 0x66). releaseDQ arms 2 (WriteBit + Slot dispatches for the
+    // same edge); each handler swallows one. AVR's synchronous echo
+    // consumes both inside the drive call below.
+    private ownReleaseEchoCount = 0;
+
+    private ownReleaseEchoArmedCycle = -1;
+
+    /** Runner cooperation: returns true (and consumes one echo credit)
+     *  when an edge on this pin is the echo of our own releaseDQ drive,
+     *  so the runner can skip it entirely — including its slot-timing
+     *  state, which otherwise clobbers the guest fall stamp and
+     *  re-fires bogus resets measured from presence edges. Credits
+     *  expire after 30µs of sim time: if the guest takes over the line
+     *  before the echo is ever published (write slots end driving
+     *  HIGH), a stale credit would otherwise swallow the next real
+     *  guest slot and desync search triplets. */
+    public consumeOwnReleaseEcho(): boolean {
+        if (this.ownReleaseEchoCount <= 0) return false;
+        try {
+            const now = Number((this as any)._boardCyclesNow?.());
+            if (Number.isFinite(now) && this.ownReleaseEchoArmedCycle >= 0
+                && now - this.ownReleaseEchoArmedCycle > 30 * this.owCpus()) {
+                this.ownReleaseEchoCount = 0;
+                return false;
+            }
+        } catch { /* fall through to consume */ }
+        this.ownReleaseEchoCount--;
+        return true;
+    }
+
     private releaseDQ(pinId: string) {
         this._lastDrivenVoltage = 5.0;
         this._drivingBus = false;
+        this.ownReleaseEchoCount = 2;
+        try { this.ownReleaseEchoArmedCycle = Number((this as any)._boardCyclesNow?.()) || 0; } catch { this.ownReleaseEchoArmedCycle = -1; }
         // Release always ends our low pulse — clear the slot flag too.
         // ARM runners inject model-driven DQ into the engine IN latch
         // directly (no edge replay comes back through dispatchOptionalOneWire),
@@ -156,7 +199,6 @@ export class OneWireProtocol extends BaseComponent {
         // `sendingBit` and the guest's first slot after a presence pulse
         // was silently swallowed (DS18B20: 0xCC read as 0x66, scratchpad
         // garbage). AVR clears it via the slot echo; ARM never saw the echo.
-        this.sendingBit = false;
         this.sendingBit = false;
         this.setPinVoltage(pinId, 5.0);
         // Restore bus to HIGH and notify runner (bus service first).
@@ -203,6 +245,8 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireReset(pinId: string, meta: any): void {
+        this.ownReleaseEchoCount = 0;
+        if (this.sendingBit || this._drivingBus) this.releaseDQ(pinId);
         this.state.ow_state = 'RESET';
         this.state.ow_byteBuffer = [];
         this.activeReadBuffer = [];
@@ -228,10 +272,22 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
+        if (this.consumeOwnReleaseEcho()) return;
         if (this.state.ow_state === 'IDLE') return;
 
-        // If we just sent a bit or presence pulse by holding the line low, ignore our own echo
-        if (this.sendingBit || this._drivingBus) return;
+        // A new slot dispatch always ends our previous slot's low
+        // pulse: release it first, then process the master's bit.
+        // The runner dispatches WriteBit BEFORE Slot, so guarding on
+        // _drivingBus here swallowed master direction bits whenever
+        // the previous read slot served a 0 (model still holding DQ
+        // low for the guest's sample window): SEARCH_ROM desynced at
+        // the first romBit=1 position (0x28 family read back corrupt).
+        // No echo risk on either runner: AVR model drives are external
+        // setPin (no port-listener echo), ARM injects into the IN
+        // latch directly (see releaseDQ).
+        if (this.sendingBit || this._drivingBus) {
+            this.releaseDQ(pinId);
+        }
 
         // If in SEARCH_ROM and master is sending direction bit
         if (this.state.ow_state === 'SEARCH_ROM') {
@@ -318,9 +374,15 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
+        if (this.consumeOwnReleaseEcho()) return;
+        // Release the previous slot's low pulse first, then serve this
+        // slot. The timed release alone straddled the next dispatch at
+        // library 66us timing (release scheduled +63us vs dispatch at
+        // +69us — any scheduling jitter tripped the old guard-return and
+        // desynced every following bit). Releasing on slot entry makes
+        // the handshake self-synchronizing at any slot period.
         if (this.sendingBit || this._drivingBus) {
-            this.sendingBit = false;
-            return;
+            this.releaseDQ(pinId);
         }
 
         if (this.ignoreNextSlot) {
@@ -347,7 +409,13 @@ export class OneWireProtocol extends BaseComponent {
             }
 
             if (outBit === 0) {
-                this.triggerLowPulse(pinId, (meta as any)?.cycles);
+                this.triggerLowPulse(pinId);
+            } else {
+                // Drive HIGH actively: the runner's repropagate writes
+                // the guest's driven LOW level into the external pin
+                // latch during the master's slot pulse, clobbering the
+                // timed-release HIGH — a served-1 bit then reads LOW.
+                this.releaseDQ(pinId);
             }
             return;
         }
@@ -361,7 +429,12 @@ export class OneWireProtocol extends BaseComponent {
                 const byte = buffer[byteIndex];
                 const outBit = (byte >> bitOffset) & 1;
                 if (outBit === 0) {
-                    this.triggerLowPulse(pinId, (meta as any)?.cycles);
+                    this.triggerLowPulse(pinId);
+                } else {
+                    // See SEARCH_ROM serve: actively drive HIGH so a
+                    // served-1 bit survives the runner's external-pin
+                    // latch clobber during the master's low pulse.
+                    this.releaseDQ(pinId);
                 }
             }
             this.readBitIndex++;
@@ -370,16 +443,14 @@ export class OneWireProtocol extends BaseComponent {
 
     private triggerLowPulse(pinId: string, stampCycles?: any): void {
         this.sendingBit = true;
-        // Drive at slot-stamp +2us (always before the master's +15us
-        // sample), release at +32us (past the sample, before the next
-        // slot). Stamp-anchored so slice delivery latency cannot shift
-        // the response past the sample point.
-        this.scheduleAt(stampCycles, 2, () => {
-            this.driveDQ(pinId, 0.0);
-        });
-        this.scheduleAt(stampCycles, 32, () => {
+        this.driveDQ(pinId, 0.0);
+
+        // Primary release is on the NEXT slot entry (see onOneWireSlot);
+        // this 120us timer is only a backstop for idle gaps between
+        // transactions so DQ never sticks low with no following slot.
+        this.schedule(() => {
             this.releaseDQ(pinId);
-        });
+        }, Math.floor(120 * this.owCpus()));
     }
 }
 
