@@ -217,6 +217,7 @@ export class SDCardLogic extends WasmComponent {
         this.blockCount = Math.max(64, Math.floor((capacityKB * 1024) / this.blockSize));
         this.storage = new Uint8Array(this.blockCount * this.blockSize);
         this.storage.fill(0xff);
+        this.formatFatImage();
         this.mounted = String(manifest?.attrs?.mounted ?? 'true') !== 'false';
 
         this.writeShadowFile('/README.TXT', this.textEncoder.encode('OpenHW virtual SD card\n'));
@@ -327,7 +328,15 @@ export class SDCardLogic extends WasmComponent {
                 return;
             }
 
-            const rc = volume.formatAndMount();
+            // NOTE: do NOT formatAndMount here — the card presents a
+            // FAT12/16 image to SPI guests (Arduino SD lib mounts FAT;
+            // formatting LittleFS over the same storage made the guest
+            // parse BPB/root geometry from littlefs superblock bytes
+            // (rootEntries=0 -> create-open always failed). The JS
+            // shadow-file API stays memory-backed; mount is attempted
+            // read-only and failures leave the memory backend active.
+            let rc = -1;
+            try { rc = typeof (volume as any).mount === 'function' ? (volume as any).mount() : -2; } catch { rc = -1; }
             if (rc < 0) {
                 volume.destroy();
                 return;
@@ -402,7 +411,18 @@ export class SDCardLogic extends WasmComponent {
     private queueReadBlock(blockIndex: number) {
         const start = blockIndex * this.blockSize;
         const payload = this.storage.subarray(start, start + this.blockSize);
-        this.queueResponse([0x00, 0xff, SD_DATA_TOKEN, ...payload, 0xff, 0xff]);
+        // Real CRC-16/CCITT (poly 0x1021, init 0) over the data block:
+        // dummy 0xFF,0xFF trailers make SdFat reject the sector (mount
+        // reads tolerate via cached-sector path, file open does not —
+        // proven: open bailed right after the root-dir sector read).
+        let crc = 0;
+        for (let i = 0; i < payload.length; i++) {
+            crc ^= (payload[i] & 0xff) << 8;
+            for (let b = 0; b < 8; b++) {
+                crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+            }
+        }
+        this.queueResponse([0x00, 0xff, SD_DATA_TOKEN, ...payload, (crc >> 8) & 0xff, crc & 0xff]);
     }
 
     private beginWriteBlock(blockIndex: number) {
@@ -526,6 +546,7 @@ export class SDCardLogic extends WasmComponent {
         this.storage.fill(0xff);
         this.files.clear();
         this.writeShadowFile('/README.TXT', this.textEncoder.encode('OpenHW virtual SD card\n'));
+        this.formatFatImage();
 
         if (this.littleFsVolume && this.littleFsReady) {
             try {
@@ -541,6 +562,98 @@ export class SDCardLogic extends WasmComponent {
         this.state.lastOp = 'format';
         this.state.lastPath = '/';
         this.stateChanged = true;
+    }
+
+    /**
+     * Lay a minimal FAT12/FAT16 volume into storage (boot sector, FATs,
+     * root directory with README.TXT at cluster 2). SPI guests mount
+     * FAT (Arduino SD/SdFat); presenting raw 0xFF or a LittleFS image
+     * made volume geometry garbage (rootEntries=0 -> create-open
+     * always failed at the ROOT16 branch). Geometry is computed from
+     * blockCount: FAT12 for <4085 clusters, FAT16 otherwise.
+     */
+    private formatFatImage(): void {
+        try {
+            const total = Math.max(64, this.blockCount | 0);
+            const bps = 512;
+            const spc = 1;
+            const reserved = 1;
+            const nfats = 2;
+            const rootEntries = 512;
+            const rootSectors = Math.ceil((rootEntries * 32) / bps);
+            let spf = 1;
+            let clusters = 0;
+            for (let iter = 0; iter < 16; iter++) {
+                clusters = total - reserved - nfats * spf - rootSectors;
+                const fatBytes = clusters >= 4085 ? clusters * 2 : Math.ceil((clusters * 3) / 2);
+                const need = Math.max(1, Math.ceil(fatBytes / bps));
+                if (need === spf) break;
+                spf = need;
+            }
+            clusters = total - reserved - nfats * spf - rootSectors;
+            const fatType12 = clusters < 4085;
+            const fatStart = reserved;
+            const rootStart = reserved + nfats * spf;
+            const dataStart = rootStart + rootSectors;
+            const s = this.storage;
+            const put16 = (off: number, v: number) => { s[off] = v & 0xff; s[off + 1] = (v >> 8) & 0xff; };
+            const put32 = (off: number, v: number) => { put16(off, v & 0xffff); put16(off + 2, (v >>> 16) & 0xffff); };
+            // Boot sector
+            s[0] = 0xeb; s[1] = 0x3c; s[2] = 0x90;
+            const oem = 'MSDOS5.0';
+            for (let i = 0; i < 8; i++) s[3 + i] = oem.charCodeAt(i);
+            put16(11, bps);
+            s[13] = spc;
+            put16(14, reserved);
+            s[16] = nfats;
+            put16(17, rootEntries);
+            if (total < 65536) { put16(19, total); put32(32, 0); } else { put16(19, 0); put32(32, total); }
+            s[21] = 0xf8;
+            put16(22, spf);
+            put16(24, 63);
+            put16(26, 255);
+            s[36] = 0x80;
+            s[38] = 0x29;
+            put32(39, 0x1234abcd);
+            const label = 'OPENHW SD  ';
+            for (let i = 0; i < 11; i++) s[43 + i] = label.charCodeAt(i);
+            const fst = fatType12 ? 'FAT12   ' : 'FAT16   ';
+            for (let i = 0; i < 8; i++) s[54 + i] = fst.charCodeAt(i);
+            s[510] = 0x55; s[511] = 0xaa;
+            // FATs: cluster0 = media+FF, cluster1 = EOC, cluster2 = EOC (README)
+            const setFat = (base: number, cluster: number, val: number) => {
+                if (fatType12) {
+                    const off = base * bps + Math.floor((cluster * 3) / 2);
+                    if ((cluster & 1) === 0) {
+                        s[off] = val & 0xff;
+                        s[off + 1] = (s[off + 1] & 0xf0) | ((val >> 8) & 0x0f);
+                    } else {
+                        s[off] = (s[off] & 0x0f) | ((val & 0x0f) << 4);
+                        s[off + 1] = (val >> 4) & 0xff;
+                    }
+                } else {
+                    put16(base * bps + cluster * 2, val);
+                }
+            };
+            const eoc = fatType12 ? 0xfff : 0xffff;
+            for (let f = 0; f < nfats; f++) {
+                const base = fatStart + f * spf;
+                setFat(base, 0, 0xff00 | 0xf8);
+                setFat(base, 1, eoc);
+                setFat(base, 2, eoc);
+            }
+            // Root dir entry 0: README.TXT cluster 2
+            const readme = this.textEncoder.encode('OpenHW virtual SD card\n');
+            const rOff = rootStart * bps;
+            const name = 'README  TXT';
+            for (let i = 0; i < 11; i++) s[rOff + i] = name.charCodeAt(i);
+            s[rOff + 11] = 0x20;
+            put16(rOff + 20, 0);
+            put16(rOff + 26, 2);
+            put32(rOff + 28, readme.length);
+            // Cluster 2 data (= first data block)
+            s.set(readme, dataStart * bps);
+        } catch { /* FAT image is best-effort; shadow files still work */ }
     }
 
     private writeFile(pathLike: string, data: any) {
@@ -605,8 +718,14 @@ export class SDCardLogic extends WasmComponent {
         }
 
         if (this.writeState) {
+            // Emit BEFORE handling: completing the block on the CRC2
+            // byte queues [0x05, 0xFF]; emitting first returns 0xFF for
+            // that exchange (guest ignores MISO while sending CRC) and
+            // the 0x05 lands on the guest's next dummy clock, where it
+            // reads the data-response token (SdFat rejects 0xFF there).
+            const out = this.emitResponseByte();
             this.handleWriteByte(byte);
-            return this.emitResponseByte();
+            return out;
         }
 
         if (this.commandFrame.length === 0) {
