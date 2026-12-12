@@ -67,9 +67,12 @@ export class ST7735Logic extends SPIProtocol {
     }
 
     onCSAssert(): void {
-        this.command = CMD_NOP;
-        this.paramsNeeded = 0;
-        this.paramIndex = 0;
+        // Real ST7735 command register persists across CS toggles: drivers
+        // (Adafruit) send RAMWR in its own CS frame, then stream pixels in
+        // the next CS frame. Resetting command here dropped every pixel
+        // burst that followed a CS toggle (Pico sweep: written stayed 0
+        // despite correct bytes/DC). Only byte-pair alignment resets.
+        super.onCSAssert();
         this.pixelByte = 0;
     }
 

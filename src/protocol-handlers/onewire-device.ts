@@ -79,7 +79,18 @@ export class OneWireProtocol extends BaseComponent {
     private getBoardPin(): string | null {
         if (this._boardPin !== undefined && this._boardPin !== null) return this._boardPin;
 
-        // Runner-agnostic net query first (plan §5.3); legacy scan below.
+        // Full-netlist pin lookup first (see DHT22): _boardNetOf misses
+        // active nets, which left presence/slot drives unrouted.
+        try {
+            const pinOf = (this as any)._boardPinOf;
+            if (typeof pinOf === 'function') {
+                for (const pn of ['DQ', 'DATA']) {
+                    const pin = pinOf(pn);
+                    if (pin) { this._boardPin = pin; return pin; }
+                }
+            }
+        } catch { /* fall through */ }
+        // Runner-agnostic net query next (plan §5.3); legacy scan below.
         try {
             const netOf = (this as any)._boardNetOf;
             if (typeof netOf === 'function') {
@@ -235,6 +246,25 @@ export class OneWireProtocol extends BaseComponent {
         if (this._simUpdatePhysics) this._simUpdatePhysics();
     }
 
+    // Schedule at an absolute edge-stamp + offset (board cycles). Delivery
+    // latency (slice granularity) must not shift slot responses: the guest
+    // samples read slots ~15us after the slot edge, so a response computed
+    // from delivery time lands after the sample point. Falls back to a
+    // relative delay when no stamp/service is available.
+    private scheduleAt(stampCycles: any, offsetUs: number, cb: () => void) {
+        const cpu = this.owCpus();
+        const stamp = Number(stampCycles);
+        const nowFn = (this as any)._boardCyclesNow;
+        if (Number.isFinite(stamp) && typeof nowFn === 'function') {
+            try {
+                const delay = Math.max(0, Math.floor(stamp + offsetUs * cpu - Number(nowFn())));
+                this.schedule(cb, delay);
+                return;
+            } catch { /* fall through */ }
+        }
+        this.schedule(cb, Math.floor(offsetUs * cpu));
+    }
+
     private schedule(cb: () => void, delayCycles: number) {
         // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
         // fallback. Identical timing either way on AVR.
@@ -264,16 +294,15 @@ export class OneWireProtocol extends BaseComponent {
         this.ignoreNextSlot = false;
         this.stateChanged = true;
 
-        // Schedule Presence Pulse: wait ~30 µs, pull DQ low for ~120 µs
-        const cpu = this.owCpus();
-        this.schedule(() => {
+        // Schedule Presence Pulse: wait ~30 µs, pull DQ low for ~120 µs,
+        // anchored to the release edge stamp (meta.cycles), not delivery.
+        this.scheduleAt((meta as any)?.cycles, 30, () => {
             this.sendingBit = true;
             this.driveDQ(pinId, 0.0);
-
-            this.schedule(() => {
-                this.releaseDQ(pinId);
-            }, Math.floor(120 * cpu));
-        }, Math.floor(30 * cpu));
+        });
+        this.scheduleAt((meta as any)?.cycles, 150, () => {
+            this.releaseDQ(pinId);
+        });
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
@@ -446,7 +475,7 @@ export class OneWireProtocol extends BaseComponent {
         }
     }
 
-    private triggerLowPulse(pinId: string): void {
+    private triggerLowPulse(pinId: string, stampCycles?: any): void {
         this.sendingBit = true;
         this.driveDQ(pinId, 0.0);
         const gen = this._pulseGen;

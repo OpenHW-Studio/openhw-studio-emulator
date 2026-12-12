@@ -38,7 +38,19 @@ export class DHT22Logic extends BaseComponent {
      */
     private getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        // Runner-agnostic net query first (plan §5.3); legacy wire scan below.
+        // Full-netlist pin lookup first: _boardNetOf only claims passive
+        // nets, so DHT DATA on an active net resolved null and ACK drives
+        // never reached the engine pin.
+        try {
+            const pinOf = (this as any)._boardPinOf;
+            if (typeof pinOf === 'function') {
+                for (const pn of ['DATA', 'SDA']) {
+                    const pin = pinOf(pn);
+                    if (pin) { (this as any)._connectedPin = pin; return pin; }
+                }
+            }
+        } catch { /* fall through */ }
+        // Runner-agnostic net query next (plan §5.3); legacy wire scan below.
         try {
             const netOf = (this as any)._boardNetOf;
             if (typeof netOf === 'function') {
@@ -103,6 +115,21 @@ export class DHT22Logic extends BaseComponent {
             if (typeof sched === 'function') { sched(cb, delayCycles); return; }
         } catch { /* fall through */ }
         try { (this as any)._simCpu?.addClockEvent?.(cb, delayCycles); } catch { /* ignore */ }
+    }
+
+    // Schedule at an absolute edge stamp + offset (board cycles); falls
+    // back to a relative delay. The ACK must land at release+30us in
+    // guest time regardless of slice delivery latency.
+    private scheduleAt(stampCycles: number, offsetUs: number, cb: () => void): void {
+        try {
+            const nowFn = (this as any)._boardCyclesNow;
+            if (Number.isFinite(stampCycles) && typeof nowFn === 'function') {
+                const delay = Math.max(0, Math.floor(stampCycles + this.usToCycles(offsetUs) - Number(nowFn())));
+                this.schedule(delay, cb);
+                return;
+            }
+        } catch { /* fall through */ }
+        this.schedule(this.usToCycles(offsetUs), cb);
     }
 
     private hasClock(): boolean {
@@ -196,6 +223,7 @@ export class DHT22Logic extends BaseComponent {
 
             if (wakeUs >= 500) {
                 dhtLog(`[${this.id}]   → Starting ACK sequence`);
+                this._releaseStamp = cycles;
                 this.startAckSequence();
             } else {
                 dhtLog(`[${this.id}]   → Wake too short (${wakeUs.toFixed(1)}us < 500us) — ignored`);
@@ -216,7 +244,7 @@ export class DHT22Logic extends BaseComponent {
         }
         this.protocolState = 'ACKING';
         dhtLog(`[${this.id}] startAckSequence: waiting 30us before ACK LOW`);
-        this.schedule(this.usToCycles(30), () => this.sendAckLow());
+        this.scheduleAt((this as any)._releaseStamp ?? NaN, 30, () => this.sendAckLow());
     }
 
     private sendAckLow() {

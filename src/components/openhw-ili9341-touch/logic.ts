@@ -238,12 +238,17 @@ export class ILI9341TouchLogic extends BaseComponent {
     }
 
     onCustomTelemetry() {
+        // Stride-sampled fill estimate (see openhw-ili9341): a full scan
+        // per telemetry emit starved the guest on the worker tick path.
+        const STRIDE = 27;
         let activeCount = 0;
-        for (let i = 0; i < this.vram.length; i += 3) {
+        let sampled = 0;
+        for (let p = 0; p < 240 * 320; p += STRIDE) {
+            const i = p * 3;
             if (this.vram[i] > 0 || this.vram[i + 1] > 0 || this.vram[i + 2] > 0) activeCount++;
+            sampled++;
         }
-        const total = 240 * 320;
-        const fillPercent = (activeCount / total) * 100;
+        const fillPercent = sampled > 0 ? (activeCount / sampled) * 100 : 0;
         const orientation = (this.madctl & 0x20) !== 0 ? 'landscape' : 'portrait';
 
         this.setCustomTelemetry({

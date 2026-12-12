@@ -579,13 +579,19 @@ export class ILI9341Logic extends WasmComponent {
         if (wasmFill > 0) {
             fillPercent = Number((wasmFill / 10).toFixed(1));
         } else {
+            // Stride-sampled fill estimate: onCustomTelemetry runs on the
+            // worker tick path when selected, and a full 76.8k-pixel scan
+            // per emit starved the guest (ILI9341 fill took >30 s wall).
+            // Every 27th pixel keeps the estimate within ~0.1% at 1/27 cost.
+            const STRIDE = 27;
             let activeCount = 0;
-            // sampling every 3 bytes (RGB)
-            for (let i = 0; i < this.vram.length; i += 3) {
+            let sampled = 0;
+            for (let p = 0; p < 240 * 320; p += STRIDE) {
+                const i = p * 3;
                 if (this.vram[i] > 0 || this.vram[i + 1] > 0 || this.vram[i + 2] > 0) activeCount++;
+                sampled++;
             }
-            const total = 240 * 320;
-            fillPercent = (activeCount / total) * 100;
+            fillPercent = sampled > 0 ? (activeCount / sampled) * 100 : 0;
         }
         const orientation = (this.madctl & 0x20) !== 0 ? 'landscape' : 'portrait';
         this.setCustomTelemetry({

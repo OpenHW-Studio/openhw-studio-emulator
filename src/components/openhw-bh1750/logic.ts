@@ -10,6 +10,8 @@ const FACTOR: Record<number, number> = { 0x10: 1 / 1.2, 0x11: 2, 0x13: 0.25, 0x2
 const BASE_DURATION_US: Record<number, number> = { 0x10: 120000, 0x11: 120000, 0x13: 16000, 0x20: 120000 };
 
 export class BH1750Logic extends I2CProtocol {
+    // Pointer-less: write bytes are commands, reads stream the result.
+    override i2cMirrorMode = 'noreg' as const;
     private lux: number;
     private mtreg = 69;
     private mode = 0x10;
