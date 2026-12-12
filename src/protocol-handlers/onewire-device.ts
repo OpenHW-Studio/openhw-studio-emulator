@@ -117,6 +117,7 @@ export class OneWireProtocol extends BaseComponent {
 
     // ── Drive DQ line (same pattern as DHT22.driveData) ──────────────────
     private driveDQ(pinId: string, voltage: number) {
+        this._pulseGen++;
         this._drivingBus = true;
         this._lastDrivenVoltage = voltage;
         this.setPinVoltage(pinId, voltage);
@@ -150,6 +151,11 @@ export class OneWireProtocol extends BaseComponent {
     // same edge); each handler swallows one. AVR's synchronous echo
     // consumes both inside the drive call below.
     private ownReleaseEchoCount = 0;
+
+    // Pulse generation for timed-backstop invalidation: every drive
+    // starts a new generation; a backstop captured for generation N
+    // must not release/arm credits during generation N+2's slot.
+    private _pulseGen = 0;
 
     private ownReleaseEchoArmedCycle = -1;
 
@@ -202,6 +208,7 @@ export class OneWireProtocol extends BaseComponent {
         // released the same pulse; re-arming there lands a fresh
         // credit <30us before the next real guest slot and eats it.
         const wasDriving = this._drivingBus || this.sendingBit;
+        if (wasDriving) this._pulseGen++;
         this._lastDrivenVoltage = 5.0;
         this._drivingBus = false;
         if (wasDriving) {
@@ -442,12 +449,16 @@ export class OneWireProtocol extends BaseComponent {
     private triggerLowPulse(pinId: string): void {
         this.sendingBit = true;
         this.driveDQ(pinId, 0.0);
+        const gen = this._pulseGen;
 
         // Primary release is on the NEXT slot entry (see onOneWireSlot);
         // this 120us timer is only a backstop for idle gaps between
         // transactions so DQ never sticks low with no following slot.
+        // Generation-guarded: if a later slot already drove/released,
+        // this stale backstop must not release the CURRENT pulse or
+        // re-arm echo credits mid-slot (ate real guest slots).
         this.schedule(() => {
-            this.releaseDQ(pinId);
+            if (gen === this._pulseGen) this.releaseDQ(pinId);
         }, Math.floor(120 * this.owCpus()));
     }
 }
