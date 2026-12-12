@@ -202,8 +202,19 @@ export class OneWireProtocol extends BaseComponent {
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
         if (this.state.ow_state === 'IDLE') return;
 
-        // If we just sent a bit or presence pulse by holding the line low, ignore our own echo
-        if (this.sendingBit || this._drivingBus) return;
+        // A new slot dispatch always ends our previous slot's low
+        // pulse: release it first, then process the master's bit.
+        // The runner dispatches WriteBit BEFORE Slot, so guarding on
+        // _drivingBus here swallowed master direction bits whenever
+        // the previous read slot served a 0 (model still holding DQ
+        // low for the guest's sample window): SEARCH_ROM desynced at
+        // the first romBit=1 position (0x28 family read back corrupt).
+        // No echo risk on either runner: AVR model drives are external
+        // setPin (no port-listener echo), ARM injects into the IN
+        // latch directly (see releaseDQ).
+        if (this.sendingBit || this._drivingBus) {
+            this.releaseDQ(pinId);
+        }
 
         // If in SEARCH_ROM and master is sending direction bit
         if (this.state.ow_state === 'SEARCH_ROM') {
