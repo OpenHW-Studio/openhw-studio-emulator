@@ -243,7 +243,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireWriteBit(pinId: string, bit: number, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
+        if (this.consumeOwnReleaseEcho()) return;
         if (this.state.ow_state === 'IDLE') return;
 
         // A new slot dispatch always ends our previous slot's low
@@ -345,7 +345,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     onOneWireSlot(pinId: string, meta: any): void {
-        if (this.ownReleaseEchoCount > 0) { this.ownReleaseEchoCount--; return; }
+        if (this.consumeOwnReleaseEcho()) return;
         // Release the previous slot's low pulse first, then serve this
         // slot. The timed release alone straddled the next dispatch at
         // library 66us timing (release scheduled +63us vs dispatch at
