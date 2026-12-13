@@ -23,6 +23,10 @@ export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwEsp32S3 } from './ESP32S3/index';
 export { default as openhwEsp32C3 } from './ESP32C3/index';
 export { default as openhwEsp32C6 } from './ESP32C6/index';
+// Uno R4 board shells — dual-worker RA4M1 (+ESP32-S3 modem on WiFi) engine
+// lives in the frontend uno-r4-runner; UI-only shells like ESP32C3 above.
+export { default as openhwUnoR4Minima } from './openhw-uno-r4-minima/index';
+export { default as openhwUnoR4Wifi } from './openhw-uno-r4-wifi/index';
 // Raspberry Pi 3 B+ / 4 B / 5 board shells — CPython/Pyodide peripheral
 // simulation (see the rpi-pyodide-runner in the frontend). UI-only logic.
 export { default as openhwPi3 } from './PI3/index';

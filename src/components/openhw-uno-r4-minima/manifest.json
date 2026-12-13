@@ -1,0 +1,200 @@
+{
+  "type": "openhw-uno-r4-minima",
+  "label": "Arduino Uno R4 Minima",
+  "description": "Arduino Uno R4 Minima \u2014 Renesas RA4M1 @ 48 MHz on the @danish9661/uno-r4-emulator dual-worker engine (FQBN arduino:renesas_uno:minima).",
+  "group": "Boards",
+  "board": true,
+  "w": 165,
+  "h": 282.5,
+  "pins": [
+    {
+      "id": "D0",
+      "description": "D0 (RX)",
+      "x": 7.5,
+      "y": 37.5
+    },
+    {
+      "id": "D1",
+      "description": "D1 (TX)",
+      "x": 7.5,
+      "y": 52.5
+    },
+    {
+      "id": "D2",
+      "description": "D2",
+      "x": 7.5,
+      "y": 67.5
+    },
+    {
+      "id": "D3",
+      "description": "D3",
+      "x": 7.5,
+      "y": 82.5
+    },
+    {
+      "id": "D4",
+      "description": "D4",
+      "x": 7.5,
+      "y": 97.5
+    },
+    {
+      "id": "D5",
+      "description": "D5",
+      "x": 7.5,
+      "y": 112.5
+    },
+    {
+      "id": "D6",
+      "description": "D6",
+      "x": 7.5,
+      "y": 127.5
+    },
+    {
+      "id": "D7",
+      "description": "D7",
+      "x": 7.5,
+      "y": 142.5
+    },
+    {
+      "id": "D8",
+      "description": "D8",
+      "x": 7.5,
+      "y": 157.5
+    },
+    {
+      "id": "D9",
+      "description": "D9",
+      "x": 7.5,
+      "y": 172.5
+    },
+    {
+      "id": "D10",
+      "description": "D10",
+      "x": 7.5,
+      "y": 187.5
+    },
+    {
+      "id": "D11",
+      "description": "D11",
+      "x": 7.5,
+      "y": 202.5
+    },
+    {
+      "id": "D12",
+      "description": "D12",
+      "x": 7.5,
+      "y": 217.5
+    },
+    {
+      "id": "D13",
+      "description": "D13",
+      "x": 157.5,
+      "y": 37.5
+    },
+    {
+      "id": "A0",
+      "description": "A0",
+      "x": 157.5,
+      "y": 52.5
+    },
+    {
+      "id": "A1",
+      "description": "A1",
+      "x": 157.5,
+      "y": 67.5
+    },
+    {
+      "id": "A2",
+      "description": "A2",
+      "x": 157.5,
+      "y": 82.5
+    },
+    {
+      "id": "A3",
+      "description": "A3",
+      "x": 157.5,
+      "y": 97.5
+    },
+    {
+      "id": "A4",
+      "description": "A4 (SDA)",
+      "x": 157.5,
+      "y": 112.5
+    },
+    {
+      "id": "A5",
+      "description": "A5 (SCL)",
+      "x": 157.5,
+      "y": 127.5
+    },
+    {
+      "id": "5V",
+      "description": "5V",
+      "x": 157.5,
+      "y": 142.5,
+      "type": "power"
+    },
+    {
+      "id": "3V3",
+      "description": "3.3V",
+      "x": 157.5,
+      "y": 157.5,
+      "type": "power"
+    },
+    {
+      "id": "GND.1",
+      "description": "GND",
+      "x": 157.5,
+      "y": 172.5,
+      "type": "power"
+    },
+    {
+      "id": "GND.2",
+      "description": "GND",
+      "x": 157.5,
+      "y": 187.5,
+      "type": "power"
+    },
+    {
+      "id": "RESET",
+      "description": "RESET",
+      "x": 157.5,
+      "y": 202.5,
+      "type": "power"
+    },
+    {
+      "id": "VIN",
+      "description": "VIN (6-24V)",
+      "x": 157.5,
+      "y": 217.5,
+      "type": "power"
+    }
+  ],
+  "ui": {
+    "svg": "./openhw-uno-r4-minima.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 156.25,
+    "h": 282.5
+  },
+  "autocode": {
+    "family": "uno-r4",
+    "engine": "uno-r4-emulator",
+    "language": "arduino",
+    "variant": "arduino",
+    "pinRoles": {
+      "SDA": "A4",
+      "SCL": "A5",
+      "PWM": "D9",
+      "SIG": "D2"
+    },
+    "note": "Routes via frontend uno-r4-runner (FQBN arduino:renesas_uno:minima/unor4wifi); proven by tests/e2e/uno-r4.spec.js (Minima + WiFi cells PASS)."
+  }
+}

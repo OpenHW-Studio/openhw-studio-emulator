@@ -46,6 +46,7 @@ import sym_attiny85 from "./openhw-attiny85/schematic";
 import sym_battery from "./openhw-battery/schematic";
 import sym_bh1750 from "./openhw-bh1750/schematic";
 import sym_biaxial_stepper from "./openhw-biaxial-stepper/schematic";
+import sym_ble_network from "./openhw-ble-network/schematic";
 import sym_bmp180 from "./openhw-bmp180/schematic";
 import sym_breadboard from "./openhw-breadboard/schematic";
 import sym_breadboard_half from "./openhw-breadboard-half/schematic";
@@ -148,6 +149,8 @@ import sym_text from "./openhw-text/schematic";
 import sym_tm1637_7segment from "./openhw-tm1637-7segment/schematic";
 import sym_ttp223 from "./openhw-ttp223/schematic";
 import sym_uln2003 from "./openhw-uln2003/schematic";
+import sym_uno_r4_minima from "./openhw-uno-r4-minima/schematic";
+import sym_uno_r4_wifi from "./openhw-uno-r4-wifi/schematic";
 import sym_usb_device from "./openhw-usb-device/schematic";
 import sym_z80 from "./openhw-z80/schematic";
 import sym__P_I3 from "./PI3/schematic";
@@ -205,6 +208,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-battery": sym_battery,
   "openhw-bh1750": sym_bh1750,
   "openhw-biaxial-stepper": sym_biaxial_stepper,
+  "openhw-ble-network": sym_ble_network,
   "openhw-bmp180-breakout": sym_bmp180,
   "openhw-breadboard": sym_breadboard,
   "openhw-breadboard-half": sym_breadboard_half,
@@ -307,6 +311,8 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-tm1637-7segment": sym_tm1637_7segment,
   "openhw-ttp223": sym_ttp223,
   "openhw-uln2003": sym_uln2003,
+  "openhw-uno-r4-minima": sym_uno_r4_minima,
+  "openhw-uno-r4-wifi": sym_uno_r4_wifi,
   "openhw-usb-device": sym_usb_device,
   "openhw-z80": sym_z80,
   "openhw-pi3": sym__P_I3,
