@@ -50,7 +50,7 @@ Boards (42 catalog items) are N/A as Uno peripherals. Of the 118 non-board compo
 - Actuators/misc: TB6612FNG (`TB_AO1:1023`), L293D, ULN2003, stepper, relays, RGB LED, NeoPixel matrix/ring, servo (telemetry primed ≈50Hz/544µs, J13), HC-SR04 (ECHO_US≈5725).
 - Sensors: DHT22 (avr-dht22 regression), HX711, MQ-2, soil/raindrop, LDR module + photoresistor dividers (ADC poll fix, J12: 200/200/200/512), PIR motion (J14 `motion_start/stop` stimulus API).
 - Passive/switches: pushbuttons both types (press→LOW, J4/I8/T11), slide switch, potentiometers, NPN transistor, diode (J11 solos), LED/resistor/diode branches.
-- DS18B20 temperature sensor ✅ (fixed 2026-12-12): J2 raw search `FOUND:1 ADDR0:28`, scratchpad `90 01…` RAW:400 TEMP:25.00; I9 `DS_TEMP:25.00`. Fixes: WriteBit-before-Slot release handshake + actively drive DQ HIGH on served-1 slots (`onewire-device.ts`).
+- DS18B20 temperature sensor ✅ (fixed 2026-12-12; regression from emu union merge fixed + re-verified 2026-12-13): J2 raw search `FOUND:1 ADDR0:28`, scratchpad `90 01…` RAW:400 TEMP:25.00; I9 `DS_TEMP:25.00`. Fixes: WriteBit-before-Slot release handshake + actively drive DQ HIGH on served-1 slots + expiry-aware echo credits + same-cycle guard + pulse-generation backstop guard (`onewire-device.ts`, emu md `afbe779`).
 - CC1101 radio ✅ register framing: MARCSTATE/TXBYTES/RXBYTES live status registers in JS + WASM core (`CC_MARC:1` IDLE, T3 CC_OK).
 - LCD1602/LCD2004 parallel ✅ after SoftwareSerial-on-pin-10 fix (J16/J18/J20 pass; see Known limitations for the crowded T14 cell).
 
