@@ -1,6 +1,12 @@
 import { BaseComponent } from '../BaseComponent';
 import { PWMProtocol } from '../../protocol-handlers/index';
 
+// SG90 slew rate: TowerPro SG90 specifies 0.12 sec/60 deg at 4.8 V
+// (Handson Technology SG90 datasheet, SKU EMH-1140:
+// https://www.handsontec.com/dataspecs/SG90-Servo.pdf — "Speed: @ 4.8V:
+// 0.12 sec/60°"), i.e. 60 / 0.12 = 500 deg/s. Modelled at the 4.8 V figure.
+export const SERVO_SLEW_DEG_PER_SEC = 500;
+
 // Servo motor driven by standard RC PWM signal
 //   Pulse width 544µs  → 0°
 //   Pulse width 2400µs → 180°
@@ -111,7 +117,8 @@ export class ServoLogic extends PWMProtocol {
         this.lastUpdateCycle = cpuCycles;
 
         if (Math.abs(this.state.angle - this.targetAngle) > 0.1) {
-            // Standard servo speed: ~400°/sec. Travel is an animation, so
+            // Servo slew: SERVO_SLEW_DEG_PER_SEC (SG90 0.12 s/60° at 4.8 V,
+            // see the citation above). Travel is an animation, so
             // prefer the runner's board clock (simulated ms) over cycles:
             // only AVR advances 16M steps per second (ESP32 executes far
             // fewer steps per emulated microsecond, so the cycle formula
@@ -128,7 +135,7 @@ export class ServoLogic extends PWMProtocol {
                     }
                 } catch { /* keep the cycle formula */ }
             }
-            const maxMovement = 400 * dtSec;
+            const maxMovement = SERVO_SLEW_DEG_PER_SEC * dtSec;
 
             if (this.state.angle < this.targetAngle) {
                 this.state.angle = Math.min(this.targetAngle, this.state.angle + maxMovement);
