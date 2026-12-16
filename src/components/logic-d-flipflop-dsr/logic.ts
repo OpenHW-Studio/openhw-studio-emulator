@@ -14,8 +14,8 @@ export class DFlipFlopDsrLogic extends BaseComponent {
         this.setPin('Q', q ? 5.0 : 0.0);
         this.setPin('Qbar', qbar ? 5.0 : 0.0);
         try {
-            const bpQ = (this as any)._boardPinFor?.('Q') ?? this.ctxNetOf('Q');
-            const bpQb = (this as any)._boardPinFor?.('Qbar') ?? this.ctxNetOf('Qbar');
+            const bpQ = this.ctxNetOf('Q');
+            const bpQb = this.ctxNetOf('Qbar');
             if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
                 (this as any)._drivingBus = true;
                 (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
@@ -107,8 +107,8 @@ export class DFlipFlopDsrLogic extends BaseComponent {
         // runners own board nets there; propagatePin only sets model
         // pin voltages, so guest digitalRead saw a permanent 0).
         try {
-            const bpQ = (this as any)._boardPinFor?.('Q') ?? this.ctxNetOf('Q');
-            const bpQb = (this as any)._boardPinFor?.('Qbar') ?? this.ctxNetOf('Qbar');
+            const bpQ = this.ctxNetOf('Q');
+            const bpQb = this.ctxNetOf('Qbar');
             if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
                 (this as any)._drivingBus = true;
                 (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;

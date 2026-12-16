@@ -158,7 +158,7 @@ export class IRReceiverLogic extends PulseProtocol {
         pulses.push({ isHigh: true, durationUs: 1000 });
 
         // Schedule pulse train using board clock service, CPU clock events or fallback timeout
-        if (typeof this._componentContext?.engine?.schedule === 'function' || typeof (this as any)._scheduleBoardCycles === 'function') {
+        if (this.ctxHasSchedule()) {
             let accumulatedCycles = 0;
             for (const p of pulses) {
                 const targetCycles = accumulatedCycles;

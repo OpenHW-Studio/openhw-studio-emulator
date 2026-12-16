@@ -136,7 +136,7 @@ export class HC165Logic extends BaseComponent {
             (this as any)._lastDrivenVoltage = q7 ? 5.0 : 0.0;
             const pairs: Array<[string, boolean]> = [['q7', q7 === 1], ['q7n', q7 !== 1]];
             for (const [pinName, high] of pairs) {
-                const bp = (this as any)._boardPinFor?.(pinName) ?? this.ctxNetOf(pinName);
+                const bp = this.ctxNetOf(pinName);
                 if (bp) this.ctxDrivePin(bp, high);
             }
             try { (this as any)._simUpdatePhysics?.(); } catch { /* ignore */ }

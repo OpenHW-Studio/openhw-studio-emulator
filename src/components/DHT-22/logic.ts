@@ -38,18 +38,6 @@ export class DHT22Logic extends BaseComponent {
      */
     private getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        // Full-netlist pin lookup first: _boardNetOf only claims passive
-        // nets, so DHT DATA on an active net resolved null and ACK drives
-        // never reached the engine pin.
-        try {
-            const pinOf = (this as any)._boardPinOf;
-            if (typeof pinOf === 'function') {
-                for (const pn of ['DATA', 'SDA']) {
-                    const pin = pinOf(pn);
-                    if (pin) { (this as any)._connectedPin = pin; return pin; }
-                }
-            }
-        } catch { /* fall through */ }
         try {
             for (const pn of ['DATA', 'SDA']) {
                 const pin = this.ctxNetOf(pn);
@@ -124,8 +112,7 @@ export class DHT22Logic extends BaseComponent {
     }
 
     private hasClock(): boolean {
-        return typeof this._componentContext?.engine?.schedule === 'function'
-            || typeof (this as any)._scheduleBoardCycles === 'function'
+        return this.ctxHasSchedule()
             || typeof (this as any)._simCpu?.addClockEvent === 'function';
     }
 

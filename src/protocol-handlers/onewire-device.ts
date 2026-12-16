@@ -22,11 +22,6 @@ export class OneWireProtocol extends BaseComponent {
     private _drivingBus: boolean = false;
     private _lastDrivenVoltage: number = 5.0;
 
-    // Injected by avr-runner / execute.ts (same mechanism as DHT22)
-    private _simCpu?: any;
-    private _simUpdatePhysics?: () => void;
-    // Direct AVR port register writer — bypasses full repropagateAllVoltages cascade.
-    private _setAvrPinDirect?: (boardPin: string, isHigh: boolean) => void;
     // Which board pin the DQ line is wired to (cached on first use)
     private _boardPin?: string | null;
 
@@ -75,18 +70,7 @@ export class OneWireProtocol extends BaseComponent {
     private getBoardPin(): string | null {
         if (this._boardPin !== undefined && this._boardPin !== null) return this._boardPin;
 
-        // Full-netlist pin lookup first (see DHT22): _boardNetOf misses
-        // active nets, which left presence/slot drives unrouted.
-        try {
-            const pinOf = (this as any)._boardPinOf;
-            if (typeof pinOf === 'function') {
-                for (const pn of ['DQ', 'DATA']) {
-                    const pin = pinOf(pn);
-                    if (pin) { this._boardPin = pin; return pin; }
-                }
-            }
-        } catch { /* fall through */ }
-        // Runner-agnostic net query next (v1 ctx.netOf -> _boardNetOf); legacy scan below.
+        // Unified net query (v1 ctx.netOf -> _boardNetOf); legacy scan below.
         try {
             for (const pn of ['DQ', 'DATA']) {
                 const pin = this.ctxNetOf(pn);

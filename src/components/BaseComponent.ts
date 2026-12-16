@@ -349,6 +349,11 @@ export class BaseComponent implements IComponent {
         return false;
     }
 
+    protected ctxHasSchedule(): boolean {
+        return typeof this._componentContext?.engine?.schedule === 'function'
+            || typeof (this as any)._scheduleBoardCycles === 'function';
+    }
+
     // --- T1 gated telemetry hooks (called ONLY when telemetryEnabled) ---
     // Base-class protocol entry points route through these so subclass
     // overrides (onI2CByte/onSPIByte/...) never pay telemetry cost when off.

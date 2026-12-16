@@ -39,6 +39,7 @@ export const neoPixelGlueLoader: WasmGlueLoader = {
         }
         try {
             const glue: any = await import('./core/neopixel_core.js');
+            // @ts-expect-error Vite ?url asset import has no .d.ts module declaration
             const wasmUrlMod: any = await import('./core/neopixel_core_bg.wasm?url');
             const wasmUrl = String(wasmUrlMod?.default ?? wasmUrlMod);
             const wasm = await glue.default(wasmUrl);
