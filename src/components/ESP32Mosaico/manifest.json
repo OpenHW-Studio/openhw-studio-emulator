@@ -2,168 +2,77 @@
   "type": "openhw-esp32mosaico",
   "apiVersion": 1,
   "capabilities": [
-    "gpio"
+    "gpio",
+    "i2c",
+    "spi",
+    "display",
+    "audio",
+    "pwm"
   ],
   "label": "ESP-Mosaico",
-  "description": "ESP-Mosaico (ESP32-S31 preset) — 16 MiB flash + 16 MiB PSRAM (GD25Q128E), chip esp32s31 @ 320 MHz on the esp32sim host-bridge engine (board arg 'mosaico' selected by type); FIXEDBIN only, no Arduino compile",
+  "description": "ESP-Mosaico (ESP32-S31 preset) — 16 MiB flash + 16 MiB PSRAM (GD25Q128E), chip esp32s31 @ 320 MHz with integrated CO5300 AMOLED, CST9220 touch, ES8311 codec + 5W speaker, BMI270 IMU, BQ27220 fuel gauge, SC101IOT camera, and Mosaico Interact; FIXEDBIN only",
   "group": "Boards",
   "board": true,
-  "w": 165,
-  "h": 297.5,
+  "w": 220,
+  "h": 420,
   "pins": [
-    {
-      "id": "34",
-      "description": "GPIO34",
-      "x": 7.5,
-      "y": 37.5
-    },
-    {
-      "id": "35",
-      "description": "GPIO35",
-      "x": 7.5,
-      "y": 52.5
-    },
-    {
-      "id": "32",
-      "description": "GPIO32",
-      "x": 7.5,
-      "y": 67.5
-    },
-    {
-      "id": "33",
-      "description": "GPIO33",
-      "x": 7.5,
-      "y": 82.5
-    },
-    {
-      "id": "25",
-      "description": "GPIO25",
-      "x": 7.5,
-      "y": 97.5
-    },
-    {
-      "id": "26",
-      "description": "GPIO26",
-      "x": 7.5,
-      "y": 112.5
-    },
-    {
-      "id": "27",
-      "description": "GPIO27",
-      "x": 7.5,
-      "y": 127.5
-    },
-    {
-      "id": "14",
-      "description": "GPIO14",
-      "x": 7.5,
-      "y": 142.5
-    },
-    {
-      "id": "12",
-      "description": "GPIO12",
-      "x": 7.5,
-      "y": 157.5
-    },
-    {
-      "id": "13",
-      "description": "GPIO13",
-      "x": 7.5,
-      "y": 172.5
-    },
-    {
-      "id": "23",
-      "description": "GPIO23",
-      "x": 157.5,
-      "y": 37.5
-    },
-    {
-      "id": "22",
-      "description": "GPIO22",
-      "x": 157.5,
-      "y": 52.5
-    },
-    {
-      "id": "1",
-      "description": "GPIO1",
-      "x": 157.5,
-      "y": 67.5
-    },
-    {
-      "id": "3",
-      "description": "GPIO3",
-      "x": 157.5,
-      "y": 82.5
-    },
-    {
-      "id": "21",
-      "description": "GPIO21",
-      "x": 157.5,
-      "y": 97.5
-    },
-    {
-      "id": "19",
-      "description": "GPIO19",
-      "x": 157.5,
-      "y": 112.5
-    },
-    {
-      "id": "18",
-      "description": "GPIO18",
-      "x": 157.5,
-      "y": 127.5
-    },
-    {
-      "id": "5",
-      "description": "GPIO5",
-      "x": 157.5,
-      "y": 142.5
-    },
-    {
-      "id": "17",
-      "description": "GPIO17",
-      "x": 157.5,
-      "y": 157.5
-    },
-    {
-      "id": "16",
-      "description": "GPIO16",
-      "x": 157.5,
-      "y": 172.5
-    },
-    {
-      "id": "4",
-      "description": "GPIO4",
-      "x": 157.5,
-      "y": 187.5
-    },
-    {
-      "id": "2",
-      "description": "GPIO2",
-      "x": 157.5,
-      "y": 202.5
-    },
-    {
-      "id": "15",
-      "description": "GPIO15",
-      "x": 157.5,
-      "y": 217.5
-    },
-    {
-      "id": "GND.1",
-      "description": "GND",
-      "x": 157.5,
-      "y": 232.5,
-      "type": "power"
-    },
-    {
-      "id": "3V3",
-      "description": "3.3V",
-      "x": 157.5,
-      "y": 247.5,
-      "type": "power"
-    }
+    { "id": "EN", "description": "EN", "x": 7.5, "y": 37.5 },
+    { "id": "0", "description": "GPIO0 (MosaicoInteract SDA / SC101IOT SIOD)", "x": 7.5, "y": 52.5 },
+    { "id": "6", "description": "GPIO6 (CST9220 INT)", "x": 7.5, "y": 67.5 },
+    { "id": "7", "description": "GPIO7", "x": 7.5, "y": 82.5 },
+    { "id": "8", "description": "GPIO8", "x": 7.5, "y": 97.5 },
+    { "id": "9", "description": "GPIO9 (CO5300 D3)", "x": 7.5, "y": 112.5 },
+    { "id": "10", "description": "GPIO10", "x": 7.5, "y": 127.5 },
+    { "id": "11", "description": "GPIO11", "x": 7.5, "y": 142.5 },
+    { "id": "12", "description": "GPIO12 (KEY_R / SC101IOT D5)", "x": 7.5, "y": 157.5 },
+    { "id": "13", "description": "GPIO13 (KEY_L / SC101IOT D7)", "x": 7.5, "y": 172.5 },
+    { "id": "14", "description": "GPIO14 (SC101IOT D4)", "x": 7.5, "y": 187.5 },
+    { "id": "25", "description": "GPIO25", "x": 7.5, "y": 202.5 },
+    { "id": "26", "description": "GPIO26", "x": 7.5, "y": 217.5 },
+    { "id": "27", "description": "GPIO27", "x": 7.5, "y": 232.5 },
+    { "id": "32", "description": "GPIO32", "x": 7.5, "y": 247.5 },
+    { "id": "33", "description": "GPIO33 (SC101IOT D2)", "x": 7.5, "y": 262.5 },
+    { "id": "34", "description": "GPIO34", "x": 7.5, "y": 277.5 },
+    { "id": "35", "description": "GPIO35 (CO5300 D2)", "x": 7.5, "y": 292.5 },
+    { "id": "36", "description": "GPIO36 (CO5300 D0)", "x": 7.5, "y": 307.5 },
+    { "id": "40", "description": "GPIO40 (ES8311 ASDOUT)", "x": 7.5, "y": 322.5 },
+    { "id": "42", "description": "GPIO42 (CO5300 SCK)", "x": 7.5, "y": 337.5 },
+    { "id": "43", "description": "GPIO43 (CO5300 TE)", "x": 7.5, "y": 352.5 },
+    { "id": "45", "description": "GPIO45 (ES8311 PA)", "x": 7.5, "y": 367.5 },
+    { "id": "GND", "description": "GND", "x": 7.5, "y": 382.5, "type": "power" },
+    { "id": "1", "description": "GPIO1 (MosaicoInteract SCL / SC101IOT SIOC)", "x": 212.5, "y": 37.5 },
+    { "id": "2", "description": "GPIO2", "x": 212.5, "y": 52.5 },
+    { "id": "3", "description": "GPIO3 (I2C0 SCL: Touch/Gauge/Codec/IMU)", "x": 212.5, "y": 67.5 },
+    { "id": "4", "description": "GPIO4 (PIR / SC101IOT D3)", "x": 212.5, "y": 82.5 },
+    { "id": "5", "description": "GPIO5", "x": 212.5, "y": 97.5 },
+    { "id": "15", "description": "GPIO15 (SC101IOT D1)", "x": 212.5, "y": 112.5 },
+    { "id": "16", "description": "GPIO16 (SC101IOT D0)", "x": 212.5, "y": 127.5 },
+    { "id": "17", "description": "GPIO17 (SC101IOT PCLK)", "x": 212.5, "y": 142.5 },
+    { "id": "18", "description": "GPIO18 (SC101IOT D6)", "x": 212.5, "y": 157.5 },
+    { "id": "19", "description": "GPIO19 (SC101IOT HREF)", "x": 212.5, "y": 172.5 },
+    { "id": "21", "description": "GPIO21", "x": 212.5, "y": 187.5 },
+    { "id": "22", "description": "GPIO22", "x": 212.5, "y": 202.5 },
+    { "id": "23", "description": "GPIO23", "x": 212.5, "y": 217.5 },
+    { "id": "50", "description": "GPIO50 (CO5300 CS)", "x": 212.5, "y": 232.5 },
+    { "id": "51", "description": "GPIO51 (CO5300 D1)", "x": 212.5, "y": 247.5 },
+    { "id": "52", "description": "GPIO52 (ES8311 DSDIN)", "x": 212.5, "y": 262.5 },
+    { "id": "53", "description": "GPIO53 (MosaicoInteract LDR)", "x": 212.5, "y": 277.5 },
+    { "id": "55", "description": "GPIO55 (SC101IOT VSYNC)", "x": 212.5, "y": 292.5 },
+    { "id": "56", "description": "GPIO56 (I2C0 SDA: Touch/Gauge/Codec/IMU)", "x": 212.5, "y": 307.5 },
+    { "id": "GND.1", "description": "GND", "x": 212.5, "y": 322.5, "type": "power" },
+    { "id": "GND.2", "description": "GND", "x": 212.5, "y": 337.5, "type": "power" },
+    { "id": "3V3", "description": "3.3V", "x": 212.5, "y": 352.5, "type": "power" },
+    { "id": "5V", "description": "5V", "x": 212.5, "y": 367.5, "type": "power" }
   ],
+  "state": {},
+  "telemetry": {
+    "template": "DISP=${state.displayOn} TOUCH=${state.touched} SOC=${state.charge}%",
+    "criticalKeys": [
+      "state.displayOn",
+      "state.touched",
+      "state.charge"
+    ]
+  },
   "ui": {
     "svg": "./ESP32Mosaico.svg",
     "interactive": []
@@ -175,7 +84,7 @@
   "bounds": {
     "x": 0,
     "y": 0,
-    "w": 165,
-    "h": 297.5
+    "w": 220,
+    "h": 420
   }
 }
