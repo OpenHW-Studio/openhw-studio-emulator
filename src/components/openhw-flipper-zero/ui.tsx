@@ -1,20 +1,27 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 
 export const BOUNDS = { x: 0, y: 0, w: 360, h: 170 };
 
 export const FlipperZeroUI = ({
     state,
+    attrs,
+    comp,
+    updateComponentAttr,
     onInteract,
 }: {
     state?: any;
+    attrs?: any;
+    comp?: any;
+    updateComponentAttr?: (id: string, key: string, val: any) => void;
     onInteract?: (event: { type: string; button: string; pressed: boolean }) => void;
 }) => {
+    const [localButtons, setLocalButtons] = useState<Record<string, boolean>>({});
     const vram: number[] = Array.isArray(state?.vram) ? state.vram : [];
     const displayOn = Boolean(state?.displayOn);
     const inverted = Boolean(state?.inverted);
     const allPixelsOn = Boolean(state?.allPixelsOn);
     const backlight = state?.backlight !== false;
-    const buttons = state?.buttons || {};
+    const buttons = { ...(state?.buttons || {}), ...localButtons };
     const ledRgb = Array.isArray(state?.ledRgb) ? state.ledRgb : [255, 130, 0];
     const ledColor = `rgb(${ledRgb[0]}, ${ledRgb[1]}, ${ledRgb[2]})`;
 
@@ -38,7 +45,13 @@ export const FlipperZeroUI = ({
     }, [vram, displayOn, inverted, allPixelsOn]);
 
     const press = (button: string, pressed: boolean) => {
-        onInteract?.({ type: 'button', button, pressed });
+        setLocalButtons((prev) => ({ ...prev, [button]: pressed }));
+        const ev = { type: 'button', button, pressed };
+        if (typeof onInteract === 'function') onInteract(ev);
+        else if (typeof attrs?.onInteract === 'function') attrs.onInteract(ev);
+        else if (typeof updateComponentAttr === 'function' && comp?.id) {
+            updateComponentAttr(comp.id, 'lastButton', pressed ? button : 'NONE');
+        }
     };
 
     const btnFill = (button: string, base: string) => (buttons[button] ? '#fdba74' : base);
@@ -59,7 +72,7 @@ export const FlipperZeroUI = ({
 
                 {/* Dark-grey LCD bezel + live 128x64 ST7565 canvas */}
                 <rect x="22" y="34" width="166" height="104" rx="10" fill="#1f2937" stroke="#0f172a" strokeWidth="2" />
-                <rect x="41" y="54" width="128" height="64" rx="2" fill={backlight ? '#fb923c' : '#451a03'} />
+                <rect data-flipper-lcd="true" x="41" y="54" width="128" height="64" rx="2" fill={backlight ? '#fb923c' : '#451a03'} />
                 {pixelPath && (
                     <g transform="translate(41, 54)">
                         <path d={pixelPath} fill="#1c1917" />
@@ -80,26 +93,31 @@ export const FlipperZeroUI = ({
                 {/* 5-way D-pad */}
                 <circle cx="268" cy="84" r="36" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
                 <circle
+                    data-flipper-btn="UP"
                     cx="268" cy="60" r="9" fill={btnFill('UP', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('UP', true)} onMouseUp={() => press('UP', false)}
                 />
                 <circle
+                    data-flipper-btn="DOWN"
                     cx="268" cy="108" r="9" fill={btnFill('DOWN', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('DOWN', true)} onMouseUp={() => press('DOWN', false)}
                 />
                 <circle
+                    data-flipper-btn="LEFT"
                     cx="244" cy="84" r="9" fill={btnFill('LEFT', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('LEFT', true)} onMouseUp={() => press('LEFT', false)}
                 />
                 <circle
+                    data-flipper-btn="RIGHT"
                     cx="292" cy="84" r="9" fill={btnFill('RIGHT', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('RIGHT', true)} onMouseUp={() => press('RIGHT', false)}
                 />
                 <circle
+                    data-flipper-btn="OK"
                     cx="268" cy="84" r="13" fill={btnFill('OK', '#f97316')} stroke="#c2410c" strokeWidth="1.5"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('OK', true)} onMouseUp={() => press('OK', false)}
@@ -107,6 +125,7 @@ export const FlipperZeroUI = ({
 
                 {/* Back button */}
                 <g
+                    data-flipper-btn="BACK"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('BACK', true)} onMouseUp={() => press('BACK', false)}
                 >
