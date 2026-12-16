@@ -5,7 +5,12 @@ import sym__D_H_T_22 from "./DHT-22/schematic";
 import sym__E_S_P32 from "./ESP32/schematic";
 import sym__E_S_P32_C3 from "./ESP32C3/schematic";
 import sym__E_S_P32_C6 from "./ESP32C6/schematic";
+import sym__E_S_P32_C61 from "./ESP32C61/schematic";
+import sym__E_S_P32_H2 from "./ESP32H2/schematic";
+import sym__E_S_P32_Mosaico from "./ESP32Mosaico/schematic";
+import sym__E_S_P32_P4 from "./ESP32P4/schematic";
 import sym__E_S_P32_S3 from "./ESP32S3/schematic";
+import sym__E_S_P32_S31 from "./ESP32S31/schematic";
 import sym__E_S_P32_S_C from "./ESP32SC/schematic";
 import sym_logic_and_gate from "./logic-and-gate/schematic";
 import sym_logic_buffer_gate from "./logic-buffer-gate/schematic";
@@ -183,7 +188,12 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-esp32": sym__E_S_P32,
   "openhw-esp32c3": sym__E_S_P32_C3,
   "openhw-esp32c6": sym__E_S_P32_C6,
+  "openhw-esp32c61": sym__E_S_P32_C61,
+  "openhw-esp32h2": sym__E_S_P32_H2,
+  "openhw-esp32mosaico": sym__E_S_P32_Mosaico,
+  "openhw-esp32p4": sym__E_S_P32_P4,
   "openhw-esp32s3": sym__E_S_P32_S3,
+  "openhw-esp32s31": sym__E_S_P32_S31,
   "openhw-esp32sc": sym__E_S_P32_S_C,
   "logic-and-gate": sym_logic_and_gate,
   "logic-buffer-gate": sym_logic_buffer_gate,

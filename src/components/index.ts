@@ -26,6 +26,14 @@ export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwEsp32S3 } from './ESP32S3/index';
 export { default as openhwEsp32C3 } from './ESP32C3/index';
 export { default as openhwEsp32C6 } from './ESP32C6/index';
+// ESP32-C61 / H2 / S31 / P4 / ESP-Mosaico board shells — same esp32sim
+// host-bridge engine as the C6 shell, with chip-specific boot arg, ROM and
+// pin maps. UI-only like the other board shells above.
+export { default as openhwEsp32C61 } from './ESP32C61/index';
+export { default as openhwEsp32H2 } from './ESP32H2/index';
+export { default as openhwEsp32S31 } from './ESP32S31/index';
+export { default as openhwEsp32P4 } from './ESP32P4/index';
+export { default as openhwEsp32Mosaico } from './ESP32Mosaico/index';
 // Uno R4 board shells — dual-worker RA4M1 (+ESP32-S3 modem on WiFi) engine
 // lives in the frontend uno-r4-runner; UI-only shells like ESP32C3 above.
 export { default as openhwUnoR4Minima } from './openhw-uno-r4-minima/index';
