@@ -514,4 +514,68 @@ test('AudioSink contract: NullAudioSink and WebAudioSink handle push/setGain saf
   assert.equal(started, 1);
 });
 
+// ── (11) CAN ProtocolHandler & CANProtocolShim ─────────────────────────────
+
+test('CANProtocolShim attach/onTransfer round-trips CANFrame payloads', async () => {
+  const CANProtocolShim = await load('protocol-handlers/shims.ts', 'CANProtocolShim');
+  const shim = new CANProtocolShim();
+  assert.equal(shim.protocol, 'can');
+  assert.deepEqual(
+    shim.onTransfer({ op: 'tx', frame: { id: 0x123, data: [1, 2, 3], dlc: 3 } }),
+    { ack: false, frames: [] },
+    'unbound CAN shim returns ack:false without throwing',
+  );
+
+  const rxLog = [];
+  const fakeCanComp = {
+    onCANFrame(frame) {
+      rxLog.push(frame);
+      return [{ id: frame.id + 1, data: [0xaa], extended: frame.extended, rtr: false, dlc: 1 }];
+    },
+  };
+  shim.attach(fakeCanComp);
+  const res = shim.onTransfer({
+    op: 'tx',
+    frame: { id: 0x100, data: [0x10, 0x20], extended: false, rtr: false, dlc: 2 },
+  });
+  assert.equal(res.ack, true);
+  assert.equal(rxLog.length, 1);
+  assert.deepEqual(rxLog[0], { id: 0x100, data: [0x10, 0x20], extended: false, rtr: false, dlc: 2 });
+  assert.deepEqual(res.frames, [{ id: 0x101, data: [0xaa], extended: false, rtr: false, dlc: 1 }]);
+});
+
+// ── (12) StimulusTarget & manifest.stimuli[] ───────────────────────────────
+
+test('StimulusTarget contract and validateManifestV1 stimuli[] validation', async () => {
+  const { validateManifestV1 } = await load('core/manifest-validate.ts');
+  const valid = validateManifestV1({
+    type: 'stimulus-probe',
+    apiVersion: 1,
+    capabilities: ['can'],
+    pins: [{ id: 'CANH' }, { id: 'CANL' }],
+    stimuli: [{ id: 'lux', key: 'lux', kind: 'number', min: 0, max: 1000, default: 500 }],
+  });
+  assert.equal(valid.ok, true);
+  assert.deepEqual(valid.errors, []);
+
+  const dupStim = validateManifestV1({
+    type: 'stimulus-probe',
+    apiVersion: 1,
+    pins: [],
+    stimuli: [
+      { id: 'lux', key: 'lux', kind: 'number' },
+      { id: 'lux', key: 'lux2', kind: 'number' },
+    ],
+  });
+  assert.equal(dupStim.ok, false);
+  assert.ok(dupStim.errors.some((e) => /duplicate stimulus id 'lux'/.test(e)));
+
+  let lastEnv = null;
+  const target = {
+    onEnvironmentChanged(env) { lastEnv = { ...env }; },
+  };
+  target.onEnvironmentChanged({ lux: 750, dark: false });
+  assert.deepEqual(lastEnv, { lux: 750, dark: false });
+});
+
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

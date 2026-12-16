@@ -35,7 +35,7 @@
  */
 
 /** Protocols with a single unified {@link ProtocolHandler} shape (catalog §2). */
-import type { HostProvider } from './extensions';
+import type { HostProvider, StimulusDescriptor } from './extensions';
 
 export type ProtocolName =
     | 'i2c'
@@ -46,7 +46,34 @@ export type ProtocolName =
     | 'i2s'
     | 'neopixel'
     | 'sd'
-    | 'gpio';
+    | 'gpio'
+    | 'can';
+
+/** Canonical CAN bus frame (Unified API v1). */
+export interface CANFrame {
+    /** 11-bit standard or 29-bit extended arbitration ID. */
+    id: number;
+    /** Payload bytes (0..8 for classic CAN). */
+    data: readonly number[];
+    /** True for 29-bit extended identifier. */
+    extended?: boolean;
+    /** True for Remote Transmission Request frame. */
+    rtr?: boolean;
+    /** Data length code (defaults to `data.length`). */
+    dlc?: number;
+}
+
+/** CAN ProtocolHandler request payload. */
+export interface CANTransferReq {
+    op?: 'tx' | 'rx';
+    frame: CANFrame;
+}
+
+/** CAN ProtocolHandler response payload. */
+export interface CANTransferRes {
+    ack: boolean;
+    frames: CANFrame[];
+}
 
 /**
  * Host-service capabilities a `HostProvider` (extension types, sibling file)
@@ -348,5 +375,7 @@ export interface ComponentManifest {
     ui?: ManifestUi;
     wasm?: ManifestWasm;
     telemetry?: ManifestTelemetryConfig;
+    /** Optional declarative environment/stimulus controls (StimulusTarget). */
+    stimuli?: readonly StimulusDescriptor[];
     [key: string]: unknown;
 }

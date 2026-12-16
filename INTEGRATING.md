@@ -64,9 +64,9 @@ export class ExampleSensorLogic extends BaseComponent {
 
 ---
 
-## 2. Hello World: `ProtocolHandler` (via `I2CProtocolShim` or direct)
+## 2. Hello World: `ProtocolHandler` (via `I2CProtocolShim`, `CANProtocolShim`, or direct)
 
-For new I2C/SPI/UART/1-Wire/PWM/I2S/NeoPixel/SD devices, implement `ProtocolHandler` (or wrap a legacy `I2CProtocol` subclass with `I2CProtocolShim` from [src/protocol-handlers/shims.ts](src/protocol-handlers/shims.ts)):
+For new I2C/SPI/UART/1-Wire/PWM/I2S/NeoPixel/SD/CAN devices, implement `ProtocolHandler` (or wrap a legacy `I2CProtocol` subclass with `I2CProtocolShim`, or a CAN handler with `CANProtocolShim` from [src/protocol-handlers/shims.ts](src/protocol-handlers/shims.ts)):
 
 ```ts
 import type { ProtocolHandler, ProtocolTransfer } from '@openhw/emulator/core';
@@ -89,6 +89,8 @@ export class EchoI2CHandler implements ProtocolHandler<'i2c'> {
   }
 }
 ```
+
+For CAN devices, implement `CANHandlerLike` (`onCANFrame(frame: CANFrame)`) and wrap with `CANProtocolShim`, or implement `ProtocolHandler<CANTransferReq, CANTransferRes>` directly (`protocol: 'can'`).
 
 ---
 
@@ -118,9 +120,9 @@ Note the argument order: `EngineAdapter.schedule(delayCycles, cb)` normalizes th
 
 ---
 
-## 4. Hello World: Extension (`AnalogDevice`)
+## 4. Hello World: Extensions (`AnalogDevice` & `StimulusTarget`)
 
-Implement `AnalogDevice` from `@openhw/emulator/core` to stamp into the shared MNA solver (`AnalogSolver`). Use `${this.id}:${pin}` for pin nodes (and `${this.id}:__src` for internal nodes such as battery EMF):
+Implement `AnalogDevice` from `@openhw/emulator/core` to stamp into the shared MNA solver (`AnalogSolver`). Use `${this.id}:${pin}` for pin nodes (and `${this.id}:__src` for internal nodes such as battery EMF). Implement `StimulusTarget` (`onEnvironmentChanged(env)`) and declare `stimuli[]` in `manifest.json` to receive environment/stimulus updates from runners:
 
 ```ts
 import { BaseComponent } from '../BaseComponent';

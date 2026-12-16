@@ -35,7 +35,7 @@ implementing one shape; existing classes keep working behind shims during migrat
 
 | API | Signature | Existing? | Explanation |
 |---|---|---|---|
-| `protocol` | `readonly ProtocolName` | **new** | `'i2c' \| 'spi' \| 'uart' \| '1wire' \| 'pwm' \| 'i2s' \| 'neopixel' \| 'sd' \| 'gpio'` |
+| `protocol` | `readonly ProtocolName` | **new** | `'i2c' \| 'spi' \| 'uart' \| '1wire' \| 'pwm' \| 'i2s' \| 'neopixel' \| 'sd' \| 'gpio' \| 'can'` |
 | `attach(comp)` | `(comp: IComponent) => void` | **new** (today: implicit via extends) | Bind handler to its component; handler reads/writes pins only via `comp.getPin/setPin`. |
 | `onTransfer(req)` | `(req: Req) => Res \| Promise<Res>` | **new** (today: `onI2C`, `onSPI`, … per-class) | One transfer entry point for all protocols. `Req`/`Res` are per-protocol typed payloads (byte arrays, register maps, samples). |
 | `onSelect(selected)` | `(boolean) => void` (optional) | **new** | Standardized CS/SS/enable gating (today each protocol invents its own). |
@@ -46,6 +46,7 @@ implementing one shape; existing classes keep working behind shims during migrat
 | `NeoPixelProtocol` shim | class | existing (2 comps) | GRB frame → `onTransfer({pixels: [r,g,b][]})`. |
 | `I2SProtocol` shim | class | existing (2 comps) | Sample frames → `onTransfer({samples: Int16Array, channels})`. |
 | `OneWireProtocol` shim | class | existing (1 comp) | Bit-level presence/data → `onTransfer({bits})` + timed response via `schedule`. |
+| `CANProtocolShim` | class | **new** | CAN bus frames → `onTransfer({ op?, frame: { id, data, extended?, rtr?, dlc? } })` returning `{ ack, frames }`. |
 | `AnalogProtocol` | class | existing (consumer side) | Samples a pin, averages, emits `onAnalogVoltageChange(pin, volts, rawAdc)`. Stays as the consumer pattern; producers use `AnalogDevice` (§3). |
 
 ## 3. Analog side — `AnalogDevice` (8th primitive, new)
@@ -102,6 +103,7 @@ Deprecated runner handles (removed after Phase-4 audit = zero callers):
 | `ui.svg` / `ui.interactive` | path / string[] | existing | Artwork + interactive element ids (owned by the `/react` adapter subpath in v1). |
 | `wasm` | `{abi, file, …}` | existing | WASM-heavy components; wrapped behind the same `IComponent` face, ABI unchanged. |
 | `libraries` | string[] | existing | Arduino libraries the generated-code path needs. |
+| `stimuli` | `StimulusDescriptor[]` | **new** | Declarative environment/stimulus controls (`{ id, key, kind, min?, max?, default?, options? }`) feeding `StimulusTarget`. |
 
 ## 7. Package subpaths (frozen names)
 
@@ -219,3 +221,9 @@ camera capture, GPS live feed, BLE/network gateway, USB gadget, audio out.
 | API | Signature | Existing? | Explanation |
 |---|---|---|---|
 | `fs()` | `() => FileSystemLike \| null` (capability `'persistence'`) | existing (littlefs/SD components) | Board/components expose a file API (LittleFS, SD). Runner decides the backing store (memory, OPFS, disk); component sees only the interface. |
+
+### 9.12 `StimulusTarget` — environment & interactive stimuli
+
+| API | Signature | Existing? | Explanation |
+|---|---|---|---|
+| `onEnvironmentChanged(env)` | `(Readonly<Record<string, number \| boolean \| string>>) => void` | **new** | Receives environment/stimulus updates (lux, temperature, force, etc.) declared via `manifest.stimuli[]` (`StimulusDescriptor`). |

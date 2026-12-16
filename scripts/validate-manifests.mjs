@@ -46,3 +46,4 @@ for (const entry of entries) {
 }
 
 console.log(`[manifest-validate] checked ${checked} manifests (${warningCount} warnings, ${errorCount} errors, warn-only)`);
+

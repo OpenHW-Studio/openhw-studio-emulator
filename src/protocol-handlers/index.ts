@@ -34,4 +34,6 @@ export {
     PulseProtocolShim, type PulseTransferReq, type PulseTransferRes,
     NeoPixelProtocolShim, type NeoPixelEdge, type NeoPixelTransferReq, type NeoPixelTransferRes,
     I2SProtocolShim, type I2STransferReq, type I2STransferRes,
+    CANProtocolShim, type CANHandlerLike,
 } from './shims';
+export type { CANFrame, CANTransferReq, CANTransferRes } from '../core/types';

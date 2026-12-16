@@ -1,6 +1,6 @@
 # ADR 0001: Unified Virtual-Component API
 
-- **Status:** Accepted — pending user confirmation on §7 defaults
+- **Status:** Accepted (2026-12-16; §7 defaults locked)
 - **Date:** 2026-12-16
 - **Package:** `@openhw/emulator`
 - **Source plan:** `UNIFIED-API-PLAN.md` §§3, 4, 5 (Phase 1), 7
@@ -122,25 +122,14 @@ Rules: (a) core has zero React/DOM imports; (b) the frontend imports
 only via these paths (`importEngine` stays the single resolution point
 during transition); (c) subpath names never change after freezing.
 
-## Defaults adopted — PENDING user confirmation
+## Defaults locked (2026-12-16)
 
-The following are the defaults from `UNIFIED-API-PLAN.md` §7, adopted
-for Phase 1 so work can proceed. **Each is explicitly pending user
-confirmation** and may be revised by the user without reopening the
-rest of this decision:
+The following defaults from `UNIFIED-API-PLAN.md` §7 are **locked**:
 
-1. **Versioning — PENDING user confirmation:** SemVer on the contract,
-   `1.0.0` frozen (rather than `0.x` until external users exist).
-2. **License — PENDING user confirmation:** keep the current `ISC`
-   license for the published package (rather than moving to
-   MIT/Apache-2.0).
-3. **Phase 3 scope — PENDING user confirmation:** migrate all families
-   (all 182 components), rather than only the 53 protocol-handler
-   families and leaving plain `BaseComponent` logic gates on shims.
-4. **Board shells — PENDING user confirmation:** `@openhw/emulator/boards`
-   reuses the existing board definitions/schemas as-is, exposed behind
-   `EngineAdapter`, rather than defining a new board schema at the
-   same time.
+1. **Versioning — LOCKED:** SemVer on the contract, `1.0.0` frozen.
+2. **License — LOCKED:** `ISC` for the published package.
+3. **Phase 3 scope — LOCKED:** all-families migration (all ~182 components).
+4. **Board shells — LOCKED:** `@openhw/emulator/boards` reuses the existing board definitions/schemas as-is behind `EngineAdapter`.
 
 ## Addendum (2026-12-16, integration)
 

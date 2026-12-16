@@ -290,9 +290,9 @@ interface HostProvider {
 - This is the seam that already exists informally for BLE/network/camera —
   formalizing it means those components stop reaching for globals.
 
-## 7. Open questions (pending user confirmation)
+## 7. Decisions (locked 2026-12-16)
 
-1. **Versioning:** SemVer on the contract (`1.0.0` frozen) — OK, or do you want `0.x` until external users exist?
-2. **License for the published package:** current `ISC` — keep, or move to MIT/Apache-2.0 for wider adoption?
-3. **Scope of Phase 3:** migrate all 182 now, or only the protocol-handler families (53) and leave plain `BaseComponent` logic gates on shims?
-4. **Board shells:** should `@openhw/emulator/boards` reuse the existing board definitions as-is, or define a new board schema at the same time?
+1. **Versioning:** SemVer `1.0.0` contract frozen — **LOCKED**.
+2. **License:** `ISC` for the published package — **LOCKED**.
+3. **Scope of Phase 3:** all-families migration (all ~182 components) — **LOCKED**.
+4. **Board shells:** `@openhw/emulator/boards` reuses the existing board definitions/schemas behind `EngineAdapter` — **LOCKED**.

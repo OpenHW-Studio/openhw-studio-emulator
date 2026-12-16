@@ -468,3 +468,29 @@ export interface FaultModel {
  * runner/context side in types.ts, not here.
  */
 export type RngFn = () => number;
+
+// ---------------------------------------------------------------------------
+// §6G StimulusTarget / StimulusDescriptor (Environment & interactive stimuli)
+// ---------------------------------------------------------------------------
+
+/** Declarative environment/stimulus control descriptor in `ComponentManifest.stimuli`. */
+export interface StimulusDescriptor {
+  id: string;
+  key: string;
+  kind: 'number' | 'boolean' | 'enum' | 'string';
+  label?: string;
+  unit?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  default?: number | boolean | string;
+  options?: readonly string[];
+}
+
+/**
+ * Component extension for receiving continuous environment / stimulus updates
+ * (lux, temperature, force, magnetic field, etc.) from runners or test harnesses.
+ */
+export interface StimulusTarget {
+  onEnvironmentChanged(env: Readonly<Record<string, number | boolean | string>>): void;
+}

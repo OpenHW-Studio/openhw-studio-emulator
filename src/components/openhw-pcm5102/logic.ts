@@ -1,8 +1,21 @@
 import { I2SProtocol } from "../../protocol-handlers/i2s-device";
+import type { AudioSink } from "../../core/extensions";
 
 export class Logic extends I2SProtocol {
+    private audioSink: AudioSink | null = null;
+    private readonly _pcm1 = new Int16Array(1);
+
     constructor(id: string, manifest: any) {
         super(id, manifest);
+    }
+
+    setAudioSink(sink: AudioSink | null): void {
+        this.audioSink = sink;
+    }
+
+    override destroy(): void {
+        this.audioSink = null;
+        super.destroy();
     }
 
     onCustomTelemetry() {
@@ -20,6 +33,10 @@ export class Logic extends I2SProtocol {
             this.setPinVoltage('OUTL', voltage);
         } else {
             this.setPinVoltage('OUTR', voltage);
+        }
+        if (this.audioSink) {
+            this._pcm1[0] = Math.max(-32768, Math.min(32767, Math.round((sample / 2147483648) * 32767)));
+            try { this.audioSink.push(this._pcm1, Number(this.state.sampleRate || 44100)); } catch { /* never break sim */ }
         }
     }
 

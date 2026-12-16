@@ -16,7 +16,7 @@
  * Allocation: one Req/Res pair per transfer (transaction granularity, not
  * per-cycle) — shims are never called from the tick loop by runners.
  */
-import type { IComponent, ProtocolHandler } from '../core/types';
+import type { CANFrame, CANTransferReq, CANTransferRes, IComponent, ProtocolHandler } from '../core/types';
 import { I2CProtocol } from './i2c-device';
 import { SPIProtocol } from './spi-device';
 import { UARTProtocol } from './uart-device';
@@ -477,6 +477,44 @@ export class I2SProtocolShim implements ProtocolHandler<I2STransferReq, I2STrans
             frames: n,
             peakAmplitude: Number(h.state?.peakAmplitude || 0),
             totalFrameCount: Number(h.state?.totalFrameCount || 0),
+        };
+    }
+}
+
+// ── CAN ────────────────────────────────────────────────────────────────────
+
+export interface CANHandlerLike {
+    onCANFrame(frame: CANFrame): CANFrame[] | void;
+}
+
+export class CANProtocolShim implements ProtocolHandler<CANTransferReq, CANTransferRes> {
+    readonly protocol = 'can' as const;
+    private handler: CANHandlerLike | null;
+
+    constructor(handler: CANHandlerLike | null = null) {
+        this.handler = handler;
+    }
+
+    attach(comp: IComponent): void {
+        if (!this.handler && typeof (comp as unknown as CANHandlerLike)?.onCANFrame === 'function') {
+            this.handler = comp as unknown as CANHandlerLike;
+        }
+    }
+
+    onTransfer(req: CANTransferReq): CANTransferRes {
+        const h = this.handler;
+        if (!h || !req?.frame) return { ack: false, frames: [] };
+        const frame: CANFrame = {
+            id: Number(req.frame.id) >>> 0,
+            data: Array.from(req.frame.data || []),
+            extended: Boolean(req.frame.extended),
+            rtr: Boolean(req.frame.rtr),
+            dlc: req.frame.dlc ?? (req.frame.data?.length ?? 0),
+        };
+        const out = h.onCANFrame(frame);
+        return {
+            ack: true,
+            frames: Array.isArray(out) ? out : [],
         };
     }
 }

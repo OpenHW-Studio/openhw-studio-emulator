@@ -43,6 +43,7 @@
     "test:validation": "node --test src/circuit-validation/*.test.js",
     "test:components": "node --no-warnings --experimental-transform-types --test src/components/new-components.test.mjs",
     "test:conformance": "node --no-warnings --experimental-transform-types --test src/core/conformance.test.mjs",
+    "new:component": "node scripts/new-component.mjs",
     "test": "node --test src/circuit-validation/*.test.js && node src/circuit-validation/smoke-test.js && npm run test:components && npm run test:conformance && npm run validate:manifests"
   },
   "repository": {

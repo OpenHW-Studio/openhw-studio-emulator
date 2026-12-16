@@ -1,7 +1,10 @@
 import { BaseComponent } from '../BaseComponent';
 import type { StepContext } from '../../core/types';
+import type { AudioSink } from '../../core/extensions';
 
 export class Logic extends BaseComponent {
+    private audioSink: AudioSink | null = null;
+
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {
@@ -17,6 +20,25 @@ export class Logic extends BaseComponent {
             ...this.state,
             audioChunk: null,
         };
+    }
+
+    setAudioSink(sink: AudioSink | null): void {
+        this.audioSink = sink;
+    }
+
+    override destroy(): void {
+        this.audioSink = null;
+        super.destroy();
+    }
+
+    private pushToAudioSink(chunk: number[], rateHz = 44100): void {
+        if (!this.audioSink || !chunk.length) return;
+        const pcm = new Int16Array(chunk.length);
+        for (let i = 0; i < chunk.length; i++) {
+            const v = Math.max(-1, Math.min(1, Number(chunk[i]) || 0));
+            pcm[i] = Math.round(v * 32767);
+        }
+        try { this.audioSink.push(pcm, rateHz); } catch { /* never break sim */ }
     }
 
     onCustomTelemetry() {
@@ -48,6 +70,7 @@ export class Logic extends BaseComponent {
         this.state.audioChunk = chunk;
         this.state.frequency = freq;
         this.stateChanged = true;
+        this.pushToAudioSink(chunk, rate);
     }
 
     onPWM(pinId: string, payload: any): void {
@@ -85,6 +108,9 @@ export class Logic extends BaseComponent {
         if (audioChunkToPlay) {
             this.state.audioChunk = audioChunkToPlay;
             this.stateChanged = true;
+            if (Array.isArray(audioChunkToPlay)) {
+                this.pushToAudioSink(audioChunkToPlay, 44100);
+            }
         }
     }
 

@@ -36,7 +36,7 @@ export interface ManifestV1ValidationResult {
 // at compile time). Keep in sync with PowerDomainId / ProtocolName there.
 const POWER_DOMAIN_IDS: readonly PowerDomainId[] = ['logic', 'isolated-low', 'mains', 'rf'];
 const PROTOCOL_NAMES: readonly ProtocolName[] = [
-    'i2c', 'spi', 'uart', '1wire', 'pwm', 'i2s', 'neopixel', 'sd', 'gpio',
+    'i2c', 'spi', 'uart', '1wire', 'pwm', 'i2s', 'neopixel', 'sd', 'gpio', 'can',
 ];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -171,6 +171,35 @@ export function validateManifestV1(manifest: unknown): ManifestV1ValidationResul
         if (m.libraries !== undefined &&
             (!Array.isArray(m.libraries) || m.libraries.some((l) => typeof l !== 'string'))) {
             warnings.push('libraries must be an array of strings');
+        }
+
+        // stimuli — optional array of StimulusDescriptor objects.
+        if (m.stimuli !== undefined) {
+            if (!Array.isArray(m.stimuli)) {
+                errors.push('stimuli must be an array of stimulus descriptors');
+            } else {
+                const stimIds = new Set<string>();
+                for (let i = 0; i < m.stimuli.length; i++) {
+                    const s: unknown = m.stimuli[i];
+                    if (!isPlainObject(s)) {
+                        errors.push(`stimuli[${i}] must be an object`);
+                        continue;
+                    }
+                    if (typeof s.id !== 'string' || s.id === '') {
+                        errors.push(`stimuli[${i}].id must be a non-empty string`);
+                    } else if (stimIds.has(s.id)) {
+                        errors.push(`duplicate stimulus id '${s.id}'`);
+                    } else {
+                        stimIds.add(s.id);
+                    }
+                    if (typeof s.key !== 'string' || s.key === '') {
+                        errors.push(`stimuli[${i}].key must be a non-empty string`);
+                    }
+                    if (s.kind !== undefined && !['number', 'boolean', 'enum', 'string'].includes(String(s.kind))) {
+                        warnings.push(`stimuli[${i}].kind '${String(s.kind)}' should be number | boolean | enum | string`);
+                    }
+                }
+            }
         }
     } catch (err) {
         // Warn-only contract: never throw, even on exotic inputs (getters etc.).
