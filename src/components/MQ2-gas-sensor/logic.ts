@@ -52,13 +52,8 @@ export class GasSensorLogic extends BaseComponent {
 
     public getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('DO');
-                if (pin) { (this as any)._connectedPin = pin; return pin; }
-            }
-        } catch { /* fall through to legacy scan */ }
+        const pin = this.ctxNetOf('DO');
+        if (pin) { (this as any)._connectedPin = pin; return pin; }
         const runner = this._simCpu?._avrRunner;
         if (runner?.currentWires) {
             for (const wire of runner.currentWires) {
@@ -132,8 +127,8 @@ export class GasSensorLogic extends BaseComponent {
 
             const isHigh = digitalVoltage > 1.8;
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }

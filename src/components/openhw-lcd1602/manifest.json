@@ -1,69 +1,222 @@
 {
-    "type": "openhw-lcd1602",
-    "apiVersion": 1,
-    "capabilities": ["gpio", "display"],
-    "label": "LCD 16x2 (Parallel)",
-    "description": "16x2 Character LCD Display (Parallel)",
-    "group": "Displays",
-    "w": 315,
-    "h": 135,
-    "attrs": {
-        "color": "blue",
-        "breadboard": {
-            "anchorPin": "VSS"
-        }
+  "type": "openhw-lcd1602",
+  "apiVersion": 1,
+  "capabilities": [
+    "gpio",
+    "display"
+  ],
+  "label": "LCD 16x2 (Parallel)",
+  "description": "16x2 Character LCD Display (Parallel)",
+  "group": "Displays",
+  "w": 315,
+  "h": 135,
+  "attrs": {
+    "color": "blue",
+    "breadboard": {
+      "anchorPin": "VSS"
+    }
+  },
+  "pins": [
+    {
+      "id": "VSS",
+      "x": 45,
+      "y": 15,
+      "type": "power",
+      "description": "Ground (GND)"
     },
-    "pins": [
-        { "id": "VSS", "x": 45, "y": 15, "type": "power", "description": "Ground (GND)" },
-        { "id": "VDD", "x": 60, "y": 15, "type": "power", "description": "Power (5V)" },
-        { "id": "V0", "x": 75, "y": 15, "type": "analog", "description": "Contrast" },
-        { "id": "RS", "x": 90, "y": 15, "type": "digital", "description": "Register Select" },
-        { "id": "RW", "x": 105, "y": 15, "type": "digital", "description": "Read/Write" },
-        { "id": "E", "x": 120, "y": 15, "type": "digital", "description": "Enable" },
-        { "id": "D0", "x": 135, "y": 15, "type": "digital", "description": "Data 0" },
-        { "id": "D1", "x": 150, "y": 15, "type": "digital", "description": "Data 1" },
-        { "id": "D2", "x": 165, "y": 15, "type": "digital", "description": "Data 2" },
-        { "id": "D3", "x": 180, "y": 15, "type": "digital", "description": "Data 3" },
-        { "id": "D4", "x": 195, "y": 15, "type": "digital", "description": "Data 4" },
-        { "id": "D5", "x": 210, "y": 15, "type": "digital", "description": "Data 5" },
-        { "id": "D6", "x": 225, "y": 15, "type": "digital", "description": "Data 6" },
-        { "id": "D7", "x": 240, "y": 15, "type": "digital", "description": "Data 7" },
-        { "id": "A", "x": 255, "y": 15, "type": "power", "description": "Backlight Anode (+)" },
-        { "id": "K", "x": 270, "y": 15, "type": "power", "description": "Backlight Cathode (-)" }
-    ],
-    "telemetry": {
-      "template": "Cursor=(${state.cursorX},${state.cursorY}), Lines=${state.lines.length}",
-      "criticalKeys": ["state.cursorX", "state.cursorY"]
+    {
+      "id": "VDD",
+      "x": 60,
+      "y": 15,
+      "type": "power",
+      "description": "Power (5V)"
     },
-    "autowiring": {
-      "connections": [
-        { "from": "VSS", "to": "arduino:GND" },
-        { "from": "VDD", "to": "arduino:5V" },
-        { "from": "V0", "to": "arduino:GND" },
-        { "from": "RS", "to": "arduino:12" },
-        { "from": "RW", "to": "arduino:GND" },
-        { "from": "E", "to": "arduino:11" },
-        { "from": "D4", "to": "arduino:5" },
-        { "from": "D5", "to": "arduino:4" },
-        { "from": "D6", "to": "arduino:3" },
-        { "from": "D7", "to": "arduino:2" },
-        { "from": "A", "to": "arduino:5V" },
-        { "from": "K", "to": "arduino:GND" }
-      ]
+    {
+      "id": "V0",
+      "x": 75,
+      "y": 15,
+      "type": "analog",
+      "description": "Contrast"
     },
-    "autocoding": {
-      "libraries": ["LiquidCrystal"],
-      "arduino": {
-        "globals": "#include <LiquidCrystal.h>\nLiquidCrystal lcd_${COMP_SUFFIX}(12, 11, 5, 4, 3, 2);",
-        "setup": "lcd_${COMP_SUFFIX}.begin(16, 2);\nlcd_${COMP_SUFFIX}.print(\"Hello World!\");",
-        "loop": "lcd_${COMP_SUFFIX}.setCursor(0, 1);\nlcd_${COMP_SUFFIX}.print(millis() / 1000);"
+    {
+      "id": "RS",
+      "x": 90,
+      "y": 15,
+      "type": "digital",
+      "description": "Register Select"
+    },
+    {
+      "id": "RW",
+      "x": 105,
+      "y": 15,
+      "type": "digital",
+      "description": "Read/Write"
+    },
+    {
+      "id": "E",
+      "x": 120,
+      "y": 15,
+      "type": "digital",
+      "description": "Enable"
+    },
+    {
+      "id": "D0",
+      "x": 135,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 0"
+    },
+    {
+      "id": "D1",
+      "x": 150,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 1"
+    },
+    {
+      "id": "D2",
+      "x": 165,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 2"
+    },
+    {
+      "id": "D3",
+      "x": 180,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 3"
+    },
+    {
+      "id": "D4",
+      "x": 195,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 4"
+    },
+    {
+      "id": "D5",
+      "x": 210,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 5"
+    },
+    {
+      "id": "D6",
+      "x": 225,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 6"
+    },
+    {
+      "id": "D7",
+      "x": 240,
+      "y": 15,
+      "type": "digital",
+      "description": "Data 7"
+    },
+    {
+      "id": "A",
+      "x": 255,
+      "y": 15,
+      "type": "power",
+      "description": "Backlight Anode (+)"
+    },
+    {
+      "id": "K",
+      "x": 270,
+      "y": 15,
+      "type": "power",
+      "description": "Backlight Cathode (-)"
+    }
+  ],
+  "telemetry": {
+    "template": "Cursor=(${state.cursorX},${state.cursorY}), Lines=${state.lines.length}",
+    "criticalKeys": [
+      "state.cursorX",
+      "state.cursorY"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "VSS",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VDD",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "V0",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "RS",
+        "to": "arduino:12"
+      },
+      {
+        "from": "RW",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "E",
+        "to": "arduino:11"
+      },
+      {
+        "from": "D4",
+        "to": "arduino:5"
+      },
+      {
+        "from": "D5",
+        "to": "arduino:4"
+      },
+      {
+        "from": "D6",
+        "to": "arduino:3"
+      },
+      {
+        "from": "D7",
+        "to": "arduino:2"
+      },
+      {
+        "from": "A",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "K",
+        "to": "arduino:GND"
       }
-    },
-    "sab": {
-        "slotKind": 3,
-        "fields": {"i0": "backlight"}
-    },
-    "ui": {"svg": "./lcd1602.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 315, "h": 135}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "#include <LiquidCrystal.h>\nLiquidCrystal lcd_${COMP_SUFFIX}(12, 11, 5, 4, 3, 2);",
+      "setup": "lcd_${COMP_SUFFIX}.begin(16, 2);\nlcd_${COMP_SUFFIX}.print(\"Hello World!\");",
+      "loop": "lcd_${COMP_SUFFIX}.setCursor(0, 1);\nlcd_${COMP_SUFFIX}.print(millis() / 1000);"
+    }
+  },
+  "sab": {
+    "slotKind": 3,
+    "fields": {
+      "i0": "backlight"
+    }
+  },
+  "ui": {
+    "svg": "./lcd1602.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 315,
+    "h": 135
+  },
+  "libraries": [
+    "LiquidCrystal"
+  ]
 }

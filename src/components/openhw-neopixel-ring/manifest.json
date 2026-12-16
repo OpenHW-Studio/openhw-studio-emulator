@@ -1,47 +1,95 @@
 {
-    "type": "openhw-neopixel-ring",
-    "apiVersion": 1,
-    "capabilities": ["neopixel"],
-    "label": "NeoPixel Ring",
-    "group": "Outputs",
-    "w": 60,
-    "h": 60,
-    "attrs": {
-        "pixels": "16",
-        "breadboard": {
-            "anchorPin": "VCC"
-        }
+  "type": "openhw-neopixel-ring",
+  "apiVersion": 1,
+  "capabilities": [
+    "neopixel"
+  ],
+  "label": "NeoPixel Ring",
+  "group": "Outputs",
+  "w": 60,
+  "h": 60,
+  "attrs": {
+    "pixels": "16",
+    "breadboard": {
+      "anchorPin": "VCC"
+    }
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 7.5,
+      "y": 60,
+      "type": "power"
     },
-    "pins": [
-        { "id": "VCC",  "x": 7.5, "y": 60, "type": "power" },
-        { "id": "GND",  "x": 22.5, "y": 60, "type": "power" },
-        { "id": "DIN",  "x": 37.5, "y": 60, "type": "digital" },
-        { "id": "DOUT", "x": 52.5, "y": 60, "type": "digital" }
-    ],
-    "telemetry": {
-      "template": "Pixels=${state.count}, Brightness=${state.brightness}",
-      "criticalKeys": ["state.pixels"]
+    {
+      "id": "GND",
+      "x": 22.5,
+      "y": 60,
+      "type": "power"
     },
-    "autowiring": {
-      "connections": [
-        { "from": "GND", "to": "arduino:GND" },
-        { "from": "VCC", "to": "arduino:5V" },
-        { "from": "DIN", "to": "arduino:6" }
-      ]
+    {
+      "id": "DIN",
+      "x": 37.5,
+      "y": 60,
+      "type": "digital"
     },
-    "autocoding": {
-      "libraries": ["FastLED"],
-      "arduino": {
-        "globals": "#include <FastLED.h>\n#define NUM_LEDS_${COMP_SUFFIX} 16\nCRGB leds_${COMP_SUFFIX}[NUM_LEDS_${COMP_SUFFIX}];",
-        "setup": "FastLED.addLeds<NEOPIXEL, ${DIN}>(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX});",
-        "loop": "fill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Red);\nFastLED.show();\ndelay(500);\nfill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Black);\nFastLED.show();\ndelay(500);"
+    {
+      "id": "DOUT",
+      "x": 52.5,
+      "y": 60,
+      "type": "digital"
+    }
+  ],
+  "telemetry": {
+    "template": "Pixels=${state.count}, Brightness=${state.brightness}",
+    "criticalKeys": [
+      "state.pixels"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "DIN",
+        "to": "arduino:6"
       }
-    },
-    "sab": {
-        "slotKind": 1,
-        "fields": {"i0": "enabled"}
-    },
-    "ui": {"svg": "./neopixel-ring.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 60, "h": 60}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "#include <FastLED.h>\n#define NUM_LEDS_${COMP_SUFFIX} 16\nCRGB leds_${COMP_SUFFIX}[NUM_LEDS_${COMP_SUFFIX}];",
+      "setup": "FastLED.addLeds<NEOPIXEL, ${DIN}>(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX});",
+      "loop": "fill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Red);\nFastLED.show();\ndelay(500);\nfill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Black);\nFastLED.show();\ndelay(500);"
+    }
+  },
+  "sab": {
+    "slotKind": 1,
+    "fields": {
+      "i0": "enabled"
+    }
+  },
+  "ui": {
+    "svg": "./neopixel-ring.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 60,
+    "h": 60
+  },
+  "libraries": [
+    "FastLED"
+  ]
 }

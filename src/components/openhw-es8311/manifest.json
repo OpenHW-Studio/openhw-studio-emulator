@@ -87,7 +87,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -114,5 +113,11 @@
     "y": 0,
     "w": 130,
     "h": 72
-  }
+  },
+  "apiVersion": 1,
+  "capabilities": [
+    "i2c",
+    "i2s"
+  ],
+  "libraries": []
 }

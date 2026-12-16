@@ -1,56 +1,82 @@
 {
-    "type": "openhw-soil-moisture-sensor",
-    "apiVersion": 1,
-    "capabilities": ["gpio"],
-    "label": "Soil Moisture",
-    "group": "Sensors",
-    "w": 270,
-    "h": 90,
-    "attrs": {},
-    "pins": [
-        {
-            "id": "GND",
-            "x": 0,
-            "y": 30,
-            "type": "power"
-        },
-        {
-            "id": "VCC",
-            "x": 0,
-            "y": 45,
-            "type": "power"
-        },
-        {
-            "id": "SIG",
-            "x": 0,
-            "y": 60,
-            "type": "digital"
-        }
-    ],
-    "telemetry": {
-      "template": "Moisture=${state.moisture}%",
-      "criticalKeys": ["state.moisture"]
+  "type": "openhw-soil-moisture-sensor",
+  "apiVersion": 1,
+  "capabilities": [
+    "gpio"
+  ],
+  "label": "Soil Moisture",
+  "group": "Sensors",
+  "w": 270,
+  "h": 90,
+  "attrs": {},
+  "pins": [
+    {
+      "id": "GND",
+      "x": 0,
+      "y": 30,
+      "type": "power"
     },
-    "autowiring": {
-      "connections": [
-        { "from": "GND", "to": "arduino:GND" },
-        { "from": "VCC", "to": "arduino:5V" },
-        { "from": "SIG", "to": "arduino:A0" }
-      ]
+    {
+      "id": "VCC",
+      "x": 0,
+      "y": 45,
+      "type": "power"
     },
-    "autocoding": {
-      "libraries": [],
-      "arduino": {
-        "globals": "const int sensorPin_${COMP_SUFFIX} = A0;",
-        "setup": "Serial.begin(9600);",
-        "loop": "int val_${COMP_SUFFIX} = analogRead(sensorPin_${COMP_SUFFIX});\nSerial.print(\"Moisture: \");\nSerial.println(val_${COMP_SUFFIX});\ndelay(1000);"
+    {
+      "id": "SIG",
+      "x": 0,
+      "y": 60,
+      "type": "digital"
+    }
+  ],
+  "telemetry": {
+    "template": "Moisture=${state.moisture}%",
+    "criticalKeys": [
+      "state.moisture"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SIG",
+        "to": "arduino:A0"
       }
-    },
-    "sab": {
-        "slotKind": 4,
-        "fields": {"f0": "moisture"}
-    },
-    "ui": {"svg": "./soil-moisture-sensor.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 270, "h": 90}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "const int sensorPin_${COMP_SUFFIX} = A0;",
+      "setup": "Serial.begin(9600);",
+      "loop": "int val_${COMP_SUFFIX} = analogRead(sensorPin_${COMP_SUFFIX});\nSerial.print(\"Moisture: \");\nSerial.println(val_${COMP_SUFFIX});\ndelay(1000);"
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "moisture"
+    }
+  },
+  "ui": {
+    "svg": "./soil-moisture-sensor.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 270,
+    "h": 90
+  },
+  "libraries": []
 }

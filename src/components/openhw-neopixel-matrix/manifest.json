@@ -1,75 +1,115 @@
 {
-    "type": "openhw-neopixel-matrix",
-    "apiVersion": 1,
-    "capabilities": ["neopixel"],
-    "label": "WS2812B RGB LED",
-    "description": "WS2812B addressable RGB LED (NeoPixel). Each pixel is individually controllable via a single-wire data protocol. Chain multiple pixels from one digital pin.",
-    "group": "Outputs",
-    "w": 30,
-    "h": 30,
-    "attrs": {
-        "rows": "1",
-        "cols": "1"
+  "type": "openhw-neopixel-matrix",
+  "apiVersion": 1,
+  "capabilities": [
+    "neopixel"
+  ],
+  "label": "WS2812B RGB LED",
+  "description": "WS2812B addressable RGB LED (NeoPixel). Each pixel is individually controllable via a single-wire data protocol. Chain multiple pixels from one digital pin.",
+  "group": "Outputs",
+  "w": 30,
+  "h": 30,
+  "attrs": {
+    "rows": "1",
+    "cols": "1"
+  },
+  "telemetry": {
+    "template": "pixels=${state.pixels}, rows=${attr.rows}, cols=${attr.cols}",
+    "criticalKeys": [
+      "state.pixels",
+      "attr.rows",
+      "attr.cols"
+    ]
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 0,
+      "y": 0,
+      "type": "power",
+      "description": "5V Power"
     },
-    "telemetry": {
-        "template": "pixels=${state.pixels}, rows=${attr.rows}, cols=${attr.cols}",
-        "criticalKeys": [
-            "state.pixels",
-            "attr.rows",
-            "attr.cols"
-        ]
+    {
+      "id": "DIN",
+      "x": 0,
+      "y": 10,
+      "type": "digital",
+      "description": "Data In"
     },
-    "pins": [
-        {
-            "id": "VCC",
-            "x": 0,
-            "y": 0,
-            "type": "power",
-            "description": "5V Power"
-        },
-        {
-            "id": "DIN",
-            "x": 0,
-            "y": 10,
-            "type": "digital",
-            "description": "Data In"
-        },
-        {
-            "id": "GND",
-            "x": 0,
-            "y": 20,
-            "type": "power",
-            "description": "Ground"
-        },
-        {
-            "id": "DOUT",
-            "x": 0,
-            "y": 30,
-            "type": "digital",
-            "description": "Data Out"
-        }
-    ],
-    "autowiring": {
-      "connections": [
-        { "from": "GND", "to": "arduino:GND" },
-        { "from": "VCC", "to": "arduino:5V" },
-        { "from": "DIN", "to": "arduino:6" }
-      ]
+    {
+      "id": "GND",
+      "x": 0,
+      "y": 20,
+      "type": "power",
+      "description": "Ground"
     },
-    "autocoding": {
-      "libraries": ["FastLED"],
-      "arduino": {
-        "globals": "#include <FastLED.h>\n#define NUM_LEDS_${COMP_SUFFIX} 64\nCRGB leds_${COMP_SUFFIX}[NUM_LEDS_${COMP_SUFFIX}];",
-        "setup": "FastLED.addLeds<NEOPIXEL, 6>(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX});",
-        "loop": "fill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Blue);\nFastLED.show();\ndelay(500);\nfill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Black);\nFastLED.show();\ndelay(500);"
+    {
+      "id": "DOUT",
+      "x": 0,
+      "y": 30,
+      "type": "digital",
+      "description": "Data Out"
+    }
+  ],
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "DIN",
+        "to": "arduino:6"
       }
-    },
-    "sab": {
-        "slotKind": 1,
-        "fields": {"i0": "enabled"}
-    },
-    "ui": {"svg": "./neopixel-matrix.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "wasm": {"abi": 1, "file": "./core/neopixel_core_bg.wasm", "exports": ["create", "destroy", "set_freq", "reset", "edge", "poll", "out_len", "out_ptr"], "fallback": "js"},
-    "bounds": {"x": 0, "y": 0, "w": 30, "h": 30}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "#include <FastLED.h>\n#define NUM_LEDS_${COMP_SUFFIX} 64\nCRGB leds_${COMP_SUFFIX}[NUM_LEDS_${COMP_SUFFIX}];",
+      "setup": "FastLED.addLeds<NEOPIXEL, 6>(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX});",
+      "loop": "fill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Blue);\nFastLED.show();\ndelay(500);\nfill_solid(leds_${COMP_SUFFIX}, NUM_LEDS_${COMP_SUFFIX}, CRGB::Black);\nFastLED.show();\ndelay(500);"
+    }
+  },
+  "sab": {
+    "slotKind": 1,
+    "fields": {
+      "i0": "enabled"
+    }
+  },
+  "ui": {
+    "svg": "./neopixel-matrix.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "wasm": {
+    "abi": 1,
+    "file": "./core/neopixel_core_bg.wasm",
+    "exports": [
+      "create",
+      "destroy",
+      "set_freq",
+      "reset",
+      "edge",
+      "poll",
+      "out_len",
+      "out_ptr"
+    ],
+    "fallback": "js"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 30,
+    "h": 30
+  },
+  "libraries": [
+    "FastLED"
+  ]
 }

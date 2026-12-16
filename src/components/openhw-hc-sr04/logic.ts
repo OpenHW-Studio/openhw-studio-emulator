@@ -109,11 +109,11 @@ export class HCSR04Logic extends PulseProtocol {
             this._setVoltageInternal(voltage);
             const isHigh = voltage > 1.8;
             try {
-                const nowC = Number((this as any)._boardCyclesNow?.()) || 0;
+                const nowC = this.ctxNowCycles() ?? 0;
                 if (isHigh) {
                     this.echoRiseCycle = nowC;
                 } else if (this.echoRiseCycle >= 0) {
-                    const perUs = Number((this as any)._boardCyclesPerUs?.()) || 16;
+                    const perUs = this.ctxCyclesPerUs() ?? 16;
                     this.lastEchoWidthsUs.push(Number(((nowC - this.echoRiseCycle) / perUs).toFixed(1)));
                     if (this.lastEchoWidthsUs.length > 10) this.lastEchoWidthsUs.shift();
                     this.echoRiseCycle = -1;
@@ -123,8 +123,8 @@ export class HCSR04Logic extends PulseProtocol {
             // Board drive via the bus service when available (plan §5.3);
             // legacy AVR-only fast path otherwise.
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }
@@ -182,23 +182,14 @@ export class HCSR04Logic extends PulseProtocol {
         // This gives the Arduino CPU enough time to hit the pulseIn() instruction.
         // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
         // fallback; non-AVR pulse fallback last. Identical timing either way.
-        const sched = (this as any)._scheduleBoardCycles;
-        if (typeof sched === 'function') {
-            // Board steps per microsecond from the runner (AVR 16, ESP32
-            // measured); hard-coding 16 made every non-AVR echo window
-            // ~6x short (25 cm read back as 4.2 cm on ESP32).
-            let perUs = 16;
-            try {
-                const v = Number((this as any)._boardCyclesPerUs?.());
-                if (Number.isFinite(v) && v > 0) perUs = v;
-            } catch (_) { /* keep 16 */ }
-            sched(() => {
-                this.driveEcho(5.0); // Start pulse
-                sched(() => {
-                    this.driveEcho(0.0); // End pulse
-                    this.isEchoing = false;
-                }, echoDurationUs * perUs);
-            }, 200 * perUs); // ~200us of sonic burst
+        const perUs = this.ctxCyclesPerUs() ?? 16;
+        if (this.ctxScheduleCycles(200 * perUs, () => {
+            this.driveEcho(5.0); // Start pulse
+            this.ctxScheduleCycles(echoDurationUs * perUs, () => {
+                this.driveEcho(0.0); // End pulse
+                this.isEchoing = false;
+            });
+        })) {
             return;
         }
         const cpu = (this as any)._simCpu;

@@ -1,7 +1,10 @@
 {
   "type": "openhw-ssd1306-oled",
   "apiVersion": 1,
-  "capabilities": ["i2c", "display"],
+  "capabilities": [
+    "i2c",
+    "display"
+  ],
   "label": "SSD1306 OLED 128x64",
   "group": "Outputs",
   "w": 135,
@@ -69,10 +72,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [
-      "Adafruit SSD1306",
-      "Adafruit GFX Library"
-    ],
     "arduino": {
       "globals": "#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 display_${COMP_SUFFIX}(128, 64, &Wire, -1);",
       "setup": "display_${COMP_SUFFIX}.begin(SSD1306_SWITCHCAPVCC, 0x3C);\ndisplay_${COMP_SUFFIX}.clearDisplay();\ndisplay_${COMP_SUFFIX}.setTextSize(2);\ndisplay_${COMP_SUFFIX}.setTextColor(SSD1306_WHITE);\ndisplay_${COMP_SUFFIX}.setCursor(8, 24);\ndisplay_${COMP_SUFFIX}.println(\"Hello!\");\ndisplay_${COMP_SUFFIX}.display();",
@@ -135,5 +134,9 @@
     "y": 0,
     "w": 135,
     "h": 120
-  }
+  },
+  "libraries": [
+    "Adafruit SSD1306",
+    "Adafruit GFX Library"
+  ]
 }

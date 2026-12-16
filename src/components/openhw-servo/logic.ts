@@ -187,15 +187,10 @@ export class ServoLogic extends PWMProtocol implements PhysicsDevice {
             // crawled there — 2° in 40 s instead of reaching the target).
             // Without the service, keep the AVR-exact cycle formula.
             let dtSec = elapsedCycles / 16_000_000;
-            const clock = (this as any)._boardTimeMs;
-            if (typeof clock === 'function') {
-                try {
-                    const nowMs = Number(clock());
-                    if (Number.isFinite(nowMs) && nowMs >= 0) {
-                        if (this.lastBoardMs < 0) this.lastBoardMs = nowMs;
-                        else { dtSec = Math.max(0, (nowMs - this.lastBoardMs) / 1000); this.lastBoardMs = nowMs; }
-                    }
-                } catch { /* keep the cycle formula */ }
+            const nowMs = this.ctxTimeMs();
+            if (nowMs !== null) {
+                if (this.lastBoardMs < 0) this.lastBoardMs = nowMs;
+                else { dtSec = Math.max(0, (nowMs - this.lastBoardMs) / 1000); this.lastBoardMs = nowMs; }
             }
             const maxMovement = SERVO_SLEW_DEG_PER_SEC * dtSec;
 

@@ -1,7 +1,10 @@
 {
   "type": "openhw-7segment",
   "apiVersion": 1,
-  "capabilities": ["gpio", "display"],
+  "capabilities": [
+    "gpio",
+    "display"
+  ],
   "label": "7-Segment Display",
   "group": "Outputs",
   "w": 76,
@@ -127,25 +130,22 @@
     ]
   },
   "autocoding": {
-    "libraries": [
-      "SevSeg"
-    ],
     "arduino": {
       "globals": "#include \"SevSeg.h\"\nSevSeg sevseg_${COMP_SUFFIX};",
       "setup": "byte numDigits = 1;\nbyte digitPins[] = {10};\nbyte segmentPins[] = {2, 3, 4, 5, 6, 7, 8, 9};\nbool resistorsOnSegments = true;\nbyte hardwareConfig = (String(\"${common}\") == \"anode\") ? COMMON_ANODE : COMMON_CATHODE;\nsevseg_${COMP_SUFFIX}.begin(hardwareConfig, numDigits, digitPins, segmentPins, resistorsOnSegments);\nsevseg_${COMP_SUFFIX}.setBrightness(90);",
       "loop": "sevseg_${COMP_SUFFIX}.setNumber(4);\nsevseg_${COMP_SUFFIX}.refreshDisplay();"
     },
     "retro": {
-      "8086": [
-        "MOV AL, ${MASK}",
-        "OUT 0E0h, AL"
+      "8051": [
+        "ANL P1, #${NOTMASK}"
       ],
       "8085": [
         "MVI A, ${MASK}",
         "OUT 0E0h"
       ],
-      "8051": [
-        "ANL P1, #${NOTMASK}"
+      "8086": [
+        "MOV AL, ${MASK}",
+        "OUT 0E0h, AL"
       ]
     }
   },
@@ -168,5 +168,8 @@
     "y": 0,
     "w": 76,
     "h": 113
-  }
+  },
+  "libraries": [
+    "SevSeg"
+  ]
 }

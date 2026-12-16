@@ -1,7 +1,9 @@
 {
   "type": "openhw-ir-receiver",
   "apiVersion": 1,
-  "capabilities": ["gpio"],
+  "capabilities": [
+    "gpio"
+  ],
   "label": "IR Receiver",
   "group": "Sensors",
   "description": "38 kHz infrared demodulator. Receives NEC protocol IR signals from a virtual remote control and outputs a clean digital signal.",
@@ -43,24 +45,51 @@
   ],
   "autowiring": {
     "connections": [
-      { "from": "GND", "to": "arduino:GND", "color": "black" },
-      { "from": "VCC", "to": "arduino:5V", "color": "red" },
-      { "from": "OUT", "to": "arduino:11", "color": "green" }
+      {
+        "from": "GND",
+        "to": "arduino:GND",
+        "color": "black"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V",
+        "color": "red"
+      },
+      {
+        "from": "OUT",
+        "to": "arduino:11",
+        "color": "green"
+      }
     ]
   },
   "autocoding": {
-    "libraries": ["IRremote"],
     "arduino": {
       "globals": "#include <IRremote.h>\n\nconst int RECV_PIN_${COMP_SUFFIX} = ${OUT};\nIRrecv irrecv_${COMP_SUFFIX}(RECV_PIN_${COMP_SUFFIX});\ndecode_results results_${COMP_SUFFIX};",
       "setup": "irrecv_${COMP_SUFFIX}.enableIRIn();\nSerial.println(\"IR Receiver Ready\");",
       "loop": "if (irrecv_${COMP_SUFFIX}.decode(&results_${COMP_SUFFIX})) {\n  Serial.print(\"IR Code: 0x\");\n  Serial.println(results_${COMP_SUFFIX}.value, HEX);\n  irrecv_${COMP_SUFFIX}.resume();\n}\ndelay(100);"
     }
   },
-    "sab": {
-        "slotKind": 0,
-        "fields": {"i0": "powered"}
-    },
-    "ui": {"svg": "./ir-receiver.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 100, "h": 150}
+  "sab": {
+    "slotKind": 0,
+    "fields": {
+      "i0": "powered"
+    }
+  },
+  "ui": {
+    "svg": "./ir-receiver.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 150
+  },
+  "libraries": [
+    "IRremote"
+  ]
 }

@@ -1,20 +1,58 @@
 {
   "type": "openhw-sph0645",
   "apiVersion": 1,
-  "capabilities": ["i2s"],
+  "capabilities": [
+    "i2s"
+  ],
   "label": "I2S MEMS Microphone (SPH0645)",
   "group": "Audio",
   "description": "I2S Digital Bottom Port Microphone",
   "w": 90,
   "h": 60,
-  "tags": ["audio", "i2s", "mic", "microphone", "sph0645"],
+  "tags": [
+    "audio",
+    "i2s",
+    "mic",
+    "microphone",
+    "sph0645"
+  ],
   "pins": [
-    { "id": "3V", "description": "Power (1.62V to 3.6V)", "x": 7.5, "y": 52.5 },
-    { "id": "GND", "description": "Ground", "x": 22.5, "y": 52.5 },
-    { "id": "BCLK", "description": "Bit Clock", "x": 37.5, "y": 52.5 },
-    { "id": "DOUT", "description": "Serial Data Output", "x": 52.5, "y": 52.5 },
-    { "id": "LRCL", "description": "Left/Right Clock", "x": 67.5, "y": 52.5 },
-    { "id": "SEL", "description": "Channel Select", "x": 82.5, "y": 52.5 }
+    {
+      "id": "3V",
+      "description": "Power (1.62V to 3.6V)",
+      "x": 7.5,
+      "y": 52.5
+    },
+    {
+      "id": "GND",
+      "description": "Ground",
+      "x": 22.5,
+      "y": 52.5
+    },
+    {
+      "id": "BCLK",
+      "description": "Bit Clock",
+      "x": 37.5,
+      "y": 52.5
+    },
+    {
+      "id": "DOUT",
+      "description": "Serial Data Output",
+      "x": 52.5,
+      "y": 52.5
+    },
+    {
+      "id": "LRCL",
+      "description": "Left/Right Clock",
+      "x": 67.5,
+      "y": 52.5
+    },
+    {
+      "id": "SEL",
+      "description": "Channel Select",
+      "x": 82.5,
+      "y": 52.5
+    }
   ],
   "state": {
     "liveMicEnabled": true,
@@ -25,31 +63,74 @@
   "defaultAttrs": {},
   "telemetry": {
     "template": "Live=${state.liveMicEnabled}, Peak=${state.peakAmplitude}",
-    "criticalKeys": ["state.liveMicEnabled", "state.peakAmplitude"]
+    "criticalKeys": [
+      "state.liveMicEnabled",
+      "state.peakAmplitude"
+    ]
   },
   "autowiring": {
     "connections": [
-      { "from": "3V", "to": "arduino:3V3", "color": "red" },
-      { "from": "GND", "to": "arduino:GND", "color": "black" },
-      { "from": "SEL", "to": "arduino:GND", "color": "black" },
-      { "from": "LRCL", "to": "arduino:25|15|GP19|PB12", "color": "yellow" },
-      { "from": "BCLK", "to": "arduino:26|14|GP18|PB13", "color": "green" },
-      { "from": "DOUT", "to": "arduino:22|12|GP20|PB15", "color": "blue" }
+      {
+        "from": "3V",
+        "to": "arduino:3V3",
+        "color": "red"
+      },
+      {
+        "from": "GND",
+        "to": "arduino:GND",
+        "color": "black"
+      },
+      {
+        "from": "SEL",
+        "to": "arduino:GND",
+        "color": "black"
+      },
+      {
+        "from": "LRCL",
+        "to": "arduino:25|15|GP19|PB12",
+        "color": "yellow"
+      },
+      {
+        "from": "BCLK",
+        "to": "arduino:26|14|GP18|PB13",
+        "color": "green"
+      },
+      {
+        "from": "DOUT",
+        "to": "arduino:22|12|GP20|PB15",
+        "color": "blue"
+      }
     ]
   },
   "autocoding": {
-    "libraries": ["I2S", "SD"],
     "arduino": {
       "globals": "#include <I2S.h>\\n#include <SD.h>\\nFile audioFile;\\n",
       "setup": "Serial.begin(9600);\\nI2S.setBCLK(${BCLK});\\nI2S.setDATA(${DOUT});\\nI2S.begin(I2S_PHILIPS_MODE, 44100, 32);\\nSD.begin(5);\\naudioFile = SD.open(\\\"/rec.wav\\\", FILE_WRITE);",
       "loop": "int32_t sample = 0;\\nI2S.read();\\nsample = I2S.read();\\nif(audioFile) audioFile.write((uint8_t*)&sample, 4);"
     }
   },
-    "sab": {
-        "slotKind": 4,
-        "fields": {"f0": "peakAmplitude"}
-    },
-    "ui": {"svg": "./sph0645.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 90, "h": 60}
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "peakAmplitude"
+    }
+  },
+  "ui": {
+    "svg": "./sph0645.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 60
+  },
+  "libraries": [
+    "I2S",
+    "SD"
+  ]
 }

@@ -1,99 +1,142 @@
 {
-    "type": "max30102",
-    "apiVersion": 1,
-    "capabilities": ["i2c"],
-    "label": "MAX30102 Heart Rate",
-    "group": "Sensors",
-    "w": 198,
-    "h": 158.4,
-    "attrs": {
-        "i2cAddress": "0x57",
-        "redLed": {
-            "label": "Red LED (660nm)",
-            "type": "number",
-            "default": 0
-        },
-        "irLed": {
-            "label": "IR LED (880nm)",
-            "type": "number",
-            "default": 0
-        }
+  "type": "max30102",
+  "apiVersion": 1,
+  "capabilities": [
+    "i2c"
+  ],
+  "label": "MAX30102 Heart Rate",
+  "group": "Sensors",
+  "w": 198,
+  "h": 158.4,
+  "attrs": {
+    "i2cAddress": "0x57",
+    "redLed": {
+      "label": "Red LED (660nm)",
+      "type": "number",
+      "default": 0
     },
-    "pins": [
-        {
-            "id": "VIN",
-            "x": 71.3,
-            "y": 62.4,
-            "type": "power"
-        },
-        {
-            "id": "SDA",
-            "x": 56.2,
-            "y": 62.4,
-            "type": "digital"
-        },
-        {
-            "id": "SCL",
-            "x": 41,
-            "y": 62.4,
-            "type": "digital"
-        },
-        {
-            "id": "GND",
-            "x": 26.6,
-            "y": 62.4,
-            "type": "power"
-        },
-        {
-            "id": "INT",
-            "x": 26.6,
-            "y": 1.6,
-            "type": "digital"
-        },
-        {
-            "id": "IRD",
-            "x": 41,
-            "y": 1.6,
-            "type": "digital"
-        },
-        {
-            "id": "RD",
-            "x": 56.2,
-            "y": 1.6,
-            "type": "digital"
-        },
-        {
-            "id": "NC",
-            "x": 71.3,
-            "y": 1.6,
-            "type": "nc"
-        }
-    ],
-
+    "irLed": {
+      "label": "IR LED (880nm)",
+      "type": "number",
+      "default": 0
+    }
+  },
+  "pins": [
+    {
+      "id": "VIN",
+      "x": 71.3,
+      "y": 62.4,
+      "type": "power"
+    },
+    {
+      "id": "SDA",
+      "x": 56.2,
+      "y": 62.4,
+      "type": "digital"
+    },
+    {
+      "id": "SCL",
+      "x": 41,
+      "y": 62.4,
+      "type": "digital"
+    },
+    {
+      "id": "GND",
+      "x": 26.6,
+      "y": 62.4,
+      "type": "power"
+    },
+    {
+      "id": "INT",
+      "x": 26.6,
+      "y": 1.6,
+      "type": "digital"
+    },
+    {
+      "id": "IRD",
+      "x": 41,
+      "y": 1.6,
+      "type": "digital"
+    },
+    {
+      "id": "RD",
+      "x": 56.2,
+      "y": 1.6,
+      "type": "digital"
+    },
+    {
+      "id": "NC",
+      "x": 71.3,
+      "y": 1.6,
+      "type": "nc"
+    }
+  ],
   "autowiring": {
-      "connections": [
-          { "from": "VIN", "to": "arduino:3V3" },
-          { "from": "GND", "to": "arduino:GND" },
-          { "from": "SDA", "to": "arduino:SDA", "i2c": true },
-          { "from": "SCL", "to": "arduino:SCL", "i2c": true }
-      ]
+    "connections": [
+      {
+        "from": "VIN",
+        "to": "arduino:3V3"
+      },
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:SDA",
+        "i2c": true
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:SCL",
+        "i2c": true
+      }
+    ]
   },
   "autocoding": {
-      "libraries": ["MAX30105"],
-      "arduino": {
-          "globals": "#include <Wire.h>\n#include \"MAX30105.h\"\n\nMAX30105 particleSensor_${COMP_SUFFIX};",
-          "setup": "Serial.begin(9600);\nif (!particleSensor_${COMP_SUFFIX}.begin(Wire, I2C_SPEED_FAST)) {\n  Serial.println(\"MAX30102 not found\");\n  while (1);\n}\nparticleSensor_${COMP_SUFFIX}.setup();",
-          "loop": "Serial.print(\" R:\"); Serial.print(particleSensor_${COMP_SUFFIX}.getRed());\nSerial.print(\" IR:\"); Serial.print(particleSensor_${COMP_SUFFIX}.getIR());\nSerial.println();\ndelay(100);"
-      }
+    "arduino": {
+      "globals": "#include <Wire.h>\n#include \"MAX30105.h\"\n\nMAX30105 particleSensor_${COMP_SUFFIX};",
+      "setup": "Serial.begin(9600);\nif (!particleSensor_${COMP_SUFFIX}.begin(Wire, I2C_SPEED_FAST)) {\n  Serial.println(\"MAX30102 not found\");\n  while (1);\n}\nparticleSensor_${COMP_SUFFIX}.setup();",
+      "loop": "Serial.print(\" R:\"); Serial.print(particleSensor_${COMP_SUFFIX}.getRed());\nSerial.print(\" IR:\"); Serial.print(particleSensor_${COMP_SUFFIX}.getIR());\nSerial.println();\ndelay(100);"
+    }
   },
-    "sab": {
-        "slotKind": 4,
-        "fields": {"f0": "spo2", "f1": "heartRate", "i0": "redLedOn"}
-    },
-    "ui": {"svg": "./max30102.svg", "interactive": []},
-    "sim": {"runtime": "wasm", "validation": "inline"},
-    "wasm": {"abi": 1, "file": "./core/max30102_core_bg.wasm",
-        "exports": ["create", "destroy", "update", "on_pin", "on_i2c", "on_spi", "get_state_ptr"],
-        "fallback": "js"},
-    "bounds": {"x": 0, "y": 0, "w": 198, "h": 158.4}
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "spo2",
+      "f1": "heartRate",
+      "i0": "redLedOn"
+    }
+  },
+  "ui": {
+    "svg": "./max30102.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "wasm",
+    "validation": "inline"
+  },
+  "wasm": {
+    "abi": 1,
+    "file": "./core/max30102_core_bg.wasm",
+    "exports": [
+      "create",
+      "destroy",
+      "update",
+      "on_pin",
+      "on_i2c",
+      "on_spi",
+      "get_state_ptr"
+    ],
+    "fallback": "js"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 198,
+    "h": 158.4
+  },
+  "libraries": [
+    "MAX30105"
+  ]
 }

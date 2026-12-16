@@ -1,55 +1,159 @@
 {
-    "type": "openhw-ds1307-rtc",
-    "apiVersion": 1,
-    "capabilities": ["i2c"],
-    "label": "DS1307 RTC Module",
-    "group": "Sensors",
-    "w": 120,
-    "h": 120,
-    "attrs": {
-        "i2cAddress": "0x68",
-        "datetime": "2024-01-01T00:00:00"
+  "type": "openhw-ds1307-rtc",
+  "apiVersion": 1,
+  "capabilities": [
+    "i2c"
+  ],
+  "label": "DS1307 RTC Module",
+  "group": "Sensors",
+  "w": 120,
+  "h": 120,
+  "attrs": {
+    "i2cAddress": "0x68",
+    "datetime": "2024-01-01T00:00:00"
+  },
+  "pins": [
+    {
+      "id": "SQ_2",
+      "x": 105,
+      "y": 15,
+      "type": "output",
+      "description": "Square Wave Output (Right)"
     },
-    "pins": [
-        { "id": "SQ_2", "x": 105.0, "y": 15, "type": "output", "description": "Square Wave Output (Right)" },
-        { "id": "DS_2", "x": 105.0, "y": 30, "type": "bidirectional", "description": "DS18B20 Data (Right)" },
-        { "id": "SCL_2", "x": 105.0, "y": 45, "type": "input", "description": "I2C Clock (Right)" },
-        { "id": "SDA_2", "x": 105.0, "y": 60, "type": "bidirectional", "description": "I2C Data (Right)" },
-        { "id": "VCC_2", "x": 105.0, "y": 75, "type": "input", "description": "Power 5V (Right)" },
-        { "id": "GND_2", "x": 105.0, "y": 90, "type": "input", "description": "Ground (Right)" },
-        { "id": "BAT_2", "x": 105.0, "y": 105, "type": "output", "description": "Battery Voltage (Right)" },
-
-        { "id": "DS", "x": 15.0, "y": 30, "type": "bidirectional", "description": "DS18B20 Data" },
-        { "id": "SCL", "x": 15.0, "y": 45, "type": "input", "description": "I2C Clock" },
-        { "id": "SDA", "x": 15.0, "y": 60, "type": "bidirectional", "description": "I2C Data" },
-        { "id": "VCC", "x": 15.0, "y": 75, "type": "input", "description": "Power (5V)" },
-        { "id": "GND", "x": 15.0, "y": 90, "type": "input", "description": "Ground" }
-    ],
-    "telemetry": {
-      "template": "Time=${state.time}, Running=${state.running}",
-      "criticalKeys": ["state.time"]
+    {
+      "id": "DS_2",
+      "x": 105,
+      "y": 30,
+      "type": "bidirectional",
+      "description": "DS18B20 Data (Right)"
     },
-    "autowiring": {
-      "connections": [
-        { "from": "GND", "to": "arduino:GND" },
-        { "from": "VCC", "to": "arduino:5V" },
-        { "from": "SDA", "to": "arduino:A4", "i2c": true },
-        { "from": "SCL", "to": "arduino:A5", "i2c": true }
-      ]
+    {
+      "id": "SCL_2",
+      "x": 105,
+      "y": 45,
+      "type": "input",
+      "description": "I2C Clock (Right)"
     },
-    "autocoding": {
-      "libraries": ["RTClib"],
-      "arduino": {
-        "globals": "#include <Wire.h>\n#include <RTClib.h>\nRTC_DS1307 rtc_${COMP_SUFFIX};",
-        "setup": "if (!rtc_${COMP_SUFFIX}.begin()) {\n  Serial.println(\"Couldn't find RTC\");\n  while (1);\n}\nif (!rtc_${COMP_SUFFIX}.isrunning()) {\n  rtc_${COMP_SUFFIX}.adjust(DateTime(F(__DATE__), F(__TIME__)));\n}",
-        "loop": "DateTime now_${COMP_SUFFIX} = rtc_${COMP_SUFFIX}.now();\nSerial.print(now_${COMP_SUFFIX}.year(), DEC);\nSerial.print('/');\nSerial.print(now_${COMP_SUFFIX}.month(), DEC);\nSerial.print('/');\nSerial.println(now_${COMP_SUFFIX}.day(), DEC);\ndelay(1000);"
+    {
+      "id": "SDA_2",
+      "x": 105,
+      "y": 60,
+      "type": "bidirectional",
+      "description": "I2C Data (Right)"
+    },
+    {
+      "id": "VCC_2",
+      "x": 105,
+      "y": 75,
+      "type": "input",
+      "description": "Power 5V (Right)"
+    },
+    {
+      "id": "GND_2",
+      "x": 105,
+      "y": 90,
+      "type": "input",
+      "description": "Ground (Right)"
+    },
+    {
+      "id": "BAT_2",
+      "x": 105,
+      "y": 105,
+      "type": "output",
+      "description": "Battery Voltage (Right)"
+    },
+    {
+      "id": "DS",
+      "x": 15,
+      "y": 30,
+      "type": "bidirectional",
+      "description": "DS18B20 Data"
+    },
+    {
+      "id": "SCL",
+      "x": 15,
+      "y": 45,
+      "type": "input",
+      "description": "I2C Clock"
+    },
+    {
+      "id": "SDA",
+      "x": 15,
+      "y": 60,
+      "type": "bidirectional",
+      "description": "I2C Data"
+    },
+    {
+      "id": "VCC",
+      "x": 15,
+      "y": 75,
+      "type": "input",
+      "description": "Power (5V)"
+    },
+    {
+      "id": "GND",
+      "x": 15,
+      "y": 90,
+      "type": "input",
+      "description": "Ground"
+    }
+  ],
+  "telemetry": {
+    "template": "Time=${state.time}, Running=${state.running}",
+    "criticalKeys": [
+      "state.time"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
       }
-    },
-    "sab": {
-        "slotKind": 0,
-        "fields": {"i0": "powered"}
-    },
-    "ui": {"svg": "./ds1307-rtc.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 120, "h": 120}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "#include <Wire.h>\n#include <RTClib.h>\nRTC_DS1307 rtc_${COMP_SUFFIX};",
+      "setup": "if (!rtc_${COMP_SUFFIX}.begin()) {\n  Serial.println(\"Couldn't find RTC\");\n  while (1);\n}\nif (!rtc_${COMP_SUFFIX}.isrunning()) {\n  rtc_${COMP_SUFFIX}.adjust(DateTime(F(__DATE__), F(__TIME__)));\n}",
+      "loop": "DateTime now_${COMP_SUFFIX} = rtc_${COMP_SUFFIX}.now();\nSerial.print(now_${COMP_SUFFIX}.year(), DEC);\nSerial.print('/');\nSerial.print(now_${COMP_SUFFIX}.month(), DEC);\nSerial.print('/');\nSerial.println(now_${COMP_SUFFIX}.day(), DEC);\ndelay(1000);"
+    }
+  },
+  "sab": {
+    "slotKind": 0,
+    "fields": {
+      "i0": "powered"
+    }
+  },
+  "ui": {
+    "svg": "./ds1307-rtc.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+  },
+  "libraries": [
+    "RTClib"
+  ]
 }

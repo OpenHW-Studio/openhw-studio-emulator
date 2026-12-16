@@ -1,57 +1,173 @@
 {
-    "type": "openhw-l293d",
-    "apiVersion": 1,
-    "capabilities": ["gpio", "pwm"],
-    "label": "Motor Driver (L293D)",
-    "group": "Actuators",
-    "w": 90,
-    "h": 150,
-    "attrs": {},
-    "pins": [
-        { "id": "EN1,2", "x": 15, "y": 15, "type": "digital" },
-        { "id": "IN1",    "x": 15, "y": 30, "type": "digital" },
-        { "id": "OUT1",   "x": 15, "y": 45, "type": "digital" },
-        { "id": "GND1",   "x": 15, "y": 60, "type": "power" },
-        { "id": "GND2",   "x": 15, "y": 75, "type": "power" },
-        { "id": "OUT2",   "x": 15, "y": 90, "type": "digital" },
-        { "id": "IN2",    "x": 15, "y": 105, "type": "digital" },
-        { "id": "VCC2",   "x": 15, "y": 120, "type": "power" },
-        { "id": "VCC1",   "x": 75, "y": 15, "type": "power" },
-        { "id": "IN4",    "x": 75, "y": 30, "type": "digital" },
-        { "id": "OUT4",   "x": 75, "y": 45, "type": "digital" },
-        { "id": "GND4",   "x": 75, "y": 60, "type": "power" },
-        { "id": "GND3",   "x": 75, "y": 75, "type": "power" },
-        { "id": "OUT3",   "x": 75, "y": 90, "type": "digital" },
-        { "id": "IN3",    "x": 75, "y": 105, "type": "digital" },
-        { "id": "EN3,4", "x": 75, "y": 120, "type": "digital" }
-    ],
-    "telemetry": {
-      "template": "Active=${state.active}",
-      "criticalKeys": ["state.active"]
+  "type": "openhw-l293d",
+  "apiVersion": 1,
+  "capabilities": [
+    "gpio",
+    "pwm"
+  ],
+  "label": "Motor Driver (L293D)",
+  "group": "Actuators",
+  "w": 90,
+  "h": 150,
+  "attrs": {},
+  "pins": [
+    {
+      "id": "EN1,2",
+      "x": 15,
+      "y": 15,
+      "type": "digital"
     },
-    "autowiring": {
-      "connections": [
-        { "from": "GND1", "to": "arduino:GND" },
-        { "from": "VCC1", "to": "arduino:5V" },
-        { "from": "VCC2", "to": "arduino:5V" },
-        { "from": "EN1,2", "to": "arduino:9" },
-        { "from": "IN1", "to": "arduino:8" },
-        { "from": "IN2", "to": "arduino:7" }
-      ]
+    {
+      "id": "IN1",
+      "x": 15,
+      "y": 30,
+      "type": "digital"
     },
-    "autocoding": {
-      "libraries": [],
-      "arduino": {
-        "globals": "const int enA_${COMP_SUFFIX} = 9;\nconst int in1_${COMP_SUFFIX} = 8;\nconst int in2_${COMP_SUFFIX} = 7;",
-        "setup": "pinMode(enA_${COMP_SUFFIX}, OUTPUT);\npinMode(in1_${COMP_SUFFIX}, OUTPUT);\npinMode(in2_${COMP_SUFFIX}, OUTPUT);",
-        "loop": "digitalWrite(in1_${COMP_SUFFIX}, HIGH);\ndigitalWrite(in2_${COMP_SUFFIX}, LOW);\nanalogWrite(enA_${COMP_SUFFIX}, 200);\ndelay(2000);\ndigitalWrite(in1_${COMP_SUFFIX}, LOW);\ndigitalWrite(in2_${COMP_SUFFIX}, HIGH);\nanalogWrite(enA_${COMP_SUFFIX}, 200);\ndelay(2000);"
+    {
+      "id": "OUT1",
+      "x": 15,
+      "y": 45,
+      "type": "digital"
+    },
+    {
+      "id": "GND1",
+      "x": 15,
+      "y": 60,
+      "type": "power"
+    },
+    {
+      "id": "GND2",
+      "x": 15,
+      "y": 75,
+      "type": "power"
+    },
+    {
+      "id": "OUT2",
+      "x": 15,
+      "y": 90,
+      "type": "digital"
+    },
+    {
+      "id": "IN2",
+      "x": 15,
+      "y": 105,
+      "type": "digital"
+    },
+    {
+      "id": "VCC2",
+      "x": 15,
+      "y": 120,
+      "type": "power"
+    },
+    {
+      "id": "VCC1",
+      "x": 75,
+      "y": 15,
+      "type": "power"
+    },
+    {
+      "id": "IN4",
+      "x": 75,
+      "y": 30,
+      "type": "digital"
+    },
+    {
+      "id": "OUT4",
+      "x": 75,
+      "y": 45,
+      "type": "digital"
+    },
+    {
+      "id": "GND4",
+      "x": 75,
+      "y": 60,
+      "type": "power"
+    },
+    {
+      "id": "GND3",
+      "x": 75,
+      "y": 75,
+      "type": "power"
+    },
+    {
+      "id": "OUT3",
+      "x": 75,
+      "y": 90,
+      "type": "digital"
+    },
+    {
+      "id": "IN3",
+      "x": 75,
+      "y": 105,
+      "type": "digital"
+    },
+    {
+      "id": "EN3,4",
+      "x": 75,
+      "y": 120,
+      "type": "digital"
+    }
+  ],
+  "telemetry": {
+    "template": "Active=${state.active}",
+    "criticalKeys": [
+      "state.active"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND1",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC1",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "VCC2",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "EN1,2",
+        "to": "arduino:9"
+      },
+      {
+        "from": "IN1",
+        "to": "arduino:8"
+      },
+      {
+        "from": "IN2",
+        "to": "arduino:7"
       }
-    },
-    "sab": {
-        "slotKind": 6,
-        "fields": {"i0": "enabled"}
-    },
-    "ui": {"svg": "./l293d.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 90, "h": 150}
+    ]
+  },
+  "autocoding": {
+    "arduino": {
+      "globals": "const int enA_${COMP_SUFFIX} = 9;\nconst int in1_${COMP_SUFFIX} = 8;\nconst int in2_${COMP_SUFFIX} = 7;",
+      "setup": "pinMode(enA_${COMP_SUFFIX}, OUTPUT);\npinMode(in1_${COMP_SUFFIX}, OUTPUT);\npinMode(in2_${COMP_SUFFIX}, OUTPUT);",
+      "loop": "digitalWrite(in1_${COMP_SUFFIX}, HIGH);\ndigitalWrite(in2_${COMP_SUFFIX}, LOW);\nanalogWrite(enA_${COMP_SUFFIX}, 200);\ndelay(2000);\ndigitalWrite(in1_${COMP_SUFFIX}, LOW);\ndigitalWrite(in2_${COMP_SUFFIX}, HIGH);\nanalogWrite(enA_${COMP_SUFFIX}, 200);\ndelay(2000);"
+    }
+  },
+  "sab": {
+    "slotKind": 6,
+    "fields": {
+      "i0": "enabled"
+    }
+  },
+  "ui": {
+    "svg": "./l293d.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 90,
+    "h": 150
+  },
+  "libraries": []
 }

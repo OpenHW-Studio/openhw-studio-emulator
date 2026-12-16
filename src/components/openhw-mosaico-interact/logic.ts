@@ -96,10 +96,8 @@ export class MosaicoInteractLogic extends I2CProtocol {
     private drivePad(pin: string, high: boolean): void {
         try { this.setPinVoltage(pin, high ? 3.3 : 0); } catch { /* ignore */ }
         try {
-            const boardPin = (this as any)._boardNetOf?.(pin) ?? null;
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, high);
-            }
+            const boardPin = this.ctxNetOf(pin);
+            if (boardPin) this.ctxDrivePin(boardPin, high);
         } catch { /* board drive is best-effort */ }
     }
 

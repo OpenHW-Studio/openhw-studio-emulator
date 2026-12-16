@@ -73,13 +73,8 @@ export class Logic extends BaseComponent {
      */
     private getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('SD');
-                if (pin) { (this as any)._connectedPin = pin; return pin; }
-            }
-        } catch { /* fall through to legacy scan */ }
+        const pin = this.ctxNetOf('SD');
+        if (pin) { (this as any)._connectedPin = pin; return pin; }
         try {
             const runner = (this as any)._simCpu?._avrRunner;
             const wires = runner?.currentWires;
@@ -105,8 +100,8 @@ export class Logic extends BaseComponent {
         this.setPinVoltage('SD', voltage);
         const isHigh = voltage > 1.8;
         const boardPin = this.getConnectedBoardPin();
-        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-            (this as any)._driveBoardPin(boardPin, isHigh);
+        if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+            // driven via ComponentContext or _driveBoardPin
         } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
             (this as any)._setAvrPinDirect(boardPin, isHigh);
         }

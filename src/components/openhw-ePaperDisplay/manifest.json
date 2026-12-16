@@ -1,121 +1,139 @@
 {
-    "type": "openhw-ePaperDisplay",
-    "apiVersion": 1,
-    "capabilities": ["spi", "display"],
-    "label": "2.9\" e-Paper Display (beta)",
-    "group": "Displays",
+  "type": "openhw-ePaperDisplay",
+  "apiVersion": 1,
+  "capabilities": [
+    "spi",
+    "display"
+  ],
+  "label": "2.9\" e-Paper Display (beta)",
+  "group": "Displays",
+  "w": 220,
+  "h": 135,
+  "attrs": {
+    "breadboard": {
+      "anchorPin": "GND"
+    }
+  },
+  "telemetry": {
+    "template": "vramDirty=${state.vramDirty}, powerOn=${state.powerOn}",
+    "criticalKeys": [
+      "state.vramDirty"
+    ]
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 15,
+      "y": 15,
+      "type": "power"
+    },
+    {
+      "id": "GND",
+      "x": 15,
+      "y": 30,
+      "type": "power"
+    },
+    {
+      "id": "DIN",
+      "x": 15,
+      "y": 45,
+      "type": "input"
+    },
+    {
+      "id": "CLK",
+      "x": 15,
+      "y": 60,
+      "type": "input"
+    },
+    {
+      "id": "CS",
+      "x": 15,
+      "y": 75,
+      "type": "input"
+    },
+    {
+      "id": "DC",
+      "x": 15,
+      "y": 90,
+      "type": "input"
+    },
+    {
+      "id": "RST",
+      "x": 15,
+      "y": 105,
+      "type": "input"
+    },
+    {
+      "id": "BUSY",
+      "x": 15,
+      "y": 120,
+      "type": "output"
+    }
+  ],
+  "autocoding": {
+    "arduino": {
+      "globals": "#include <GxEPD2_BW.h>\n#define EPD_CS ${CS}\n#define EPD_DC ${DC}\n#define EPD_RST ${RST}\n#define EPD_BUSY ${BUSY}\nGxEPD2_BW<GxEPD2_290_T94_V2, 16> epd(GxEPD2_290_T94_V2(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));",
+      "setup": "Serial.begin(9600);\nepd.init(115200);\nepd.setFullWindow();\nepd.fillScreen(GxEPD_WHITE);\nepd.setTextSize(2);\nepd.setTextColor(GxEPD_BLACK);\nepd.setCursor(20, 40);\nepd.println(\"Hello!\");\nepd.display();",
+      "loop": "epd.setFullWindow();\nepd.fillScreen(GxEPD_WHITE);\nepd.setTextSize(2);\nepd.setTextColor(GxEPD_BLACK);\nepd.setCursor(20, 30);\nepd.println(\"e-Paper\");\nepd.setCursor(20, 60);\nepd.println(\"Display\");\nepd.display();\ndelay(30000);"
+    }
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      },
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "DIN",
+        "to": "arduino:11"
+      },
+      {
+        "from": "CLK",
+        "to": "arduino:13"
+      },
+      {
+        "from": "CS",
+        "to": "arduino:10"
+      },
+      {
+        "from": "DC",
+        "to": "arduino:9"
+      },
+      {
+        "from": "RST",
+        "to": "arduino:8"
+      },
+      {
+        "from": "BUSY",
+        "to": "arduino:7"
+      }
+    ]
+  },
+  "sab": {
+    "slotKind": 3,
+    "fields": {
+      "i0": "powerOn"
+    }
+  },
+  "ui": {
+    "svg": "./ePaperDisplay.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
     "w": 220,
-    "h": 135,
-    "attrs": {
-        "breadboard": {
-            "anchorPin": "GND"
-        }
-    },
-    "telemetry": {
-        "template": "vramDirty=${state.vramDirty}, powerOn=${state.powerOn}",
-        "criticalKeys": [
-            "state.vramDirty"
-        ]
-    },
-    "pins": [
-        {
-            "id": "VCC",
-            "x": 15,
-            "y": 15,
-            "type": "power"
-        },
-        {
-            "id": "GND",
-            "x": 15,
-            "y": 30,
-            "type": "power"
-        },
-        {
-            "id": "DIN",
-            "x": 15,
-            "y": 45,
-            "type": "input"
-        },
-        {
-            "id": "CLK",
-            "x": 15,
-            "y": 60,
-            "type": "input"
-        },
-        {
-            "id": "CS",
-            "x": 15,
-            "y": 75,
-            "type": "input"
-        },
-        {
-            "id": "DC",
-            "x": 15,
-            "y": 90,
-            "type": "input"
-        },
-        {
-            "id": "RST",
-            "x": 15,
-            "y": 105,
-            "type": "input"
-        },
-        {
-            "id": "BUSY",
-            "x": 15,
-            "y": 120,
-            "type": "output"
-        }
-    ],
-    "autocoding": {
-        "libraries": ["GxEPD2"],
-        "arduino": {
-            "globals": "#include <GxEPD2_BW.h>\n#define EPD_CS ${CS}\n#define EPD_DC ${DC}\n#define EPD_RST ${RST}\n#define EPD_BUSY ${BUSY}\nGxEPD2_BW<GxEPD2_290_T94_V2, 16> epd(GxEPD2_290_T94_V2(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));",
-            "setup": "Serial.begin(9600);\nepd.init(115200);\nepd.setFullWindow();\nepd.fillScreen(GxEPD_WHITE);\nepd.setTextSize(2);\nepd.setTextColor(GxEPD_BLACK);\nepd.setCursor(20, 40);\nepd.println(\"Hello!\");\nepd.display();",
-            "loop": "epd.setFullWindow();\nepd.fillScreen(GxEPD_WHITE);\nepd.setTextSize(2);\nepd.setTextColor(GxEPD_BLACK);\nepd.setCursor(20, 30);\nepd.println(\"e-Paper\");\nepd.setCursor(20, 60);\nepd.println(\"Display\");\nepd.display();\ndelay(30000);"
-        }
-    },
-    "autowiring": {
-        "connections": [
-            {
-                "from": "VCC",
-                "to": "arduino:3V3"
-            },
-            {
-                "from": "GND",
-                "to": "arduino:GND"
-            },
-            {
-                "from": "DIN",
-                "to": "arduino:11"
-            },
-            {
-                "from": "CLK",
-                "to": "arduino:13"
-            },
-            {
-                "from": "CS",
-                "to": "arduino:10"
-            },
-            {
-                "from": "DC",
-                "to": "arduino:9"
-            },
-            {
-                "from": "RST",
-                "to": "arduino:8"
-            },
-            {
-                "from": "BUSY",
-                "to": "arduino:7"
-            }
-        ]
-    },
-    "sab": {
-        "slotKind": 3,
-        "fields": {"i0": "powerOn"}
-    },
-    "ui": {"svg": "./ePaperDisplay.svg", "interactive": []},
-    "sim": {"runtime": "js", "validation": "inline"},
-    "bounds": {"x": 0, "y": 0, "w": 220, "h": 135}
+    "h": 135
+  },
+  "libraries": [
+    "GxEPD2"
+  ]
 }

@@ -1,7 +1,9 @@
 {
   "type": "openhw-ms5611",
   "apiVersion": 1,
-  "capabilities": ["i2c"],
+  "capabilities": [
+    "i2c"
+  ],
   "label": "MS5611 Pressure Sensor",
   "group": "Sensors",
   "description": "MS5611-01BA digital barometric pressure and temperature sensor (I2C 0x76/0x77, PROM coefficients C1-C6).",
@@ -12,27 +14,77 @@
     "pressure": "100000"
   },
   "pins": [
-    { "id": "VCC", "type": "power", "x": 12, "y": 56, "description": "VCC power (1.8-3.6V)" },
-    { "id": "GND", "type": "power", "x": 26, "y": 56, "description": "GND power" },
-    { "id": "SCL", "type": "input", "x": 44, "y": 56, "description": "SCL input (I2C clock / SPI clock)" },
-    { "id": "SDA", "type": "bidirectional", "x": 58, "y": 56, "description": "SDA bidirectional (I2C) / SDI (SPI)" },
-    { "id": "CSB", "type": "input", "x": 72, "y": 56, "description": "CSB chip select / I2C address select (low=0x77, high=0x76)" }
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 56,
+      "description": "VCC power (1.8-3.6V)"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 26,
+      "y": 56,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 44,
+      "y": 56,
+      "description": "SCL input (I2C clock / SPI clock)"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 58,
+      "y": 56,
+      "description": "SDA bidirectional (I2C) / SDI (SPI)"
+    },
+    {
+      "id": "CSB",
+      "type": "input",
+      "x": 72,
+      "y": 56,
+      "description": "CSB chip select / I2C address select (low=0x77, high=0x76)"
+    }
   ],
   "telemetry": {
     "template": "PRES=${state.pressure}Pa TEMP=${state.temperature}C CH=${state.lastChannel}",
-    "criticalKeys": ["state.pressure", "state.temperature", "state.lastChannel"]
+    "criticalKeys": [
+      "state.pressure",
+      "state.temperature",
+      "state.lastChannel"
+    ]
   },
   "autowiring": {
     "connections": [
-      { "from": "GND", "to": "arduino:GND" },
-      { "from": "VCC", "to": "arduino:5V" },
-      { "from": "SCL", "to": "arduino:A5", "i2c": true },
-      { "from": "SDA", "to": "arduino:A4", "i2c": true },
-      { "from": "CSB", "to": "arduino:GND" }
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:5V"
+      },
+      {
+        "from": "SCL",
+        "to": "arduino:A5",
+        "i2c": true
+      },
+      {
+        "from": "SDA",
+        "to": "arduino:A4",
+        "i2c": true
+      },
+      {
+        "from": "CSB",
+        "to": "arduino:GND"
+      }
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -41,9 +93,24 @@
   },
   "sab": {
     "slotKind": 4,
-    "fields": { "f0": "pressure", "f1": "temperature" }
+    "fields": {
+      "f0": "pressure",
+      "f1": "temperature"
+    }
   },
-  "ui": { "svg": "./ms5611.svg", "interactive": [] },
-  "sim": { "runtime": "js", "validation": "inline" },
-  "bounds": { "x": 0, "y": 0, "w": 88, "h": 58 }
+  "ui": {
+    "svg": "./ms5611.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 88,
+    "h": 58
+  },
+  "libraries": []
 }

@@ -122,13 +122,8 @@ export class LEDLogic extends BaseComponent {
      * _simCpu directly.
      */
     private cyclesNow(): number | undefined {
-        try {
-            const svc = (this as any)._boardCyclesNow;
-            if (typeof svc === 'function') {
-                const v = Number(svc());
-                if (Number.isFinite(v)) return v;
-            }
-        } catch { /* fall through */ }
+        const v = this.ctxNowCycles();
+        if (v !== null) return v;
         return (this as any)._simCpu?.cycles;
     }
 

@@ -1,7 +1,9 @@
 {
   "type": "openhw-pcf8574",
   "apiVersion": 1,
-  "capabilities": ["i2c"],
+  "capabilities": [
+    "i2c"
+  ],
   "label": "PCF8574 I2C GPIO Expander",
   "group": "Modules",
   "description": "PCF8574 I2C GPIO Expander — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
@@ -157,7 +159,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -184,5 +185,6 @@
     "y": 0,
     "w": 96,
     "h": 68
-  }
+  },
+  "libraries": []
 }

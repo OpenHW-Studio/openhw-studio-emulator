@@ -1,7 +1,9 @@
 {
   "type": "openhw-mcp23017",
   "apiVersion": 1,
-  "capabilities": ["i2c"],
+  "capabilities": [
+    "i2c"
+  ],
   "label": "MCP23017 GPIO Expander",
   "group": "Modules",
   "description": "MCP23017 GPIO Expander — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
@@ -219,7 +221,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -246,5 +247,6 @@
     "y": 0,
     "w": 110,
     "h": 92
-  }
+  },
+  "libraries": []
 }

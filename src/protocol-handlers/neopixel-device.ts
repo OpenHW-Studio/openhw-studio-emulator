@@ -110,22 +110,16 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         // Pico=125...): the board-type guess below mis-decodes WS2812
         // bit windows on every non-Pico/ESP32 board (16MHz assumed).
         try {
-            const svc = (this as any)._boardCyclesPerUs;
-            const perUs = typeof svc === 'function' ? Number(svc()) : 0;
-            if (Number.isFinite(perUs) && perUs > 0) {
+            const perUs = this.ctxCyclesPerUs();
+            if (perUs !== null) {
                 this.cpuFreqMHz = perUs;
                 this.freqDetected = true;
             }
         } catch { /* keep board guess */ }
 
         if (!this.freqDetected && instances) {
-            // Runner-provided cycles/us wins (ARM runners set
-            // _boardCyclesPerUs = chip MHz: F4 84-180, F1 72, Pico 125).
-            // The type heuristic below assumed every non-Pico/ESP32 board
-            // is a 16MHz AVR — on STM32F4 that made the WS2812 bit
-            // threshold 9 cycles instead of ~95, decoding every bit 1.
-            const svc = Number((this as any)?._boardCyclesPerUs?.());
-            if (Number.isFinite(svc) && svc > 0) {
+            const svc = this.ctxCyclesPerUs();
+            if (svc !== null) {
                 this.cpuFreqMHz = svc;
             } else {
                 // instances may be a Map on the runner fast path — iterate both.
@@ -218,8 +212,8 @@ export class NeoPixelProtocol extends BaseComponent implements NeoPixelEdgeState
         // the first tick arrive before update() ever ran, and the
         // board-type guess (16MHz) mis-decodes every bit window.
         try {
-            const perUs = Number((this as any)._boardCyclesPerUs?.());
-            if (Number.isFinite(perUs) && perUs > 0) {
+            const perUs = this.ctxCyclesPerUs();
+            if (perUs !== null) {
                 this.cpuFreqMHz = perUs;
                 this.freqDetected = true;
             }

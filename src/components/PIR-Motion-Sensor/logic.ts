@@ -46,8 +46,8 @@ export class PIRLogic extends BaseComponent {
             this.propagatePin('OUT', currentV, currentWires, allComponentsInstances);
         }
         const boardPin = this.getConnectedBoardPin();
-        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-            (this as any)._driveBoardPin(boardPin, isMotion);
+        if (boardPin && this.ctxDrivePin(boardPin, isMotion)) {
+            // driven via ComponentContext or _driveBoardPin
         } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
             (this as any)._setAvrPinDirect(boardPin, isMotion);
         }
@@ -55,13 +55,8 @@ export class PIRLogic extends BaseComponent {
 
     public getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('OUT');
-                if (pin) { (this as any)._connectedPin = pin; return pin; }
-            }
-        } catch { /* fall through to legacy scan */ }
+        const pin = this.ctxNetOf('OUT');
+        if (pin) { (this as any)._connectedPin = pin; return pin; }
         const runner = this._simCpu?._avrRunner;
         if (runner?.currentWires) {
             for (const wire of runner.currentWires) {
@@ -108,8 +103,8 @@ export class PIRLogic extends BaseComponent {
             const isHigh = voltage > 1.8;
 
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }

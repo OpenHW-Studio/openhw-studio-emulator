@@ -1,7 +1,9 @@
 {
   "type": "openhw-ds3231",
   "apiVersion": 1,
-  "capabilities": ["i2c"],
+  "capabilities": [
+    "i2c"
+  ],
   "label": "DS3231 Precision RTC",
   "group": "Sensors",
   "description": "DS3231 Precision RTC — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
@@ -96,7 +98,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -123,5 +124,6 @@
     "y": 0,
     "w": 96,
     "h": 62
-  }
+  },
+  "libraries": []
 }

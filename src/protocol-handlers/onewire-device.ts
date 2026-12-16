@@ -47,11 +47,7 @@ export class OneWireProtocol extends BaseComponent {
     // to its 16 MHz legacy. Presence/slot holds are expressed in µs, so the
     // model behaves identically on Pico (150/200 cyc/µs) as on Uno (16).
     private owCpus(): number {
-        try {
-            const f = (this as any)._boardCyclesPerUs;
-            if (typeof f === 'function') return Number(f()) || 16;
-        } catch { /* fall through */ }
-        return 16;
+        return this.ctxCyclesPerUs() ?? 16;
     }
 
     isBusy(): boolean {
@@ -90,14 +86,11 @@ export class OneWireProtocol extends BaseComponent {
                 }
             }
         } catch { /* fall through */ }
-        // Runner-agnostic net query next (plan §5.3); legacy scan below.
+        // Runner-agnostic net query next (v1 ctx.netOf -> _boardNetOf); legacy scan below.
         try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                for (const pn of ['DQ', 'DATA']) {
-                    const pin = netOf(pn);
-                    if (pin) { this._boardPin = pin; return pin; }
-                }
+            for (const pn of ['DQ', 'DATA']) {
+                const pin = this.ctxNetOf(pn);
+                if (pin) { this._boardPin = pin; return pin; }
             }
         } catch { /* fall through to legacy scan */ }
 
@@ -135,13 +128,9 @@ export class OneWireProtocol extends BaseComponent {
         const isHigh = voltage > 1.8;
         // Board drive via the bus service when available (plan §5.3);
         // legacy AVR-only path otherwise.
-        if (this._driveBoardPin) {
-            const boardPin = this.getBoardPin();
-            if (boardPin) {
-                this._driveBoardPin(boardPin, isHigh);
-            } else {
-                if (this._simUpdatePhysics) this._simUpdatePhysics();
-            }
+        const boardPin = this.getBoardPin();
+        if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+            // driven via ComponentContext or _driveBoardPin
         } else if (this._setAvrPinDirect) {
             const boardPin = this.getBoardPin();
             if (boardPin) {
@@ -193,8 +182,8 @@ export class OneWireProtocol extends BaseComponent {
     private takeOwnReleaseEchoCredit(): boolean {
         if (this.ownReleaseEchoCount <= 0) return false;
         try {
-            const now = Number((this as any)._boardCyclesNow?.());
-            if (Number.isFinite(now) && this.ownReleaseEchoArmedCycle >= 0) {
+            const now = this.ctxNowCycles();
+            if (now !== null && this.ownReleaseEchoArmedCycle >= 0) {
                 const delta = now - this.ownReleaseEchoArmedCycle;
                 // Same-cycle guard: credits armed by THIS dispatch's own
                 // slot-entry release (WriteBit releases, then the paired
@@ -224,7 +213,7 @@ export class OneWireProtocol extends BaseComponent {
         this._drivingBus = false;
         if (wasDriving) {
             this.ownReleaseEchoCount = 2;
-            try { this.ownReleaseEchoArmedCycle = Number((this as any)._boardCyclesNow?.()) || 0; } catch { this.ownReleaseEchoArmedCycle = -1; }
+            this.ownReleaseEchoArmedCycle = this.ctxNowCycles() ?? -1;
         }
         // Release always ends our low pulse — clear the slot flag too.
         // ARM runners inject model-driven DQ into the engine IN latch
@@ -236,12 +225,11 @@ export class OneWireProtocol extends BaseComponent {
         this.sendingBit = false;
         this.setPinVoltage(pinId, 5.0);
         // Restore bus to HIGH and notify runner (bus service first).
-        if (this._driveBoardPin) {
-            const boardPin = this.getBoardPin();
-            if (boardPin) this._driveBoardPin(boardPin, true);
-        } else if (this._setAvrPinDirect) {
-            const boardPin = this.getBoardPin();
-            if (boardPin) this._setAvrPinDirect(boardPin, true);
+        const releaseBoardPin = this.getBoardPin();
+        if (releaseBoardPin && this.ctxDrivePin(releaseBoardPin, true)) {
+            // driven via ComponentContext or _driveBoardPin
+        } else if (this._setAvrPinDirect && releaseBoardPin) {
+            this._setAvrPinDirect(releaseBoardPin, true);
         }
         if (this._simUpdatePhysics) this._simUpdatePhysics();
     }
@@ -254,10 +242,10 @@ export class OneWireProtocol extends BaseComponent {
     private scheduleAt(stampCycles: any, offsetUs: number, cb: () => void) {
         const cpu = this.owCpus();
         const stamp = Number(stampCycles);
-        const nowFn = (this as any)._boardCyclesNow;
-        if (Number.isFinite(stamp) && typeof nowFn === 'function') {
+        const now = this.ctxNowCycles();
+        if (Number.isFinite(stamp) && now !== null) {
             try {
-                const delay = Math.max(0, Math.floor(stamp + offsetUs * cpu - Number(nowFn())));
+                const delay = Math.max(0, Math.floor(stamp + offsetUs * cpu - now));
                 this.schedule(cb, delay);
                 return;
             } catch { /* fall through */ }
@@ -266,12 +254,7 @@ export class OneWireProtocol extends BaseComponent {
     }
 
     private schedule(cb: () => void, delayCycles: number) {
-        // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
-        // fallback. Identical timing either way on AVR.
-        try {
-            const sched = (this as any)._scheduleBoardCycles;
-            if (typeof sched === 'function') { sched(cb, delayCycles); return; }
-        } catch { /* fall through */ }
+        if (this.ctxScheduleCycles(delayCycles, cb)) return;
         const simCpu = (this as any)._simCpu;
         if (simCpu && typeof simCpu.addClockEvent === 'function') {
             simCpu.addClockEvent(cb, delayCycles);

@@ -70,14 +70,8 @@ export class Logic extends BaseComponent {
     private driveDout(voltage: number) {
         this.setPinVoltage('DOUT', voltage);
         const isHigh = voltage > 1.8;
-        let boardPin: string | null = null;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') boardPin = netOf('DOUT');
-        } catch { /* ignore */ }
-        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-            (this as any)._driveBoardPin(boardPin, isHigh);
-        }
+        const boardPin = this.ctxNetOf('DOUT');
+        if (boardPin) this.ctxDrivePin(boardPin, isHigh);
         (this as any)._simUpdatePhysics?.();
     }
 

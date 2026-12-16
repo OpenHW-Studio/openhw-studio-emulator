@@ -137,7 +137,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -165,5 +164,11 @@
     "y": 0,
     "w": 150,
     "h": 84
-  }
+  },
+  "apiVersion": 1,
+  "capabilities": [
+    "i2c",
+    "camera"
+  ],
+  "libraries": []
 }

@@ -14,13 +14,9 @@ export class DFlipFlopRLogic extends BaseComponent {
         this.setPin('Q', q ? 5.0 : 0.0);
         this.setPin('Qbar', qbar ? 5.0 : 0.0);
         try {
-            const drive = (this as any)._driveBoardPin;
-            const pinFor = (this as any)._boardPinFor ?? (this as any)._boardNetOf;
-            if (typeof drive === 'function' && typeof pinFor === 'function') {
-                const bpQ = pinFor('Q');
-                if (bpQ) drive(bpQ, q);
-                const bpQb = pinFor('Qbar');
-                if (bpQb) drive(bpQb, qbar);
+            const bpQ = (this as any)._boardPinFor?.('Q') ?? this.ctxNetOf('Q');
+            const bpQb = (this as any)._boardPinFor?.('Qbar') ?? this.ctxNetOf('Qbar');
+            if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
                 (this as any)._drivingBus = true;
                 (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
             }
@@ -98,13 +94,9 @@ export class DFlipFlopRLogic extends BaseComponent {
         // runners own board nets there; propagatePin only sets model
         // pin voltages, so guest digitalRead saw a permanent 0).
         try {
-            const drive = (this as any)._driveBoardPin;
-            const pinFor = (this as any)._boardPinFor ?? (this as any)._boardNetOf;
-            if (typeof drive === 'function' && typeof pinFor === 'function') {
-                const bpQ = pinFor('Q');
-                if (bpQ) drive(bpQ, q);
-                const bpQb = pinFor('Qbar');
-                if (bpQb) drive(bpQb, qbar);
+            const bpQ = (this as any)._boardPinFor?.('Q') ?? this.ctxNetOf('Q');
+            const bpQb = (this as any)._boardPinFor?.('Qbar') ?? this.ctxNetOf('Qbar');
+            if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
                 (this as any)._drivingBus = true;
                 (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
             }

@@ -1,7 +1,10 @@
 {
   "type": "openhw-st7735",
   "apiVersion": 1,
-  "capabilities": ["spi", "display"],
+  "capabilities": [
+    "spi",
+    "display"
+  ],
   "label": "ST7735 SPI TFT 128x160",
   "group": "Displays",
   "description": "ST7735 SPI TFT 128x160 — deterministic simulated peripheral with host-bridge I/O (no hardware required).",
@@ -92,7 +95,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [],
     "arduino": {
       "globals": "",
       "setup": "",
@@ -119,5 +121,6 @@
     "y": 0,
     "w": 104,
     "h": 72
-  }
+  },
+  "libraries": []
 }

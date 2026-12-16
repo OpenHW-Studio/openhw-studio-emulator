@@ -1,7 +1,9 @@
 {
   "type": "openhw-bmp180-breakout",
   "apiVersion": 1,
-  "capabilities": ["i2c"],
+  "capabilities": [
+    "i2c"
+  ],
   "label": "BMP180 Pressure Sensor Breakout",
   "group": "Sensors",
   "description": "A breakout board for the Bosch BMP180 digital pressure and temperature sensor.",
@@ -72,9 +74,6 @@
     ]
   },
   "autocoding": {
-    "libraries": [
-      "Adafruit BMP085 Library"
-    ],
     "arduino": {
       "globals": "#include <Wire.h>\n#include <Adafruit_BMP085.h>\nAdafruit_BMP085 bmp_${COMP_SUFFIX};",
       "setup": "if (!bmp_${COMP_SUFFIX}.begin()) {\n  Serial.println(\"Could not find a valid BMP085 sensor, check wiring!\");\n  while (1) {}\n}",
@@ -105,5 +104,8 @@
     "y": 0,
     "w": 72,
     "h": 50
-  }
+  },
+  "libraries": [
+    "Adafruit BMP085 Library"
+  ]
 }

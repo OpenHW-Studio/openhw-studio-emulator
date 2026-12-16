@@ -1,7 +1,10 @@
 {
   "type": "openhw-servo",
   "apiVersion": 1,
-  "capabilities": ["pwm", "physics"],
+  "capabilities": [
+    "pwm",
+    "physics"
+  ],
   "label": "Servo Motor",
   "description": "Hobby servo motor with precise angular position control (0–180°) via PWM signal. Operates at 5 V; signal pulse width of 1–2 ms controls the shaft angle.",
   "group": "Actuators",
@@ -55,10 +58,6 @@
     "externalVoltage": "5.0"
   },
   "autocoding": {
-    "libraries": [
-      "Servo",
-      "ESP32Servo"
-    ],
     "arduino": {
       "globals": "#include <Servo.h>\nServo myServo_${COMP_SUFFIX};",
       "setup": "myServo_${COMP_SUFFIX}.attach(${PWM});\nmyServo_${COMP_SUFFIX}.write(0);\ndelay(500);\nSerial.begin(9600);\nSerial.println(\"Servo Motor Ready\");",
@@ -115,5 +114,9 @@
     "y": 0,
     "w": 248.3,
     "h": 180.6
-  }
+  },
+  "libraries": [
+    "Servo",
+    "ESP32Servo"
+  ]
 }

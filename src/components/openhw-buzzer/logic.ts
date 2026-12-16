@@ -92,8 +92,8 @@ export class BuzzerLogic extends PWMProtocol {
         // 16MHz AVR threshold (1.6M) while a single Pico tick is ~2M steps:
         // the buzzer was declared silent on every tick and never settled,
         // even with a continuous 2kHz signal on its pin.
-        const cyclesPerUs = Number((this as any)._boardCyclesPerUs?.());
-        const effectiveHz = (Number.isFinite(cyclesPerUs) && cyclesPerUs > 0)
+        const cyclesPerUs = this.ctxCyclesPerUs();
+        const effectiveHz = cyclesPerUs !== null
             ? cyclesPerUs * 1_000_000
             : cpuHz;
         const lastEdgeCycle: number = (this as any)._lastEdgeCycle || 0;

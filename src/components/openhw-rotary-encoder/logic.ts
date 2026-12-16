@@ -55,13 +55,8 @@ export class RotaryEncoderLogic extends BaseComponent {
     // AVR pin from _lastDrivenVoltage for components exposing this method
     // (same contract as DHT22).
     private getConnectedBoardPin(): string | null {
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('SW');
-                if (pin) return pin;
-            }
-        } catch { /* fall through to wire scan */ }
+        const pin = this.ctxNetOf('SW');
+        if (pin) return pin;
         try {
             const runner = (this as any)._simCpu?._avrRunner;
             const wires = runner?.currentWires;
@@ -88,8 +83,8 @@ export class RotaryEncoderLogic extends BaseComponent {
             (this as any)._drivingBus = true;
             (this as any)._lastDrivenVoltage = isHigh ? 5.0 : 0.0;
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }

@@ -76,15 +76,10 @@ export class IRReceiverLogic extends PulseProtocol {
 
     public getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                for (const pn of ['OUT', 'R']) {
-                    const pin = netOf(pn);
-                    if (pin) { (this as any)._connectedPin = pin; return pin; }
-                }
-            }
-        } catch { /* fall through to legacy scan */ }
+        for (const pn of ['OUT', 'R']) {
+            const pin = this.ctxNetOf(pn);
+            if (pin) { (this as any)._connectedPin = pin; return pin; }
+        }
         const runner = (this as any)._simCpu?._avrRunner;
         if (runner?.currentWires) {
             for (const wire of runner.currentWires) {
@@ -125,8 +120,8 @@ export class IRReceiverLogic extends PulseProtocol {
         this.pulseEdges++;
         const boardPin = this.getConnectedBoardPin();
         this.pulsePin = boardPin;
-        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-            (this as any)._driveBoardPin(boardPin, isHigh);
+        if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+            // driven via ComponentContext or _driveBoardPin
         } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
             (this as any)._setAvrPinDirect(boardPin, isHigh);
         }
@@ -139,19 +134,8 @@ export class IRReceiverLogic extends PulseProtocol {
     private transmitNEC(code: number) {
         // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
         // fallback; wall-clock timeout last. Identical pulse order either way.
-        const sched = (this as any)._scheduleBoardCycles;
         const cpu = (this as any)._simCpu;
-        // Microsecond → step-domain scale. This used to be the AVR constant
-        // 16, which made every NEC pulse 7.8x too short on RP2040 (200 MHz)
-        // and 9.4x on RP2350 (150 MHz) — the receiver's own popup path still
-        // "worked" because nothing on AVR decoded the widths, but a Pico
-        // guest saw a ~1.2 ms leader instead of 9 ms.
-        let cyclesPerUs = 16;
-        try {
-            const f = (this as any)._boardCyclesPerUs;
-            const v = typeof f === 'function' ? Number(f()) : 0;
-            if (Number.isFinite(v) && v > 0) cyclesPerUs = v;
-        } catch { /* fall back to AVR scale */ }
+        const cyclesPerUs = this.ctxCyclesPerUs() ?? 16;
         const pulses: { isHigh: boolean; durationUs: number }[] = [];
 
         // 1. Leader pulse: 9000us mark (LOW), 4500us space (HIGH)
@@ -174,14 +158,14 @@ export class IRReceiverLogic extends PulseProtocol {
         pulses.push({ isHigh: true, durationUs: 1000 });
 
         // Schedule pulse train using board clock service, CPU clock events or fallback timeout
-        if (typeof sched === 'function') {
+        if (typeof this._componentContext?.engine?.schedule === 'function' || typeof (this as any)._scheduleBoardCycles === 'function') {
             let accumulatedCycles = 0;
             for (const p of pulses) {
                 const targetCycles = accumulatedCycles;
                 const v = p.isHigh ? 5.0 : 0.0;
-                sched(() => {
+                this.ctxScheduleCycles(targetCycles, () => {
                     this.driveOut(v);
-                }, targetCycles);
+                });
                 accumulatedCycles += Math.round(p.durationUs * cyclesPerUs);
             }
             sched(() => {

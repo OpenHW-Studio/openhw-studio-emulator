@@ -264,6 +264,91 @@ export class BaseComponent implements IComponent {
         }
     }
 
+    // --- Unified ComponentContext helpers (v1-first, legacy _board* fallback) ---
+    protected ctxNetOf(pin: string): string | null {
+        try {
+            if (typeof this._componentContext?.netOf === 'function') {
+                return this._componentContext.netOf(pin) ?? null;
+            }
+            if (typeof (this as any)._boardNetOf === 'function') {
+                return (this as any)._boardNetOf(pin) ?? null;
+            }
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    protected ctxDrivePin(boardPin: string, high: boolean): boolean {
+        try {
+            if (typeof this._componentContext?.engine?.drivePin === 'function') {
+                this._componentContext.engine.drivePin(boardPin, high);
+                return true;
+            }
+            if (typeof (this as any)._driveBoardPin === 'function') {
+                (this as any)._driveBoardPin(boardPin, high);
+                return true;
+            }
+        } catch { /* ignore */ }
+        return false;
+    }
+
+    protected ctxNowCycles(): number | null {
+        try {
+            if (typeof this._componentContext?.engine?.nowCycles === 'function') {
+                const n = Number(this._componentContext.engine.nowCycles());
+                if (Number.isFinite(n)) return n;
+            }
+            if (typeof (this as any)._boardCyclesNow === 'function') {
+                const n = Number((this as any)._boardCyclesNow());
+                if (Number.isFinite(n)) return n;
+            }
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    protected ctxCyclesPerUs(): number | null {
+        try {
+            const eng = this._componentContext?.engine;
+            if (eng && typeof eng.nowCycles === 'function' && typeof eng.nowUs === 'function') {
+                const c = Number(eng.nowCycles());
+                const u = Number(eng.nowUs());
+                if (Number.isFinite(c) && Number.isFinite(u) && c > 0 && u > 0) return c / u;
+            }
+            if (typeof (this as any)._boardCyclesPerUs === 'function') {
+                const v = Number((this as any)._boardCyclesPerUs());
+                if (Number.isFinite(v) && v > 0) return v;
+            }
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    protected ctxTimeMs(): number | null {
+        try {
+            if (typeof this._componentContext?.engine?.nowUs === 'function') {
+                const u = Number(this._componentContext.engine.nowUs());
+                if (Number.isFinite(u) && u >= 0) return u / 1000;
+            }
+            if (typeof (this as any)._boardTimeMs === 'function') {
+                const ms = Number((this as any)._boardTimeMs());
+                if (Number.isFinite(ms) && ms >= 0) return ms;
+            }
+        } catch { /* ignore */ }
+        return null;
+    }
+
+    protected ctxScheduleCycles(delayCycles: number, cb: () => void): boolean {
+        try {
+            if (typeof this._componentContext?.engine?.schedule === 'function') {
+                this._componentContext.engine.schedule(delayCycles, cb);
+                return true;
+            }
+            if (typeof (this as any)._scheduleBoardCycles === 'function') {
+                (this as any)._scheduleBoardCycles(cb, delayCycles);
+                return true;
+            }
+        } catch { /* ignore */ }
+        return false;
+    }
+
     // --- T1 gated telemetry hooks (called ONLY when telemetryEnabled) ---
     // Base-class protocol entry points route through these so subclass
     // overrides (onI2CByte/onSPIByte/...) never pay telemetry cost when off.
