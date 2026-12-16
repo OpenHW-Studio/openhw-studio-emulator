@@ -16,6 +16,8 @@ export { default as openhwPicoW } from './openhw-pico-w/index';
 export { default as openhwPico2W } from './openhw-pico-2-w/index';
 export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
+export { default as openhwPicoW6300 } from './openhw-pico-w6300/index';
+export { default as openhwPico2W6300 } from './openhw-pico-2-w6300/index';
 // RP2354B (Clintech Pico class) — bare board, no radio/ethernet sub-components;
 // frontend pico-runner selects RP2354B silicon via pico-emu chip=4. UI-only shell.
 export { default as openhwPico2354b } from './openhw-pico-2354b/index';

@@ -125,9 +125,11 @@ import sym_pico from "./openhw-pico/schematic";
 import sym_pico_2 from "./openhw-pico-2/schematic";
 import sym_pico_2_eth from "./openhw-pico-2-eth/schematic";
 import sym_pico_2_w from "./openhw-pico-2-w/schematic";
+import sym_pico_2_w6300 from "./openhw-pico-2-w6300/schematic";
 import sym_pico_2354b from "./openhw-pico-2354b/schematic";
 import sym_pico_eth from "./openhw-pico-eth/schematic";
 import sym_pico_w from "./openhw-pico-w/schematic";
+import sym_pico_w6300 from "./openhw-pico-w6300/schematic";
 import sym_potentiometer from "./openhw-potentiometer/schematic";
 import sym_power_supply from "./openhw-power-supply/schematic";
 import sym_pushbutton from "./openhw-pushbutton/schematic";
@@ -308,9 +310,11 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-pico-2": sym_pico_2,
   "openhw-pico-2-eth": sym_pico_2_eth,
   "openhw-pico-2-w": sym_pico_2_w,
+  "openhw-pico-2-w6300": sym_pico_2_w6300,
   "openhw-pico-2354b": sym_pico_2354b,
   "openhw-pico-eth": sym_pico_eth,
   "openhw-pico-w": sym_pico_w,
+  "openhw-pico-w6300": sym_pico_w6300,
   "openhw-potentiometer": sym_potentiometer,
   "openhw-power-supply": sym_power_supply,
   "openhw-pushbutton": sym_pushbutton,
