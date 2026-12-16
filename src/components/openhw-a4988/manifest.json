@@ -1,5 +1,7 @@
 {
     "type": "openhw-a4988",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "A4988 Stepper Driver",
     "group": "Actuators",
     "w": 120,

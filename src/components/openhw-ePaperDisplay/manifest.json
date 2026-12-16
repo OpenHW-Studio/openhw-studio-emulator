@@ -1,5 +1,7 @@
 {
     "type": "openhw-ePaperDisplay",
+    "apiVersion": 1,
+    "capabilities": ["spi", "display"],
     "label": "2.9\" e-Paper Display (beta)",
     "group": "Displays",
     "w": 220,

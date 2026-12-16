@@ -1,5 +1,7 @@
 {
     "type": "logic-d-flipflop",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "D Flip-Flop",
     "description": "Edge-triggered D Flip-Flop. On the rising edge of CLK, Q captures the value of D. Qbar is the complement of Q.",
     "group": "Logic",

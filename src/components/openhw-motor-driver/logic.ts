@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { StepContext } from '../../core/types';
 
 export class MotorDriverLogic extends BaseComponent {
     private pinData: Record<string, { lastState: boolean, lastCycle: number, highCycles: number }> = {};
@@ -8,6 +9,15 @@ export class MotorDriverLogic extends BaseComponent {
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = {};
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.pinData = {};
+        this.pwmVoltages = {};
+        this.lastUpdateCycle = 0;
         this.state = {};
     }
 
@@ -27,12 +37,12 @@ export class MotorDriverLogic extends BaseComponent {
         if (!meta || typeof meta.dutyCycle !== 'number') return;
         const v = Math.max(0, Math.min(1.0, meta.dutyCycle)) * 5.0;
         this.pwmVoltages[pinId] = v;
-        this.setPinVoltage(pinId, v);
+        this.setPin(pinId, v);
     }
 
     private getAverageVoltage(pinId: string, currentCycles: number, elapsedCycles: number): number {
         const data = this.pinData[pinId];
-        if (!data) return this.getPinVoltage(pinId);
+        if (!data) return this.getPin(pinId);
 
         let highCyclesToCount = data.highCycles;
         if (data.lastState) {
@@ -42,7 +52,7 @@ export class MotorDriverLogic extends BaseComponent {
         data.highCycles = 0;
         data.lastCycle = currentCycles;
 
-        if (elapsedCycles <= 0) return this.getPinVoltage(pinId);
+        if (elapsedCycles <= 0) return this.getPin(pinId);
 
         let dutyCycle = highCyclesToCount / elapsedCycles;
         dutyCycle = Math.max(0, Math.min(1, dutyCycle));
@@ -53,7 +63,19 @@ export class MotorDriverLogic extends BaseComponent {
         return dutyCycle * 5.0; // Assume 5V logic range
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         const elapsedCycles = time - this.lastUpdateCycle;
@@ -66,11 +88,11 @@ export class MotorDriverLogic extends BaseComponent {
         const in2 = this.getAverageVoltage('IN2', time, elapsedCycles) > 2.5;
 
         if (ena > 0.5) {
-            this.setPinVoltage('OUT1', in1 ? ena : 0);
-            this.setPinVoltage('OUT2', in2 ? ena : 0);
+            this.setPin('OUT1', in1 ? ena : 0);
+            this.setPin('OUT2', in2 ? ena : 0);
         } else {
-            this.setPinVoltage('OUT1', 0);
-            this.setPinVoltage('OUT2', 0);
+            this.setPin('OUT1', 0);
+            this.setPin('OUT2', 0);
         }
 
         const enb = Math.max(0, this.getAverageVoltage('ENB', time, elapsedCycles) || 0);
@@ -78,17 +100,17 @@ export class MotorDriverLogic extends BaseComponent {
         const in4 = this.getAverageVoltage('IN4', time, elapsedCycles) > 2.5;
 
         if (enb > 0.5) {
-            this.setPinVoltage('OUT3', in3 ? enb : 0);
-            this.setPinVoltage('OUT4', in4 ? enb : 0);
+            this.setPin('OUT3', in3 ? enb : 0);
+            this.setPin('OUT4', in4 ? enb : 0);
         } else {
-            this.setPinVoltage('OUT3', 0);
-            this.setPinVoltage('OUT4', 0);
+            this.setPin('OUT3', 0);
+            this.setPin('OUT4', 0);
         }
 
-        if (this.getPinVoltage('12V') > 7) {
-            this.setPinVoltage('5V', 5.0);
+        if (this.getPin('12V') > 7) {
+            this.setPin('5V', 5.0);
         } else {
-            this.setPinVoltage('5V', 0);
+            this.setPin('5V', 0);
         }
 
         this.setState({

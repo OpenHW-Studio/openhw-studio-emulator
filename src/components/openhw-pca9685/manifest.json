@@ -1,5 +1,7 @@
 {
     "type": "openhw-pca9685",
+    "apiVersion": 1,
+    "capabilities": ["i2c", "pwm"],
     "label": "Servo Pi HAT",
     "group": "Actuators",
     "w": 180,

@@ -2,6 +2,7 @@ import { createValidationIssue } from '../component-schema.js';
 import { WasmComponent } from '../WasmComponent';
 import { I2cBusFramer } from '../../protocol-handlers/index';
 import { ssd1306GlueLoader } from './glue';
+import type { StepContext } from '../../core/types';
 
 // §12.4 WASM-heavy layout (same as ILI9341): `extends WasmComponent`
 // DIRECTLY + an owned I2cBusFramer for pure address/buffer bookkeeping.
@@ -95,6 +96,89 @@ export class SSD1306Logic extends WasmComponent {
       vramDirty: false,
       updateCount: 0,
     };
+  }
+
+  // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+  // VRAM (JS-owned) cleared to blank; vramDirty + the existing markCoreDirty()
+  // (glue markDirty) queue a full redraw through the normal 60 FPS gate.
+  // The WASM core exposes markDirty only — no reset export in glue/core-rs —
+  // so core-side state is unreachable for reset; JS reference state above is
+  // authoritative after reset (same contract as the JS fallback path).
+  // IDisplayRenderer mapping (render-worker, not restructured): mount =
+  // DISPLAY_MOUNT from ui.tsx, paint = DisplayFrame carrying this VRAM/state,
+  // unmount = DISPLAY_UNMOUNT; this class is the frame source.
+  reset(): void {
+    super.reset();
+    this.vram.fill(0);
+    this.awaitingControlByte = true;
+    this.isDataMode = false;
+    this.burstMode = false;
+    this.addressingMode = 2;
+    this.pageStart = 0;
+    this.pageEnd = 7;
+    this.colStart = 0;
+    this.colEnd = 127;
+    this.page = 0;
+    this.column = 0;
+    this.displayOn = true;
+    this.invert = false;
+    this.allOn = false;
+    this.contrast = 0x7F;
+    this.displayStartLine = 0;
+    this.segmentRemap = false;
+    this.multiplexRatio = 63;
+    this.comScanDir = false;
+    this.displayOffset = 0;
+    this.comConfig = 0x12;
+    this.pendingCommand = 0;
+    this.pendingArgs = 0;
+    this.args = [];
+    this.vramDirty = true;
+    this.stateUpdateCount = 0;
+    this.lastUpdateCycle = 0;
+    this.cycleCount = 0;
+    this.i2c = new I2cBusFramer(this.i2cAddr, {
+      onWriteRegister: (reg, data) => this.i2cWriteRegister(reg, data),
+      onReadRequest: (reg, count) => this.i2cReadRequest(reg, count),
+      onStop: () => { this.awaitingControlByte = true; },
+    });
+    this.state = {
+      ...this.state,
+      i2cAddress: this.i2cAddr,
+      i2cRxBytes: 0,
+      i2cTxBytes: 0,
+      lastRegister: null,
+      lastWriteData: [],
+      lastReadData: [],
+      vram: this.vram,
+      invert: false,
+      allOn: false,
+      displayOn: true,
+      displayStartLine: 0,
+      segmentRemap: false,
+      comScanDir: false,
+      displayOffset: 0,
+      vramDirty: false,
+      updateCount: 0,
+    };
+    this.markCoreDirty();
+  }
+
+  // Phase 3 v1: StepContext unwrap; legacy positional calls pass through unchanged.
+  update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any, legacyInstances?: any): void {
+    const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+    const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+    let wires: any = legacyWires;
+    if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+    else if (ctx && (ctx as any).wires instanceof Map) {
+      wires = [];
+      for (const endpoints of (ctx as any).wires.values()) {
+        const list = [...endpoints];
+        for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+      }
+    }
+    const instances: any = ctx ? (ctx.peers ?? legacyInstances) : legacyInstances;
+    super.update(cpuCycles, wires, instances);
   }
 
   // ── Runner entry points (SINGLE dispatch owner) ────────────────

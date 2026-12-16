@@ -1,5 +1,7 @@
 {
   "type": "openhw-cc1101",
+  "apiVersion": 1,
+  "capabilities": ["spi"],
   "label": "CC1101",
   "group": "Network",
   "description": "Sub-GHz RF Transceiver module.",

@@ -26,10 +26,20 @@ export class ULN2003Logic extends BaseComponent {
         this.state = { ...this.state, phase: 0, phaseIndex: -1, steps: 0, direction: 0, angle: 0, enabled: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.phaseIndex = -1;
+        this.steps = 0;
+        this.direction = 0;
+        this.angle = 0;
+        this.state = { ...this.state, phase: 0, phaseIndex: -1, steps: 0, direction: 0, angle: 0, enabled: false };
+    }
+
     onPinStateChange(pinId: string): void {
         if (!/^IN[1-4]$/.test(pinId)) return;
         let pattern = 0;
-        for (let i = 0; i < 4; i++) pattern |= (this.getPinVoltage(`IN${i + 1}`) > 2.5 ? 1 : 0) << i;
+        for (let i = 0; i < 4; i++) pattern |= (this.getPin(`IN${i + 1}`) > 2.5 ? 1 : 0) << i;
         const index = this.sequence.indexOf(pattern);
         if (index < 0) return; // coils off or illegal pattern: no step
         if (this.phaseIndex < 0) {

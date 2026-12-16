@@ -1,5 +1,7 @@
 {
     "type": "openhw-photodiode",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Photodiode",
     "group": "Sensors",
     "w": 15,

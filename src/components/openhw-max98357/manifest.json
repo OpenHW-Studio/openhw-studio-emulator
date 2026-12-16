@@ -1,5 +1,7 @@
 {
   "type": "openhw-max98357",
+  "apiVersion": 1,
+  "capabilities": ["i2s"],
   "label": "MAX98357 I2S Amp",
   "group": "Audio",
   "description": "I2S 3W Class D Amplifier",

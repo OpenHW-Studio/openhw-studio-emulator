@@ -1,5 +1,7 @@
 {
     "type": "openhw-diode",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Diode",
     "group": "Basic",
     "w": 60,

@@ -1,5 +1,7 @@
 {
   "type": "openhw-sht31",
+  "apiVersion": 1,
+  "capabilities": ["i2c"],
   "label": "SHT31 Temp/Humidity",
   "group": "Sensors",
   "description": "SHT31 Temp/Humidity — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

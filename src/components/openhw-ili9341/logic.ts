@@ -2,6 +2,7 @@ import type { BaseComponent } from '../BaseComponent';
 import { WasmComponent } from '../WasmComponent';
 import { SpiBusFramer } from '../../protocol-handlers/index';
 import { ili9341GlueLoader } from './glue';
+import type { StepContext } from '../../core/types';
 
 // §12.4 WASM-heavy layout: `extends WasmComponent` DIRECTLY + an owned
 // SpiBusFramer for pure CS/frame bookkeeping. WASM owns COMPUTE
@@ -73,6 +74,69 @@ export class ILI9341Logic extends WasmComponent {
             spiRxBytes: 0, spiTxBytes: 0, csActive: false,
             lastCommand: null, lastFrame: [], lastResponse: [],
         };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // VRAM cleared to blank + vramDirty + the existing markCoreDirty(true)
+    // queue a full redraw — mirrors the RESET-pin handler above exactly.
+    // The WASM core exposes markDirty/setWindow/ramwr/DMA only — no reset
+    // export in glue/core-rs — so the core framebuffer pool is unreachable
+    // for reset; JS VRAM/window state restored here is authoritative.
+    // IDisplayRenderer mapping (render-worker, not restructured): mount =
+    // DISPLAY_MOUNT from ui.tsx, paint = DisplayFrame carrying this VRAM
+    // (getSyncState buffer), unmount = DISPLAY_UNMOUNT; frame source only.
+    reset(): void {
+        super.reset();
+        this.currentCommand = 0;
+        this.colStart = 0;
+        this.colEnd = 239;
+        this.rowStart = 0;
+        this.rowEnd = 319;
+        this.currentX = 0;
+        this.currentY = 0;
+        this.params = [];
+        this.secondByte = false;
+        this.firstByteValue = 0;
+        this.vram.fill(0);
+        this.vramDirty = true;
+        this.lastSync = 0;
+        this.lastSyncCycles = 0;
+        this.powerOn = true;
+        this.writeCount = 0;
+        this.madctl = 0x48;
+        this.vccDetected = true;
+        this.powerOffCountdown = 0;
+        this.ramwrPending = null;
+        this.spi = new SpiBusFramer('CS', true, {
+            onByte: (byte, index) => this.spiByteIn(byte, index),
+            onAssert: () => this.spiAssert(),
+            onDeassert: (meta) => this.spiDeassert(meta),
+        });
+        this.state = {
+            ...this.state,
+            buffer: this.vram, powerOn: true, t: 0,
+            spiFrames: [], compactSnapshot: null,
+            spiRxBytes: 0, spiTxBytes: 0, csActive: false,
+            lastCommand: null, lastFrame: [], lastResponse: [],
+        };
+        this.markCoreDirty(true);
+    }
+
+    // Phase 3 v1: StepContext unwrap; legacy positional calls pass through unchanged.
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any, legacyInstances?: any): void {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let wires: any = legacyWires;
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances) : legacyInstances;
+        super.update(cpuCycles, wires, instances);
     }
 
     // ── Runner entry points (SINGLE dispatch owner) ────────────────

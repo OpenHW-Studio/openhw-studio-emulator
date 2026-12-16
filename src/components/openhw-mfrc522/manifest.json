@@ -1,5 +1,7 @@
 {
   "type": "openhw-mfrc522",
+  "apiVersion": 1,
+  "capabilities": ["spi"],
   "label": "MFRC522 RFID Reader",
   "group": "Sensors",
   "description": "SPI-based RFID reader operating at 13.56 MHz. Reads Mifare Classic 1K cards and key fobs.",

@@ -374,6 +374,42 @@ export class SDCardLogic extends WasmComponent {
         this.writeState = null;
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.powered = false;
+        this.csHigh = true;
+        this.mounted = String(this.manifest?.attrs?.mounted ?? 'true') !== 'false';
+        this.resetSpiTransactionState();
+        this.bytesIn = 0;
+        this.bytesOut = 0;
+        this.lastActivityAt = 0;
+        this.lastActivityCycles = 0;
+        this.storage.fill(0xff);
+        this.formatFatImage();
+        this.files.clear();
+        this.writeShadowFile('/README.TXT', this.textEncoder.encode('OpenHW virtual SD card\n'));
+        this.state = {
+            ...this.state,
+            mounted: this.mounted,
+            powered: false,
+            selected: false,
+            activity: false,
+            backend: this.backendName,
+            fsReady: this.littleFsReady,
+            fileCount: this.files.size,
+            usedBytes: this.computeUsedBytes(),
+            bytesIn: 0,
+            bytesOut: 0,
+            lastCommand: '--',
+            lastPath: '--',
+            lastOp: 'idle',
+            lastReadPreview: '',
+            spiRxBytes: 0,
+            spiTxBytes: 0,
+        };
+    }
+
     private setMounted(nextMounted: boolean) {
         if (this.mounted === nextMounted) return;
         this.mounted = nextMounted;

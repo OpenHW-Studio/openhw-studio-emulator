@@ -1,5 +1,7 @@
 {
   "type": "openhw-74hc138",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "74HC138 3-to-8 Decoder",
   "group": "Logic",
   "description": "74HC138 3-to-8 Decoder — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

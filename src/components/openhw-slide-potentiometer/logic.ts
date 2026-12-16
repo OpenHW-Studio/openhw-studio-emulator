@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class SlidePotLogic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -6,14 +7,32 @@ export class SlidePotLogic extends BaseComponent {
         this.state = { value: 50 };
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { value: 50 };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
         let val = Number(this.state.value) || 0;
-        const vcc = this.getPinVoltage('VCC');
-        const gnd = this.getPinVoltage('GND');
+        const vcc = this.getPin('VCC');
+        const gnd = this.getPin('GND');
 
         const sigV = gnd + (vcc - gnd) * (val / 100.0);
-        this.setPinVoltage('SIG', sigV);
+        this.setPin('SIG', sigV);
     }
 
     onCustomTelemetry() {

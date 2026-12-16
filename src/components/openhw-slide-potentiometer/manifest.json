@@ -1,5 +1,7 @@
 {
     "type": "openhw-slide-potentiometer",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Linear Potentiometer",
     "description": "Linear slide potentiometer. Outputs a variable analog voltage as the slider moves along a linear track. Use with analogRead() for position sensing.",
     "group": "Sensors",

@@ -1,6 +1,7 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
 import { BatteryLogic } from '../openhw-battery/logic';
+import type { StepContext } from '../../core/types';
 
 export class ChargerLogic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -11,8 +12,28 @@ export class ChargerLogic extends BaseComponent {
         };
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponents: BaseComponent[]) {
-        const hasPower = this.getPinVoltage('IN+') > 4.5;
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {
+            isCharging: false,
+            currentMa: parseFloat(this.manifest?.attrs?.chargeCurrentMa || '1000')
+        };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        let currentWires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) currentWires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            currentWires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) currentWires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const allComponents: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
+        const hasPower = this.getPin('IN+') > 4.5;
         
         if (hasPower) {
             // Look for a battery connected to BAT+ (iterable-agnostic: Array or Map).

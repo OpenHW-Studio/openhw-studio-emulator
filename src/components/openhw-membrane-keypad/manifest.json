@@ -1,10 +1,15 @@
 {
     "type": "openhw-membrane-keypad",
+    "apiVersion": 1,
+    "capabilities": ["analog", "gpio"],
     "label": "Membrane Keypad (4x4)",
     "description": "Standard 4x4 membrane keypad matrix. Connect rows to output pins and columns to input pullup pins to scan for key presses.",
     "group": "Inputs",
     "w": 415.37,
     "h": 537.40,
+    "attrs": {
+        "pressedKey": ""
+    },
     "pins": [
         { "id": "R1", "x": 155.19, "y": 527.19, "type": "passive", "description": "Row 1" },
         { "id": "R2", "x": 170.19, "y": 527.19, "type": "passive", "description": "Row 2" },

@@ -8,11 +8,18 @@ export class LogicAnalyzerLogic extends BaseComponent {
         this.state = { active: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.lastVal = 0;
+        this.state = { active: false };
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number) {
         if (pinId.startsWith('D')) {
             let val = 0;
             for (let i = 0; i < 8; i++) {
-                if (this.getPinVoltage(`D${i}`) > 2.5) {
+                if (this.getPin(`D${i}`) > 2.5) {
                     val |= (1 << i);
                 }
             }

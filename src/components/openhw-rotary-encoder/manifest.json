@@ -1,5 +1,7 @@
 {
     "type": "openhw-rotary-encoder",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Rotary Encoder",
     "group": "Inputs",
     "w": 99,

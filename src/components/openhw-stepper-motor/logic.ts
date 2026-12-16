@@ -14,11 +14,20 @@ export class StepperMotorLogic extends BaseComponent {
         this.state = { angle: this.angle };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.angle = 0;
+        this.currentPhase = -1;
+        this.stepCount = 0;
+        this.state = { angle: this.angle };
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number) {
-        const aPlus = this.getPinVoltage('A+') > 2.5;
-        const aMinus = this.getPinVoltage('A-') > 2.5;
-        const bPlus = this.getPinVoltage('B+') > 2.5;
-        const bMinus = this.getPinVoltage('B-') > 2.5;
+        const aPlus = this.getPin('A+') > 2.5;
+        const aMinus = this.getPin('A-') > 2.5;
+        const bPlus = this.getPin('B+') > 2.5;
+        const bMinus = this.getPin('B-') > 2.5;
 
         let phaseA = 0;
         if (aPlus && !aMinus) phaseA = 1;

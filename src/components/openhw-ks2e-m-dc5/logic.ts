@@ -1,10 +1,18 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class Ks2eLogic extends BaseComponent {
     private energised: boolean = false;
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = { energised: false };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.energised = false;
         this.state = { energised: false };
     }
 
@@ -47,7 +55,7 @@ export class Ks2eLogic extends BaseComponent {
         return stamps;
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    update(_timeOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any) {
         // Read the voltages at the coil pins from the pins object
         const v1 = this.pins['COIL1']?.voltage ?? 0;
         const v2 = this.pins['COIL2']?.voltage ?? 0;

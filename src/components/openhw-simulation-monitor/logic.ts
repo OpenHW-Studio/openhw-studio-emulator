@@ -33,6 +33,34 @@ export class SimulationMonitorLogic extends BaseComponent {
         this.stateChanged = true;
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.simStartTime = performance.now();
+        this.lastSampleTime = performance.now();
+        this.lastCycles = 0;
+        this.sliceDurations = [];
+        this.lastSerializationTimeMs = 0.05;
+        this.lastPayloadBytes = 1024;
+        this.state = {
+            simulationSpeed: 1.0,
+            timeDriftMs: 0,
+            executionJitterMs: 0,
+            frameSkips: 0,
+            workerBufferLatency: 0,
+            workerCpuLoadPercentage: 0,
+            telemetrySerializationTimeMs: 0,
+            telemetryPayloadBytes: 0,
+            canvasFps: 60,
+            uiMainThreadBlockedTimeMs: 0,
+            workerMessageQueueLagMs: 0,
+            lastRunLoopMs: 0,
+            lastPhysicsMs: 0,
+            lastComponentUpdateMs: 0
+        };
+        this.stateChanged = true;
+    }
+
     updateMetrics(cpuCycles: number, targetFreq: number, isTelemetryEnabled: boolean, watchedParams: string[], realCanvasFps: number = 60, realUiBlockedMs: number = 0, runLoopMs: number = 0, physicsMs: number = 0, componentMs: number = 0) {
         const now = performance.now();
         if (this.simStartTime === 0) {

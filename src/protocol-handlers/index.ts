@@ -21,3 +21,17 @@ export { SimulationMonitorLogic } from './simulation-monitor';
 // Legacy name kept for backward compatibility
 export { I2CProtocol as GenericI2CDevice } from './i2c-device';
 export { SPIProtocol as GenericSPIDevice } from './spi-device';
+
+// Unified API v1 ProtocolHandler shims (Phase 3) — thin typed facades over
+// the legacy handler classes above; see ./shims.ts for the per-protocol
+// Req/Res mapping.
+export {
+    I2CProtocolShim, type I2CTransferReq, type I2CTransferRes,
+    SPIProtocolShim, type SPITransferReq, type SPITransferRes,
+    UARTProtocolShim, type UARTTransferReq, type UARTTransferRes,
+    OneWireProtocolShim, type OneWireTransferReq, type OneWireTransferRes,
+    PWMProtocolShim, type PWMTransferReq, type PWMTransferRes,
+    PulseProtocolShim, type PulseTransferReq, type PulseTransferRes,
+    NeoPixelProtocolShim, type NeoPixelEdge, type NeoPixelTransferReq, type NeoPixelTransferRes,
+    I2SProtocolShim, type I2STransferReq, type I2STransferRes,
+} from './shims';

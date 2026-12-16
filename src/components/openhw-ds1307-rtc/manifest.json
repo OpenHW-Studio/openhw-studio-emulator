@@ -1,5 +1,7 @@
 {
     "type": "openhw-ds1307-rtc",
+    "apiVersion": 1,
+    "capabilities": ["i2c"],
     "label": "DS1307 RTC Module",
     "group": "Sensors",
     "w": 120,

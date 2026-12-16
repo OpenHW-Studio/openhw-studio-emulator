@@ -1,0 +1,56 @@
+{
+  "type": "openhw-gps",
+  "apiVersion": 1,
+  "capabilities": ["uart"],
+  "label": "GPS Module (NEO-6M)",
+  "group": "Sensors",
+  "description": "GPS receiver module emitting NMEA 0183 ($GPGGA/$GPRMC) sentences over UART at 9600 baud.",
+  "w": 88,
+  "h": 58,
+  "attrs": {
+    "baudRate": "9600",
+    "latitude": "48.117300",
+    "longitude": "11.516667",
+    "utcTime": "123519",
+    "utcDate": "230394",
+    "altitude": "545.4",
+    "geoidSep": "46.9",
+    "satellites": "08",
+    "hdop": "0.9",
+    "fixQuality": "1",
+    "speedKn": "0.0",
+    "courseDeg": "0.0"
+  },
+  "pins": [
+    { "id": "VCC", "type": "power", "x": 16, "y": 56, "description": "VCC power (3.3V)" },
+    { "id": "GND", "type": "power", "x": 34, "y": 56, "description": "GND power" },
+    { "id": "TX", "type": "output", "x": 52, "y": 56, "description": "UART TX (NMEA out, to board RX)" },
+    { "id": "RX", "type": "input", "x": 70, "y": 56, "description": "UART RX (config in, optional)" }
+  ],
+  "telemetry": {
+    "template": "LAT=${state.latitude} LON=${state.longitude} SENT=${state.sentencesEmitted}",
+    "criticalKeys": ["state.latitude", "state.longitude", "state.sentencesEmitted"]
+  },
+  "autowiring": {
+    "connections": [
+      { "from": "GND", "to": "arduino:GND" },
+      { "from": "VCC", "to": "arduino:5V" },
+      { "from": "TX", "to": "arduino:2" }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "Serial.begin(9600, SERIAL_8N1, 16, 17);",
+      "loop": "while (Serial.available()) { char c = Serial.read(); Serial.print(c); }\ndelay(100);"
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": { "f0": "latitude", "f1": "longitude" }
+  },
+  "ui": { "svg": "./gps.svg", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 88, "h": 58 }
+}

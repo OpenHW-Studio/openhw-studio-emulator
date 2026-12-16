@@ -1,5 +1,7 @@
 {
     "type": "logic-nand-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "NAND Gate",
     "description": "Logical NAND gate. Outputs low only when both inputs are high.",
     "group": "Logic",

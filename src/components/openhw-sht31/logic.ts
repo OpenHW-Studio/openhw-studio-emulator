@@ -1,4 +1,5 @@
 import { I2CProtocol } from '../../protocol-handlers/i2c-device';
+import type { StepContext } from '../../core/types';
 import { cyclesToUs, disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-drive';
 
 // SHT31 — I2C temperature + relative humidity sensor.
@@ -138,7 +139,31 @@ export class SHT31Logic extends I2CProtocol {
         this.updateAlert();
     }
 
-    update(cpuCycles: number): void {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.temperature = numericAttr(this.manifest?.attrs?.temperature, 24.5);
+        this.humidity = numericAttr(this.manifest?.attrs?.humidity, 48);
+        this.alertHigh = numericAttr(this.manifest?.attrs?.alertHigh, 60);
+        this.alertLow = numericAttr(this.manifest?.attrs?.alertLow, 20);
+        this.command = 0;
+        this.ready = false; // field init false at construction (state.ready stays true, as in ctor)
+        this.heater = false;
+        this.alert = false;
+        this.startCycles = 0;
+        this.lastCycles = 0;
+        this.cmdBytes = [];
+        this.frame = this.measurementFrame();
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            temperature: this.temperature, humidity: this.humidity, command: 0, ready: true, alert: false,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         this.lastCycles = cpuCycles;
         if (!this.ready && this.command) {
             const duration = DURATION_US[this.command] ?? 15000;

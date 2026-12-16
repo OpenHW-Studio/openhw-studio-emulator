@@ -1,6 +1,8 @@
 {
   "label": "MAX7219 Dot Matrix",
   "type": "openhw-max7219",
+  "apiVersion": 1,
+  "capabilities": ["spi", "display"],
   "group": "Outputs",
   "w": 180,
   "h": 120,

@@ -1,5 +1,7 @@
 {
     "type": "openhw-ks2e-m-dc5",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "DPDT Relay",
     "description": "Double Pole Double Throw (DPDT) electromechanical relay, 5V DC coil",
     "group": "Outputs",

@@ -1,5 +1,7 @@
 {
     "type": "openhw-resistor",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Resistor",
     "description": "Passive two-terminal component that limits current flow. Configurable resistance (\u03a9). Essential for current-limiting LEDs and voltage dividers.",
     "group": "Basic",

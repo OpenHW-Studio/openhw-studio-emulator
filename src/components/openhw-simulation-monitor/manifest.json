@@ -1,5 +1,7 @@
 {
     "type": "openhw-simulation-monitor",
+    "apiVersion": 1,
+    "capabilities": ["telemetry"],
     "label": "Simulation Monitor",
     "description": "Advanced real-time performance diagnostic instrument. Tracks worker CPU load, simulation speed, time drift, execution jitter, frame skips, and UI canvas FPS reflection.",
     "group": "Sensor",

@@ -1,0 +1,33 @@
+{
+  "type": "openhw-usb-cdc-gadget",
+  "apiVersion": 1,
+  "capabilities": ["usb"],
+  "label": "USB CDC Gadget (virtual device)",
+  "group": "Interfaces",
+  "description": "Virtual USB CDC-ACM downstream device for guest-as-host cells: the JD2 (token-level) device function a guest USB host stack enumerates; control transfers (descriptors, SET_ADDRESS, SET_CONFIGURATION, SET_LINE_CODING) + bulk IN/OUT echo loopback.",
+  "w": 168,
+  "h": 120,
+  "attrs": {
+    "vid": "0x303a",
+    "pid": "0x4001",
+    "serial": "USBHOSTCELL1",
+    "echo": "1"
+  },
+  "telemetry": {
+    "template": "enumState=${state.enumState}, addr=${state.address}, vid=${state.vidHex}, pid=${state.pidHex}, rx=${state.rxCount}, echo=${state.lastEcho}",
+    "criticalKeys": [
+      "state.vidHex",
+      "state.pidHex",
+      "state.enumState",
+      "state.rxCount",
+      "state.lastEcho"
+    ]
+  },
+  "pins": [
+    { "id": "VCC", "x": 20, "y": 110, "type": "power", "description": "5V VBUS (from guest host port)" },
+    { "id": "GND", "x": 148, "y": 110, "type": "power", "description": "Ground" }
+  ],
+  "ui": { "svg": "./usb-cdc-gadget.svg", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 168, "h": 120 }
+}

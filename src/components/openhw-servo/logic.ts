@@ -1,5 +1,7 @@
 import { BaseComponent } from '../BaseComponent';
 import { PWMProtocol } from '../../protocol-handlers/index';
+import type { PhysicsDevice, PhysicsElectrical, PhysicsTorqueInfo } from '../../core/extensions';
+import type { StepContext } from '../../core/types';
 
 // SG90 slew rate: TowerPro SG90 specifies 0.12 sec/60 deg at 4.8 V
 // (Handson Technology SG90 datasheet, SKU EMH-1140:
@@ -16,7 +18,7 @@ export const SERVO_SLEW_DEG_PER_SEC = 500;
 //   - Debouncing / jitter filtering over a 4-sample rolling window
 //   - Calling onPWMSignal() once a stable signal is detected
 
-export class ServoLogic extends PWMProtocol {
+export class ServoLogic extends PWMProtocol implements PhysicsDevice {
     private targetAngle = -1;
     private lastUpdateCycle = 0;
     private lastBoardMs = -1;
@@ -27,6 +29,15 @@ export class ServoLogic extends PWMProtocol {
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = { ...this.state, angle: 0 };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.targetAngle = -1;
+        this.lastUpdateCycle = 0;
+        this.lastBoardMs = -1;
         this.state = { ...this.state, angle: 0 };
     }
 
@@ -44,6 +55,45 @@ export class ServoLogic extends PWMProtocol {
         let angle = (pulseUs - ServoLogic.MIN_US) * 180 / (ServoLogic.MAX_US - ServoLogic.MIN_US);
         angle = Math.max(0, Math.min(180, angle));
         this.targetAngle = angle;
+    }
+
+    // PhysicsDevice seam (additive): advance the shaft toward the PWM
+    // target angle at SERVO_SLEW_DEG_PER_SEC, integrating against the
+    // supplied dtUs. The target is the debounced pulse-width target
+    // captured by onPWMSignal() above — instantaneous pin voltage alone
+    // cannot encode a pulse width, so `electrical` is read-back only and
+    // no power gating is added (update() likewise moves regardless of
+    // V+). update() is NOT delegated to step(): its dt prefers the
+    // runner's _boardTimeMs clock over cycles/16e6 when available, so the
+    // two paths are not provably identical; both apply the same
+    // 500 deg/s clamp and 0.1° deadband to the same state.
+    step(dtUs: number, electrical: PhysicsElectrical): void {
+        void electrical;
+        if (!Number.isFinite(dtUs) || dtUs <= 0) return;
+        if (this.targetAngle < 0) this.targetAngle = this.state.angle || 0;
+        if (Math.abs(this.state.angle - this.targetAngle) <= 0.1) return;
+        const maxMovement = SERVO_SLEW_DEG_PER_SEC * (dtUs / 1_000_000);
+        if (this.state.angle < this.targetAngle) {
+            this.state.angle = Math.min(this.targetAngle, this.state.angle + maxMovement);
+        } else {
+            this.state.angle = Math.max(this.targetAngle, this.state.angle - maxMovement);
+        }
+        this.stateChanged = true;
+    }
+
+    torqueInfo(): PhysicsTorqueInfo {
+        const target = this.targetAngle >= 0 ? this.targetAngle : this.state.angle;
+        const diff = target - this.state.angle;
+        return {
+            // No load/torque model exists in ServoLogic (the battery
+            // model estimates servo current draw, not shaft torque), so
+            // torqueNm is honestly 0; speed is the slew-limited shaft
+            // speed (0 when settled within the 0.1° deadband).
+            torqueNm: 0,
+            speedRadS: Math.abs(diff) > 0.1
+                ? Math.sign(diff) * SERVO_SLEW_DEG_PER_SEC * Math.PI / 180
+                : 0,
+        };
     }
 
     onCustomTelemetry() {
@@ -104,7 +154,19 @@ export class ServoLogic extends PWMProtocol {
         return issues.length > 0 ? issues : null;
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(cpuCycles, wires, instances);
 
         if (this.lastUpdateCycle === 0) {

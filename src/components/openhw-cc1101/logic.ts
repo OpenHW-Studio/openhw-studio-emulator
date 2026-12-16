@@ -132,6 +132,30 @@ export class CC1101Logic extends SPIProtocol implements RadioNode {
         RadioEnvironment.unregister(this);
     }
 
+    // Phase 3 v1: power-on reset & destroy.
+    reset(): void {
+        super.reset();
+        this.rxQueue = [];
+        this.txFifo = [];
+        this.stateMachine = 'IDLE';
+        this.activeCommand = null;
+        this.burstMode = false;
+        this.clearMISOQueue();
+        this.setRegister(REG_FREQ2, 0x10);
+        this.setRegister(REG_FREQ1, 0xA7);
+        this.setRegister(REG_FREQ0, 0x62);
+        this.setRegister(REG_MDMCFG2, 0x02);
+        this.setRegister(0x30, 0x14);
+        this.setRegister(0x31, 0x14);
+        this.updateRadioParams();
+        this.setState({ core: this.wasm ? 'wasm' : 'js' });
+    }
+
+    destroy(): void {
+        this.onDestroy();
+        super.destroy();
+    }
+
     private updateRadioParams() {
         const freq2 = this.getRegister(REG_FREQ2);
         const freq1 = this.getRegister(REG_FREQ1);

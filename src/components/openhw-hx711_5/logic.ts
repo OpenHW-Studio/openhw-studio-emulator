@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 // HX711 load-cell amplifier (5kg variant; same model serves _50).
 // Bit-banged 24-bit protocol on DT/SCK, ported to the current component
@@ -23,6 +24,21 @@ export class HX711Logic extends BaseComponent {
         // First conversion ready ~100ms after power-up (16MHz cycles).
         this.nextSampleCycle = 1600000;
         try { this.setPinVoltage('DT', 5.0); } catch { /* pins may init later */ }
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        const initialLoad = parseFloat(this.manifest.attrs?.load ?? this.manifest.attrs?.value ?? '0');
+        this.load = !isNaN(initialLoad) ? initialLoad : 0;
+        this.pulseCount = 0;
+        this.lastSckHigh = false;
+        this.currentData = 0;
+        this.nextSampleCycle = 1600000;
+        this.lastSckCycle = -1;
+        this.lastUpdateCycle = 0;
+        this.state = { load: this.load, rawValue: 0, ready: false };
+        try { this.setPin('DT', 5.0); } catch { /* pins may init later */ }
     }
 
     onEvent(event: any) {
@@ -74,7 +90,7 @@ export class HX711Logic extends BaseComponent {
 
     private driveDT(isHigh: boolean) {
         try {
-            try { this.setPinVoltage('DT', isHigh ? 5.0 : 0.0); } catch { /* ignore */ }
+            try { this.setPin('DT', isHigh ? 5.0 : 0.0); } catch { /* ignore */ }
             (this as any)._drivingBus = true;
             (this as any)._lastDrivenVoltage = isHigh ? 5.0 : 0.0;
             const boardPin = this.getConnectedBoardPin();
@@ -119,7 +135,8 @@ export class HX711Logic extends BaseComponent {
         } catch { /* ignore */ }
     }
 
-    update(cycles: number, _wires?: any, _instances?: any): void {
+    update(cyclesOrCtx: number | StepContext, _wires?: any, _instances?: any): void {
+        const cycles = cyclesOrCtx && typeof cyclesOrCtx === 'object' ? (cyclesOrCtx as StepContext).cycles : (cyclesOrCtx as number);
         try {
             this.lastUpdateCycle = Number(cycles) || 0;
             if (this.pulseCount >= 25) this.pulseCount = 0;

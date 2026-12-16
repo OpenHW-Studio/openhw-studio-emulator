@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { I2CProtocol } from '../../protocol-handlers/index';
 
 // DS1307 Real-Time Clock — I2C address 0x68
@@ -54,7 +55,25 @@ export class DS1307RTCLogic extends I2CProtocol {
         return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        const dt = this.manifest.attrs?.datetime ?? '2024-01-01T00:00:00';
+        this.baseDate = new Date(dt);
+        this.startCycles = 0;
+        this.startCyclesSet = false;
+        this.powered = false;
+        (this as any).simCycles = 0;
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            powered: false, datetime: dt, display: this.formatDisplay(this.baseDate),
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         (this as any).simCycles = cpuCycles;
         if (!this.startCyclesSet) { this.startCycles = cpuCycles; this.startCyclesSet = true; }
         // Accept power from either VCC pin name or the '5V' alias that some wiring uses

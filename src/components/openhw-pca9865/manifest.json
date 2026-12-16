@@ -1,5 +1,7 @@
 {
     "type": "openhw-pca9865",
+    "apiVersion": 1,
+    "capabilities": ["i2c", "pwm"],
     "label": "16-Channel PWM Module (PCA9865)",
     "group": "Actuators",
     "w": 342.8,

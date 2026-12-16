@@ -9,10 +9,28 @@ export class PCA9685Logic extends I2CProtocol {
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {};
+        // POR values (datasheet §7.3): MODE1 = 0x11 (SLEEP set — the chip
+        // powers up asleep, which is exactly when PRESCALE is writable),
+        // PRESCALE = 0x1E (30 → ~200 Hz with the 12-bit counter).
+        this.pwmRegs[0x00] = 0x11;
+        this.pwmRegs[0xfe] = 0x1e;
         const addrAttr = manifest.attrs?.i2cAddress || manifest.attrs?.i2c_address;
         if (addrAttr) {
             this.i2cAddress = (typeof addrAttr === 'number') ? addrAttr : parseInt(addrAttr, 16);
         }
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.pwmRegs.fill(0);
+        this.pwmRegs[0x00] = 0x11;
+        this.pwmRegs[0xfe] = 0x1e;
+        const addrAttr = this.manifest?.attrs?.i2cAddress || this.manifest?.attrs?.i2c_address;
+        this.i2cAddress = addrAttr
+            ? ((typeof addrAttr === 'number') ? addrAttr : parseInt(addrAttr, 16))
+            : 0x40;
+        this.state = {};
     }
 
     // Keep the runner-visible address (getI2CAddress, used to attach the
@@ -30,7 +48,11 @@ export class PCA9685Logic extends I2CProtocol {
 
     onI2CWriteRegister(reg: number, data: number[]): void {
         for (let i = 0; i < data.length; i++) {
-            this.pwmRegs[(reg + i) & 0xFF] = data[i];
+            const target = (reg + i) & 0xFF;
+            // PRESCALE (0xFE) is writable only while MODE1.SLEEP = 1
+            // (datasheet §7.3.2); writes in normal mode are ignored.
+            if (target === 0xfe && (this.pwmRegs[0x00] & 0x10) === 0) continue;
+            this.pwmRegs[target] = data[i];
         }
         this.updatePWMOutputs();
     }
@@ -69,6 +91,12 @@ export class PCA9685Logic extends I2CProtocol {
 
     onCustomTelemetry() {
         const dutyCycles: Record<number, number> = {};
+        const pulseUs: Record<number, number> = {};
+        // PWM frequency from the programmed prescaler (datasheet §7.3.2):
+        // f = 25 MHz / (4096 * (prescale + 1)); period = 1/f.
+        const prescale = this.pwmRegs[0xfe];
+        const frequencyHz = 25_000_000 / (4096 * (prescale + 1));
+        const periodUs = 1_000_000 / frequencyHz;
         let activePWMChannels = 0;
 
         for (let ch = 0; ch < 16; ch++) {
@@ -82,6 +110,7 @@ export class PCA9685Logic extends I2CProtocol {
             else if (this.pwmRegs[base + 3] & 0x10) duty = 0.0;
 
             dutyCycles[ch] = Number((duty * 100).toFixed(1));
+            pulseUs[ch] = Number((duty * periodUs).toFixed(2));
             if (duty > 0.01 && duty < 0.99) activePWMChannels++;
         }
 
@@ -89,6 +118,10 @@ export class PCA9685Logic extends I2CProtocol {
             i2cAddress: `0x${this.i2cAddress.toString(16).padStart(2, '0')}`,
             activePWMChannels: activePWMChannels,
             dutyCycles: dutyCycles,
+            pulseUs: pulseUs,
+            prescale: prescale,
+            frequencyHz: Number(frequencyHz.toFixed(3)),
+            periodUs: Number(periodUs.toFixed(2)),
             resolution: '12-bit',
         });
     }

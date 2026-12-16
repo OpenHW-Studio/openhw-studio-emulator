@@ -1,5 +1,7 @@
 {
     "type": "openhw-attiny85",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "ATtiny85 Board",
     "description": "A minimal breakout board for the ATtiny85 microcontroller.",
     "group": "Boards",

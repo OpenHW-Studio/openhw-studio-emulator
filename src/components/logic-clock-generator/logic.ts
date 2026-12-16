@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { cyclesToUs } from '../bridge-drive';
 
@@ -19,7 +20,27 @@ export class ClockGeneratorLogic extends BaseComponent {
         return p > 0 ? p : 1; // Prevent div by 0
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.lastToggleTime = 0;
+        this.outputState = false;
+        this.state = { out: false };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         // Runners pass CPU CYCLES as `time`, not nanoseconds — comparing
@@ -47,9 +68,9 @@ export class ClockGeneratorLogic extends BaseComponent {
         this.propagatePin('OUT', this.outputState ? 5.0 : 0.0, wires, instances);
     }
 
-    private propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
+    protected propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
         if (!this.pins[pinId]) this.pins[pinId] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins[pinId].voltage = voltage;
+        this.setPin(pinId, voltage);
         const pinKey = `${this.id}:${pinId}`;
         const visited = new Set<string>();
         visited.add(pinKey);

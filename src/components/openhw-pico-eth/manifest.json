@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico-eth",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "WIZnet W5500-EVB-Pico",
   "description": "RP2040 W5500-EVB-Pico carrier (W5500 on SPI0, CSn=GPIO17/RSTn=GPIO20/INTn=GPIO21). Ethernet networking removed pending engine reimplementation.",
   "group": "Board Variants",

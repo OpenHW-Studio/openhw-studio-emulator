@@ -1,5 +1,7 @@
 {
   "type": "openhw-z80",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Zilog Z80",
   "group": "Boards",
   "description": "Zilog Z80 8-bit microprocessor board (OUT (01h),A console). Assembly in the editor, assembled in-WASM.",

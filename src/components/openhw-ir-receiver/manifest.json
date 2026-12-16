@@ -1,5 +1,7 @@
 {
   "type": "openhw-ir-receiver",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "IR Receiver",
   "group": "Sensors",
   "description": "38 kHz infrared demodulator. Receives NEC protocol IR signals from a virtual remote control and outputs a clean digital signal.",

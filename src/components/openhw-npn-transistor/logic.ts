@@ -1,10 +1,27 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class NPNTransistorLogic extends BaseComponent {
+export class NPNTransistorLogic extends BaseComponent implements AnalogDevice {
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {};
+    }
+
+    // Solver-grade PWL NPN stamp (additive; the switch-model logic in
+    // onPinStateChange()/update() below is unchanged). Real-solver 'Q'
+    // semantics: a = collector, b = emitter, base node is extra.c (the
+    // frozen AnalogElementExtra also names extra.d for Q control, so both
+    // are set to the base node). vbeOn 0.6 preserves the legacy conduction
+    // threshold (vb > 0.6) and vceSat 0.2 the legacy saturation clamp
+    // (C pulled to ve + 0.2); rbe/rce take solver defaults (100 Ω / 5 Ω).
+    // beta: the legacy model is switch-only and carries no gain, so 100
+    // (typical small-signal NPN) is the solver-path default, passed as
+    // both the element value (solver's beta default) and extra.beta.
+    stamp(solver: AnalogSolverLike): void {
+        const base = `${this.id}:B`;
+        solver.add('Q', `${this.id}_Q`, `${this.id}:C`, `${this.id}:E`, 100,
+            { c: base, d: base, beta: 100, vbeOn: 0.6, vceSat: 0.2 });
     }
 
     onPinStateChange() {

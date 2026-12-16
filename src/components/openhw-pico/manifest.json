@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi Pico",
   "description": "RP2040 dual-core microcontroller board. GPIO, UART, I2C, SPI, PWM and ADC support in simulation runtime.",
   "group": "Boards",

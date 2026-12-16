@@ -1,5 +1,7 @@
 {
     "type": "openhw-neopixel-ring",
+    "apiVersion": 1,
+    "capabilities": ["neopixel"],
     "label": "NeoPixel Ring",
     "group": "Outputs",
     "w": 60,

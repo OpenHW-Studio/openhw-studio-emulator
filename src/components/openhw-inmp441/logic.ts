@@ -7,9 +7,64 @@ export class Logic extends BaseComponent {
     private lastSck: boolean = false;
     private lastWs: boolean = false;
 
+    private micFrameIdx = 0;
+
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.setPinVoltage('SD', 0);
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.currentSample = 0;
+        this.bitsShifted = 0;
+        this.bpf = 32;
+        this.lastSck = false;
+        this.lastWs = false;
+        this.micFrameIdx = 0;
+        this.setPin('SD', 0);
+    }
+
+    /**
+     * Hardware I2S RX feed (component-registry contract): return
+     * `sampleCount` interleaved stereo frames. A live mic buffer
+     * (mic_data UI events) wins, duplicated to L=R (INMP441 is mono);
+     * otherwise the deterministic engine-canonical pattern
+     * [0x1234,-2345],[0x5678,0x1111],[-30000,30000],[-1,1] (the exact
+     * frames esp32sim's i2s_feed DMA-RX contract test asserts), indexed
+     * by an absolute counter so chunk boundaries — and whole-period
+     * dropped tails — never shift the phase a guest readback sees.
+     */
+    onMicrophoneRequest(sampleCount: number, _sampleRate: number): Int16Array | null {
+        const n = Math.floor(Number(sampleCount) || 0);
+        if (n <= 0) return new Int16Array(0);
+        const out = new Int16Array(n * 2);
+        const buf: Float32Array | null = this.state.micBuffer;
+        if (buf && buf.length > 0) {
+            let idx = Number(this.state.bufferIndex || 0);
+            for (let i = 0; i < n; i++) {
+                if (idx >= buf.length) idx = 0;
+                const v = Math.max(-1, Math.min(1, Number(buf[idx]) || 0));
+                const s = Math.round(v * 32767);
+                out[2 * i] = s;
+                out[2 * i + 1] = s;
+                this.state.peakAmplitude = Math.max(Number(this.state.peakAmplitude || 0), Math.abs(v));
+                idx++;
+            }
+            this.state.bufferIndex = idx;
+        } else {
+            const pat: Array<[number, number]> = [[0x1234, -2345], [0x5678, 0x1111], [-30000, 30000], [-1, 1]];
+            for (let i = 0; i < n; i++) {
+                const [l, r] = pat[(this.micFrameIdx + i) % 4];
+                out[2 * i] = l;
+                out[2 * i + 1] = r;
+            }
+            this.state.peakAmplitude = 30000 / 32768;
+        }
+        this.micFrameIdx += n;
+        this.state.micFramesFed = Number(this.state.micFramesFed || 0) + n;
+        return out;
     }
 
     /**
@@ -61,7 +116,8 @@ export class Logic extends BaseComponent {
     onCustomTelemetry() {
         this.setCustomTelemetry({
             liveMicEnabled: this.state.liveMicEnabled ? "Yes" : "No",
-            peakAmplitude: Number(this.state.peakAmplitude || 0).toFixed(3)
+            peakAmplitude: Number(this.state.peakAmplitude || 0).toFixed(3),
+            micFramesFed: String(Number(this.state.micFramesFed || 0))
         });
     }
 

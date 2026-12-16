@@ -1,5 +1,7 @@
 {
   "type": "openhw-tb6612fng",
+  "apiVersion": 1,
+  "capabilities": ["gpio", "pwm"],
   "label": "TB6612FNG Dual Motor Driver",
   "group": "Actuators",
   "description": "TB6612FNG Dual Motor Driver — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

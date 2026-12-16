@@ -1,5 +1,7 @@
 {
     "type": "openhw-lcd1602",
+    "apiVersion": 1,
+    "capabilities": ["gpio", "display"],
     "label": "LCD 16x2 (Parallel)",
     "description": "16x2 Character LCD Display (Parallel)",
     "group": "Displays",

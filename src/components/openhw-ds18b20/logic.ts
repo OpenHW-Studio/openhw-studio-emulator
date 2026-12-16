@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { OneWireProtocol } from '../../protocol-handlers/index';
 
@@ -70,14 +71,28 @@ export class DS18B20Logic extends OneWireProtocol {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.temperature = parseFloat(this.manifest.attrs?.temperature ?? '25');
+        this.readBitIndex = 0;
+        this.sendingBit = false;
+        this.ignoreNextSlot = false;
+        this.setScratchpad(this._buildScratchpad(this.temperature));
+        this.state = {
+            ow_state: 'IDLE', ow_romCmd: null, ow_funcCmd: null, ow_byteBuffer: [],
+            temperature: this.temperature, rawValue: this._toRaw(this.temperature), connected: false,
+        };
+    }
+
+    update(_cpuCyclesOrCtx: number | StepContext, _currentWires?: any[], _allComponentsInstances?: any) {
         const vdd = this.getPinVoltage('VCC') || this.getPinVoltage('VDD');
         const isPowered = vdd > 2.5;
 
         // DQ pin is pulled HIGH when idle (1-Wire requires pull-up resistor)
         // Do not overwrite DQ voltage if we are in the middle of driving a low pulse (presence or data bit)
         if (isPowered && !this.isBusy()) {
-            this.setPinVoltage('DQ', 5.0);
+            this.setPin('DQ', 5.0);
         }
 
         this.setState({

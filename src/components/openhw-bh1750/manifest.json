@@ -1,5 +1,7 @@
 {
   "type": "openhw-bh1750",
+  "apiVersion": 1,
+  "capabilities": ["i2c"],
   "label": "BH1750 Light Sensor",
   "group": "Sensors",
   "description": "BH1750 Light Sensor — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

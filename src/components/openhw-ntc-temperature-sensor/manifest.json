@@ -1,5 +1,7 @@
 {
     "type": "openhw-ntc-temperature-sensor",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Temperature Sensor (NTC)",
     "description": "Negative Temperature Coefficient (NTC) thermistor module. Outputs an analog voltage proportional to temperature.",
     "group": "Sensors",

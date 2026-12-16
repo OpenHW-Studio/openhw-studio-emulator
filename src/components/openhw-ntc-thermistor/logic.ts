@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
 // NTC Thermistor Comparator Module
 //
@@ -8,7 +9,9 @@ import { BaseComponent } from '../BaseComponent';
 //   - LM393 comparator compares A0 against a threshold set by the potentiometer.
 //   - D0 outputs HIGH or LOW based on the comparison.
 
-export class NTCThermistorLogic extends BaseComponent {
+export class NTCThermistorLogic extends BaseComponent implements AnalogDevice {
+    private _analogSolver: AnalogSolverLike | null = null;
+    private _analogNtcElement: string | null = null;
     private temperature:        number = 25;
     private nominalResistance:  number = 10000;
     private nominalTemperature: number = 25;
@@ -81,6 +84,29 @@ export class NTCThermistorLogic extends BaseComponent {
         }
 
         this.syncState();
+    }
+
+    // Solver stamps for the module's divider legs (additive; update()'s
+    // VCC→FIXED_R→A0→NTC→GND model above is unchanged): the fixed 10 kΩ
+    // leg (FIXED_R) between VCC and A0, and the NTC leg between A0 and
+    // GND whose value is calcResistance(temperature) — the existing
+    // beta-equation formula below, unchanged.
+    stamp(solver: AnalogSolverLike): void {
+        this._analogSolver = solver;
+        solver.add('R', `${this.id}_R_FIXED`, `${this.id}:VCC`, `${this.id}:A0`, this.FIXED_R);
+        this._analogNtcElement = solver.add(
+            'R', `${this.id}_R_NTC`, `${this.id}:A0`, `${this.id}:GND`,
+            this.calcResistance(this.temperature));
+    }
+
+    onParamsChanged(params: Readonly<Record<string, number>>): void {
+        const temp = params.temperature;
+        if (temp === undefined || !Number.isFinite(temp)) return;
+        // Same clamp as onEvent's temperature-change handling.
+        this.temperature = Math.max(-40, Math.min(125, temp));
+        if (this._analogSolver && this._analogNtcElement) {
+            this._analogSolver.set(this._analogNtcElement, this.calcResistance(this.temperature));
+        }
     }
 
     calcResistance(tempC: number): number {

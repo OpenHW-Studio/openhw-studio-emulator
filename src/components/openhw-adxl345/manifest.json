@@ -1,5 +1,7 @@
 {
     "type": "openhw-adxl345",
+    "apiVersion": 1,
+    "capabilities": ["i2c"],
     "label": "ADXL345 Accelerometer",
     "group": "Sensors",
     "w": 94.5,

@@ -133,6 +133,35 @@ export class NRF24L01Logic extends SPIProtocol implements RadioNode {
         RadioEnvironment.unregister(this);
     }
 
+    // Phase 3 v1: power-on reset & destroy.
+    reset(): void {
+        super.reset();
+        this.rxQueue = [];
+        this.txQueue = [];
+        this.ceHigh = false;
+        this.activeCommand = null;
+        this.activeReg = 0;
+        this.payloadBuffer = [];
+        this.clearMISOQueue();
+        this.setRegister(REG_CONFIG, 0x08);
+        this.setRegister(REG_EN_AA, 0x3F);
+        this.setRegister(REG_EN_RXADDR, 0x03);
+        this.setRegister(REG_SETUP_AW, 0x03);
+        this.setRegister(REG_SETUP_RETR, 0x03);
+        this.setRegister(REG_RF_CH, 0x02);
+        this.setRegister(REG_RF_SETUP, 0x0E);
+        this.setRegister(REG_STATUS, 0x0E);
+        this.setRegister(REG_RX_PW_P0, 0x00);
+        this.setRegister(REG_FIFO_STATUS, 0x11);
+        this.updateRadioParams();
+        this.setState({ core: this.wasm ? 'wasm' : 'js' });
+    }
+
+    destroy(): void {
+        this.onDestroy();
+        super.destroy();
+    }
+
     private updateRadioParams() {
         const rfCh = this.getRegister(REG_RF_CH) & 0x7F;
         this.frequencyHz = 2400000000 + (rfCh * 1000000);

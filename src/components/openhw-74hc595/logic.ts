@@ -15,6 +15,15 @@ export class HC595Logic extends BaseComponent {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.srclkLast = false;
+        this.rclkLast = false;
+        this.oeLast = false;
+        this.state = { shiftReg: 0, storageReg: 0, outputs: 0 };
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, _cpuCycles: number): void {
         const pin = pinId.toLowerCase();
 
@@ -22,7 +31,7 @@ export class HC595Logic extends BaseComponent {
             case 'srclr':
                 if (!isHigh) {
                     this.state.shiftReg = 0;
-                    this.setPinVoltage('q7s', 0);
+                    this.setPin('q7s', 0);
                     this.stateChanged = true;
                 }
                 break;
@@ -39,7 +48,7 @@ export class HC595Logic extends BaseComponent {
                     const serBit = this.getPinVoltage('ser') > 0.5 ? 1 : 0;
                     const q7out  = (this.state.shiftReg >> 7) & 0x01;
                     this.state.shiftReg = ((this.state.shiftReg << 1) | serBit) & 0xFF;
-                    this.setPinVoltage('q7s', q7out ? 5.0 : 0.0);
+                    this.setPin('q7s', q7out ? 5.0 : 0.0);
                     this.stateChanged = true;
                 }
                 break;
@@ -59,7 +68,7 @@ export class HC595Logic extends BaseComponent {
     onSPIByte(data: number): number {
         const q7sByte = this.state.shiftReg & 0xFF;
         this.state.shiftReg = data & 0xFF;
-        this.setPinVoltage('q7s', (q7sByte >> 7) & 0x01 ? 5.0 : 0.0);
+        this.setPin('q7s', (q7sByte >> 7) & 0x01 ? 5.0 : 0.0);
         this.stateChanged = true;
         return q7sByte;
     }
@@ -70,7 +79,7 @@ export class HC595Logic extends BaseComponent {
         this.state.outputs = sr;
 
         for (let i = 0; i < 8; i++) {
-            this.setPinVoltage(`q${i}`, (sr >> i) & 0x01 ? 5.0 : 0.0);
+            this.setPin(`q${i}`, (sr >> i) & 0x01 ? 5.0 : 0.0);
         }
         this.stateChanged = true;
     }

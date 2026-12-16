@@ -22,6 +22,21 @@ export class BiaxialStepperLogic extends BaseComponent {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.outerAngle = 0;
+        this.innerAngle = 0;
+        this.currentPhaseOuter = -1;
+        this.stepCountOuter = 0;
+        this.currentPhaseInner = -1;
+        this.stepCountInner = 0;
+        this.state = {
+            outerAngle: this.outerAngle,
+            innerAngle: this.innerAngle
+        };
+    }
+
     private processStepper(
         aPlus: boolean, aMinus: boolean, bPlus: boolean, bMinus: boolean,
         currentPhase: number, stepCount: number, currentAngle: number
@@ -72,10 +87,10 @@ export class BiaxialStepperLogic extends BaseComponent {
 
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number) {
         // Evaluate Outer Stepper (Pins 1)
-        const a1Plus = this.getPinVoltage('A1+') > 2.5;
-        const a1Minus = this.getPinVoltage('A1-') > 2.5;
-        const b1Plus = this.getPinVoltage('B1+') > 2.5;
-        const b1Minus = this.getPinVoltage('B1-') > 2.5;
+        const a1Plus = this.getPin('A1+') > 2.5;
+        const a1Minus = this.getPin('A1-') > 2.5;
+        const b1Plus = this.getPin('B1+') > 2.5;
+        const b1Minus = this.getPin('B1-') > 2.5;
 
         const outerResult = this.processStepper(
             a1Plus, a1Minus, b1Plus, b1Minus,
@@ -91,10 +106,10 @@ export class BiaxialStepperLogic extends BaseComponent {
         }
 
         // Evaluate Inner Stepper (Pins 2)
-        const a2Plus = this.getPinVoltage('A2+') > 2.5;
-        const a2Minus = this.getPinVoltage('A2-') > 2.5;
-        const b2Plus = this.getPinVoltage('B2+') > 2.5;
-        const b2Minus = this.getPinVoltage('B2-') > 2.5;
+        const a2Plus = this.getPin('A2+') > 2.5;
+        const a2Minus = this.getPin('A2-') > 2.5;
+        const b2Plus = this.getPin('B2+') > 2.5;
+        const b2Minus = this.getPin('B2-') > 2.5;
 
         const innerResult = this.processStepper(
             a2Plus, a2Minus, b2Plus, b2Minus,

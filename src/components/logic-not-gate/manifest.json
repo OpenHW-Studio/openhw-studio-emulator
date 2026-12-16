@@ -1,5 +1,7 @@
 {
     "type": "logic-not-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "NOT Gate",
     "description": "Logical NOT gate. Inverts the input signal.",
     "group": "Logic",

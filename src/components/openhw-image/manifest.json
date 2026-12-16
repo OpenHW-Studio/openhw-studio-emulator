@@ -1,5 +1,7 @@
 {
   "type": "openhw-image",
+  "apiVersion": 1,
+  "capabilities": [],
   "group": "Misc",
   "author": "OpenHW Studio",
   "version": "1.0.0",

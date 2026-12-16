@@ -32,6 +32,25 @@ export class MAX7219Logic extends SPIProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Matrix/shutdown/bit-bang state back to constructor defaults (blank, shutdown).
+    reset(): void {
+        super.reset();
+        this.matrixData = new Array(8).fill(0);
+        this.shutdown = true;
+        this.clkLast = false;
+        this.currentByte = 0;
+        this.bitsReceived = 0;
+        this.state = {
+            ...this.state,
+            matrix: [...this.matrixData],
+            active: false,
+            intensity: 8,
+            shutdown: true,
+            decodeMode: 0
+        };
+    }
+
     // MAX7219 uses CS/LOAD active-LOW, latches on CS rising edge (deassert)
     onCSDeassert(meta: any): void {
         const frame = meta.frame;
@@ -45,7 +64,7 @@ export class MAX7219Logic extends SPIProtocol {
         }
 
         // Daisy-chain passthrough
-        this.setPinVoltage('DOUT', 0.0);
+        this.setPin('DOUT', 0.0);
     }
 
     private _execute(address: number, value: number) {
@@ -82,8 +101,8 @@ export class MAX7219Logic extends SPIProtocol {
         super.onPinStateChange(pinId, isHigh, cpuCycles);
         const v = isHigh ? 5.0 : 0.0;
         
-        if (pinId === 'CS')  this.setPinVoltage('CS_OUT', v);
-        if (pinId === 'CLK') this.setPinVoltage('CLK_OUT', v);
+        if (pinId === 'CS')  this.setPin('CS_OUT', v);
+        if (pinId === 'CLK') this.setPin('CLK_OUT', v);
 
         // Bit-banging decode (LedControl uses MSB first, latch on rising edge)
         if (pinId === 'CLK') {

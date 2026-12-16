@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico-2",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi Pico 2",
   "description": "RP2350 dual-core microcontroller board (Cortex-M33 / RISC-V Hazard3). GPIO, UART, I2C, SPI, PWM and ADC support in simulation runtime.",
   "group": "Boards",

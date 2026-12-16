@@ -1,5 +1,7 @@
 {
     "type": "openhw-soil-moisture-sensor",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Soil Moisture",
     "group": "Sensors",
     "w": 270,

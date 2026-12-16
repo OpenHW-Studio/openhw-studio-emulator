@@ -1,7 +1,9 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { StepContext } from '../../core/types';
+import type { FirmwareArtifacts, FirmwareTarget } from '../../core/extensions';
 
-export class UnoLogic extends BaseComponent {
+export class UnoLogic extends BaseComponent implements FirmwareTarget {
     private txTimeout: any = null;
     private rxTimeout: any = null;
 
@@ -35,8 +37,47 @@ export class UnoLogic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (clear pending LED timers + restore initial state).
+    reset(): void {
+        if (this.txTimeout) {
+            clearTimeout(this.txTimeout);
+            this.txTimeout = null;
+        }
+        if (this.rxTimeout) {
+            clearTimeout(this.rxTimeout);
+            this.rxTimeout = null;
+        }
+        super.reset();
+        this.state = {
+            txActive: false,
+            rxActive: false,
+        };
+    }
+
+    destroy(): void {
+        if (this.txTimeout) {
+            clearTimeout(this.txTimeout);
+            this.txTimeout = null;
+        }
+        if (this.rxTimeout) {
+            clearTimeout(this.rxTimeout);
+            this.rxTimeout = null;
+        }
+        super.destroy();
+    }
+
+    update(_timeOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any): void {
         // Nothing right now, pin states are driven directly by avr8js in the worker
+    }
+
+    // FirmwareTarget seam (additive): this board component produces no
+    // flash artifacts itself. The FE owns transport and artifact
+    // production (useHardwareFlashing / WebSerial compiles and flashes
+    // the user's sketch); returning null here is the honest default
+    // until/unless a future runner hands compiled artifacts to the
+    // board instance. Do not invent artifact production here.
+    firmwareArtifacts(): FirmwareArtifacts | null {
+        return null;
     }
 
     // 12.4 v2: numeric UI state for SAB slot {i0: rxActive} (via getSyncState snapshot).

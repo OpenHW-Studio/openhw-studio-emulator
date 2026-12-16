@@ -1,5 +1,7 @@
 {
     "type": "openhw-logic-analyzer",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "8-Ch Logic Analyzer",
     "group": "Debug",
     "w": 150,

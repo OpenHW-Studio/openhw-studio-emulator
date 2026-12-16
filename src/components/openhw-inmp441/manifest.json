@@ -1,5 +1,7 @@
 {
   "type": "openhw-inmp441",
+  "apiVersion": 1,
+  "capabilities": ["i2s"],
   "label": "I2S MEMS Microphone (INMP441)",
   "group": "Audio",
   "description": "I2S Omnidirectional Microphone",

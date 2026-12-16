@@ -17,13 +17,19 @@ const folders = [
   'openhw-ads1115', 'openhw-sht31', 'openhw-bh1750', 'openhw-ina219', 'openhw-ds3231',
   'openhw-mcp3008', 'openhw-mcp23017', 'openhw-pcf8574', 'openhw-uln2003',
   'openhw-tb6612fng', 'openhw-ttp223', 'openhw-74hc138', 'openhw-st7735',
-  'MQ2-gas-sensor',
+  'MQ2-gas-sensor', 'openhw-bme280', 'openhw-gps', 'openhw-ms5611',
+  'openhw-sx1276', 'openhw-sim800l', 'openhw-membrane-keypad',
 ];
 const files = [
-  'components/BaseComponent.ts', 'components/bridge-drive.ts',
+  'components/BaseComponent.ts', 'components/bridge-drive.ts', 'components/component-schema.js',
   'protocol-handlers/i2c-device.ts', 'protocol-handlers/spi-device.ts', 'protocol-handlers/pwm-device.ts',
+  'protocol-handlers/uart-device.ts', 'protocol-handlers/radio-environment.ts',
   'components/openhw-7segment/logic.ts',
   ...folders.map((f) => `components/${f}/logic.ts`),
+  // Mic models mirror here for the onMicrophoneRequest contract test only:
+  // their manifests predate the pin-type schema field, so they stay out of
+  // the schema-validated folder list above.
+  'components/openhw-inmp441/logic.ts', 'components/openhw-sph0645/logic.ts',
 ];
 for (const rel of files) {
   const dest = path.join(tempRoot, rel);
@@ -269,6 +275,15 @@ test('MCP23017 datasheet BANK=0 map: GPIO read returns OLAT pattern', async () =
   assert.equal(inst.onI2CReadRequest(0x14, 1)[0], 0xa5); // OLATA
 });
 
+test('MCP23017 GPPU (0x0C) readback is not aliased onto GPINTEN (0x04)', async () => {
+  const { inst } = await make('openhw-mcp23017', 'MCP23017Logic');
+  inst.onI2CWriteRegister(0x0c, [0xff]); // GPPUA pull-ups on
+  assert.equal(inst.onI2CReadRequest(0x0c, 1)[0], 0xff);
+  assert.equal(inst.onI2CReadRequest(0x04, 1)[0], 0x00); // GPINTENA untouched
+  inst.onI2CWriteRegister(0x0d, [0x3c]); // GPPUB
+  assert.equal(inst.onI2CReadRequest(0x0d, 1)[0], 0x3c);
+});
+
 test('PCF8574 single-byte write latches the port byte', async () => {
   const { inst } = await make('openhw-pcf8574', 'PCF8574Logic');
   // Register-less device: bus layer delivers lone byte as reg=<byte>, data=[].
@@ -306,6 +321,268 @@ test('SHT31 measurement starts at command byte arrival, not at read drain', asyn
   assert.equal(inst.state.ready, true);
   const frame = inst.onI2CReadRequest(0, 6);
   assert.equal(frame[0], 0x65); // (24.5+45)/175*65535 = 26030 = 0x65AE
+});
+
+test('INMP441/SPH0645 onMicrophoneRequest emits the exact engine pattern frames', async () => {
+  // esp32sim i2s_feed DMA-RX contract frames: [L,R] stereo i16, repeating.
+  const pat = [0x1234, -2345, 0x5678, 0x1111, -30000, 30000, -1, 1];
+  for (const folder of ['openhw-inmp441', 'openhw-sph0645']) {
+    const Klass = await load(`components/${folder}/logic.ts`, 'Logic');
+    const manifest = JSON.parse(fs.readFileSync(path.join(src, 'components', folder, 'manifest.json'), 'utf8'));
+    const inst = new Klass(`${folder}_mic`, { ...manifest, attrs: { ...(manifest.attrs || {}) } });
+    assert.equal(typeof inst.onMicrophoneRequest, 'function', `${folder} implements the contract`);
+    const a = inst.onMicrophoneRequest(6, 16000);
+    assert.ok(a instanceof Int16Array);
+    assert.equal(a.length, 12);
+    // Chunk 1 = pattern frames 0..3 then 0..1 (absolute counter).
+    assert.deepEqual([...a], [...pat, pat[0], pat[1], pat[2], pat[3]]);
+    // Chunk 2 continues the absolute counter (frames 6..7 = pattern 2..3).
+    const b = inst.onMicrophoneRequest(2, 16000);
+    assert.deepEqual([...b], [pat[4], pat[5], pat[6], pat[7]]);
+    assert.equal(inst.state.micFramesFed, 8);
+    assert.equal(inst.onMicrophoneRequest(0, 16000).length, 0);
+  }
+});
+
+test('BME280 chip-id, trims, forced mode and exact ADC burst compensation', async () => {
+  const { inst } = await make('openhw-bme280', 'BME280Logic', {});
+  const BME280 = await load('components/openhw-bme280/logic.ts', 'BME280Logic');
+  assert.equal(inst.onI2CReadRequest(0xd0, 1)[0], 0x60); // chip ID
+  // Trim readback: dig_P1=32768 (0x8000 LE), dig_T2=8192 (0x2000 LE),
+  // dig_H2=8192, dig_H1=0.
+  assert.deepEqual(inst.onI2CReadRequest(0x88, 2), [0x00, 0x80]);
+  assert.deepEqual(inst.onI2CReadRequest(0x9c, 2), [0x00, 0x20]);
+  assert.deepEqual(inst.onI2CReadRequest(0xe1, 2), [0x00, 0x20]);
+  assert.equal(inst.onI2CReadRequest(0xa1, 1)[0], 0x00);
+  // Forced mode: ctrl_hum then ctrl_meas (osrs x1/x1, forced = 0x25).
+  inst.update(0);
+  inst.onI2CWriteRegister(0xf2, [0x01]);
+  inst.onI2CWriteRegister(0xf4, [0x25]);
+  assert.equal(inst.state.measuring, true);
+  assert.equal(inst.onI2CReadRequest(0xf3, 1)[0] & 0x08, 0x08); // status.measuring
+  inst.update(16_000_000); // 1 s at the default 16 cycles/us >> 10 ms
+  assert.equal(inst.state.measuring, false);
+  assert.equal(inst.onI2CReadRequest(0xf4, 1)[0], 0x24); // mode fell back to sleep
+  // Burst 0xF7..0xFE: default attrs land on exact ADC words
+  // P=524288 (20-bit), T=256000 (20-bit), H=36000 (16-bit).
+  const burst = inst.onI2CReadRequest(0xf7, 8);
+  const adcP = (burst[0] << 12) | (burst[1] << 4) | (burst[2] >> 4);
+  const adcT = (burst[3] << 12) | (burst[4] << 4) | (burst[5] >> 4);
+  const adcH = (burst[6] << 8) | burst[7];
+  assert.equal(adcP, 524288);
+  assert.equal(adcT, 256000);
+  assert.equal(adcH, 36000);
+  const comp = BME280.compensate(adcT, adcP, adcH);
+  assert.equal(comp.temperature, 25.0);
+  assert.equal(comp.pressure, 100000);
+  assert.equal(comp.humidity, 45.0);
+  // Soft reset clears ctrl_meas/ctrl_hum.
+  inst.onI2CWriteRegister(0xe0, [0xb6]);
+  assert.equal(inst.onI2CReadRequest(0xf4, 1)[0], 0x00);
+  assert.equal(inst.onI2CReadRequest(0xf2, 1)[0], 0x00);
+});
+
+test('BME280 non-default attrs round-trip within ADC quantization', async () => {
+  const { inst } = await make('openhw-bme280', 'BME280Logic', { temperature: '30', pressure: '101325', humidity: '50' });
+  const BME280 = await load('components/openhw-bme280/logic.ts', 'BME280Logic');
+  const burst = inst.onI2CReadRequest(0xf7, 8);
+  const adcP = (burst[0] << 12) | (burst[1] << 4) | (burst[2] >> 4);
+  const adcT = (burst[3] << 12) | (burst[4] << 4) | (burst[5] >> 4);
+  const adcH = (burst[6] << 8) | burst[7];
+  const comp = BME280.compensate(adcT, adcP, adcH);
+  // Quantization: 1 LSB = 0.0001 C / 0.19 Pa / 0.00125 %RH.
+  assert.ok(Math.abs(comp.temperature - 30) < 0.001, `T=${comp.temperature}`);
+  assert.ok(Math.abs(comp.pressure - 101325) < 0.2, `P=${comp.pressure}`);
+  assert.ok(Math.abs(comp.humidity - 50) < 0.002, `H=${comp.humidity}`);
+});
+
+test('GPS emits checksummed GGA+RMC at 1 Hz with modelled coordinates', async () => {
+  const { inst } = await make('openhw-gps', 'GPSLogic', {});
+  const drain = () => {
+    let text = '';
+    let b;
+    while ((b = inst.getNextTXByte()) !== null) text += String.fromCharCode(b);
+    return text;
+  };
+  const checksumOk = (line) => {
+    const m = /^\$(.*)\*([0-9A-F]{2})$/.exec(line);
+    if (!m) return false;
+    let cs = 0;
+    for (const ch of m[1]) cs ^= ch.charCodeAt(0);
+    return cs === parseInt(m[2], 16);
+  };
+  inst.update(0);
+  const first = drain();
+  const lines = first.trim().split('\r\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith('$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*'));
+  assert.ok(lines[1].startsWith('$GPRMC,123519,A,4807.038,N,01131.000,E,0.0,0.0,230394,,,A*'));
+  assert.ok(checksumOk(lines[0]), lines[0]);
+  assert.ok(checksumOk(lines[1]), lines[1]);
+  // Coordinate decode: NMEA quantization 1e-4 minutes.
+  const lat = 48 + 7.038 / 60;
+  const lon = 11 + 31.0 / 60;
+  assert.ok(Math.abs(lat - 48.1173) < 1e-9);
+  assert.ok(Math.abs(lon - 11.516667) < 1e-6);
+  // No re-emission inside the 1 s period; a pair again after it.
+  inst.update(8_000_000); // 0.5 s at 16 cycles/us
+  assert.equal(drain(), '');
+  inst.update(16_000_001); // >1 s
+  assert.equal(drain().trim().split('\r\n').length, 2);
+  assert.equal(inst.state.sentencesEmitted >= 4, true);
+});
+
+test('MS5611 PROM coefficients, D1/D2 conversions and exact compensation', async () => {
+  const { inst } = await make('openhw-ms5611', 'MS5611Logic', {});
+  const MS5611 = await load('components/openhw-ms5611/logic.ts', 'MS5611Logic');
+  const prom = (reg) => inst.onI2CReadRequest(reg, 2);
+  assert.deepEqual(prom(0xa2), [0x80, 0x00]); // C1 = 32768
+  assert.deepEqual(prom(0xa4), [0x9c, 0x40]); // C2 = 40000
+  assert.deepEqual(prom(0xaa), [0x75, 0x30]); // C5 = 30000
+  const adcRead = () => {
+    inst.onI2CWriteRegister(0x00, []);
+    const b = inst.onI2CReadRequest(0x00, 3);
+    return (b[0] << 16) | (b[1] << 8) | b[2];
+  };
+  inst.onI2CWriteRegister(0x46, []); // D1 conversion, OSR 4096
+  assert.equal(adcRead(), 11520000);
+  inst.onI2CWriteRegister(0x56, []); // D2 conversion, OSR 4096
+  assert.equal(adcRead(), 7680000);
+  const comp = MS5611.compensate(11520000, 7680000);
+  assert.equal(comp.pressurePa, 100000);
+  assert.equal(comp.temperatureC, 20.0);
+});
+
+test('SX1276 register file: version, Frf, OpMode sleep rule, DIO mapping, IRQ W1C, FIFO TX/RX', async () => {
+  const { inst: rx } = await make('openhw-sx1276', 'SX1276Logic', {});
+  const SX1276 = await load('components/openhw-sx1276/logic.ts', 'SX1276Logic');
+  const rxManifest = manifests['openhw-sx1276'];
+  const tx = new SX1276('sx1276_tx_1', rxManifest);
+  const txn = (dev, bytes) => bytes.map((b, i) => dev.onSPIByteExchange(b, i));
+  const wr = (dev, reg, ...data) => txn(dev, [0x80 | reg, ...data]);
+  const rd = (dev, reg, n = 1) => txn(dev, [reg, ...Array(n).fill(0)]).slice(1);
+
+  assert.equal(rd(tx, 0x42)[0], 0x12); // RegVersion
+  assert.deepEqual(rd(tx, 0x06, 3), [0x6c, 0x80, 0x00]); // POR Frf = 434 MHz
+  assert.equal(rd(tx, 0x0e)[0], 0x80); // POR FifoTxBaseAddr
+  assert.equal(tx.state.frequencyHz, 434000000);
+
+  // LongRangeMode changes only in Sleep: POR is Standby FSK (0x01).
+  wr(tx, 0x01, 0x80);
+  assert.equal(rd(tx, 0x01)[0], 0x00); // bit7 locked out in Standby; mode bits (Sleep) still applied → FSK Sleep
+  wr(tx, 0x01, 0x00); // Sleep (already there)
+  wr(tx, 0x01, 0x80); // LoRa Sleep
+  assert.equal(rd(tx, 0x01)[0], 0x80);
+  wr(tx, 0x06, 0xd9, 0x00, 0x00); // 868 MHz
+  assert.deepEqual(rd(tx, 0x06, 3), [0xd9, 0x00, 0x00]);
+  assert.equal(tx.state.frequencyHz, 868000000);
+  wr(tx, 0x01, 0x01); // in Sleep: LongRange change allowed → FSK Standby 0x01
+  wr(tx, 0x01, 0x80); // in Standby: bit7 locked (stays FSK), mode bits apply → FSK Sleep 0x00
+  assert.equal(rd(tx, 0x01)[0], 0x00);
+  wr(tx, 0x01, 0x00); // Sleep FSK
+  wr(tx, 0x01, 0x80); // LoRa Sleep again
+  assert.equal(rd(tx, 0x01)[0], 0x80);
+
+  wr(tx, 0x40, 0x40); // DIO0 = TxDone mapping
+  assert.equal(rd(tx, 0x40)[0], 0x40);
+  wr(tx, 0x41, 0x00);
+  assert.equal(rd(tx, 0x41)[0], 0x00);
+
+  // RX peer: same frequency, LoRa RX-continuous.
+  wr(rx, 0x01, 0x00); wr(rx, 0x01, 0x80);
+  wr(rx, 0x06, 0xd9, 0x00, 0x00);
+  wr(rx, 0x01, 0x85);
+  assert.equal(rd(rx, 0x01)[0], 0x85);
+
+  // TX payload "P2PROTO!" (8 bytes) at FIFO TX base 0x80.
+  const payload = [0x50, 0x32, 0x50, 0x52, 0x4f, 0x54, 0x4f, 0x21];
+  wr(tx, 0x0d, 0x80); // FifoAddrPtr
+  wr(tx, 0x22, 8); // PayloadLength
+  wr(tx, 0x00, ...payload);
+  wr(tx, 0x01, 0x81); // Standby
+  wr(tx, 0x01, 0x83); // TX → TxDone + airwaves
+  assert.equal(rd(tx, 0x12)[0] & 0x08, 0x08); // TxDone bit
+  assert.equal(tx.state.txPackets, 1);
+  assert.equal(tx.state.lastTxHex, '503250524f544f21');
+  wr(tx, 0x12, 0x08); // W1C clear TxDone
+  assert.equal(rd(tx, 0x12)[0] & 0x08, 0);
+  wr(tx, 0x01, 0x81);
+
+  // RX peer landed the packet in its FIFO.
+  assert.equal(rx.state.rxPackets, 1);
+  assert.equal(rd(rx, 0x12)[0] & 0x40, 0x40); // RxDone
+  assert.equal(rd(rx, 0x13)[0], 8); // RxNbBytes
+  assert.equal(rd(rx, 0x10)[0], 0x00); // FifoRxCurrentAddr = RxBase
+  wr(rx, 0x0d, 0x00);
+  assert.deepEqual(rd(rx, 0x00, 8), payload);
+
+  // NRST pulse restores POR state.
+  tx.onPinStateChange('NRST', false, 0);
+  assert.equal(rd(tx, 0x42)[0], 0x12);
+  assert.equal(rd(tx, 0x01)[0], 0x01);
+  assert.deepEqual(rd(tx, 0x06, 3), [0x6c, 0x80, 0x00]);
+  assert.equal(tx.state.txPackets, 0);
+  tx.onDestroy(); rx.onDestroy();
+});
+
+test('SIM800L AT subset: echo toggle, CMGF, CMGS prompt/body/Ctrl-Z, CSQ, CREG, ERROR', async () => {
+  const { inst } = await make('openhw-sim800l', 'SIM800LLogic', {});
+  const drain = () => {
+    let s = '';
+    let b;
+    while ((b = inst.getNextTXByte()) !== null) s += String.fromCharCode(b);
+    return s;
+  };
+  const feed = (text) => { for (let i = 0; i < text.length; i++) inst.onUARTByte(text.charCodeAt(i) & 0xff); };
+
+  inst.update(0);
+  assert.equal(drain(), 'RDY\r\n'); // boot URC
+
+  feed('AT\r\n');
+  assert.equal(drain(), 'AT\r\r\nOK\r\n'); // echo on by default (bytes verbatim, then CRLF result)
+  feed('AT+CSQ\r\n');
+  assert.equal(drain(), 'AT+CSQ\r\r\n+CSQ: 23,99\r\n\r\nOK\r\n');
+
+  feed('ATE0\r\n');
+  assert.equal(drain(), 'ATE0\r\r\nOK\r\n'); // echoed once, then echo off
+  feed('AT+CSQ\r\n');
+  assert.equal(drain(), '\r\n+CSQ: 23,99\r\n\r\nOK\r\n'); // no echo
+  assert.equal(inst.state.echoOn, false);
+
+  feed('AT+CMGF=1\r\n');
+  assert.equal(drain(), '\r\nOK\r\n');
+  assert.equal(inst.state.textMode, true);
+
+  feed('AT+CMGS="+15551234567"\r\n');
+  assert.equal(drain(), '\r\n> ');
+  feed('PROTO-P2-OK');
+  assert.equal(drain(), ''); // body bytes are not echoed / answered yet
+  feed('\x1a');
+  assert.equal(drain(), '\r\n+CMGS: 1\r\n\r\nOK\r\n');
+  assert.equal(inst.state.smsSent, 1);
+  assert.equal(inst.state.lastSmsBody, 'PROTO-P2-OK');
+  assert.equal(inst.state.lastCmgsRef, 1);
+
+  feed('AT+CREG?\r\n');
+  assert.equal(drain(), '\r\n+CREG: 0,1\r\n\r\nOK\r\n');
+  feed('AT+FOOBAR\r\n');
+  assert.equal(drain(), '\r\nERROR\r\n');
+
+  feed('ATE1\r\n');
+  assert.equal(drain(), '\r\nOK\r\n');
+  assert.equal(inst.state.echoOn, true);
+});
+
+test('Membrane keypad derives its contact pair from post-construction pressedKey attrs', async () => {
+  const { inst } = await make('openhw-membrane-keypad', 'KeypadLogic', {});
+  assert.deepEqual(inst.getMnaStamps(), []);
+  // Runners apply instance attrs into state after construction:
+  inst.setState({ pressedKey: '7' });
+  inst.update();
+  assert.deepEqual(inst.getMnaStamps(), [{ pins: ['R3', 'C1'], g: 1000 }]);
+  assert.deepEqual(inst.state.connectedPair, ['R3', 'C1']);
+  inst.setState({ pressedKey: null });
+  assert.deepEqual(inst.getMnaStamps(), []);
 });
 
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

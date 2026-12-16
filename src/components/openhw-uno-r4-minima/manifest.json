@@ -1,5 +1,7 @@
 {
   "type": "openhw-uno-r4-minima",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Arduino Uno R4 Minima",
   "description": "Arduino Uno R4 Minima \u2014 Renesas RA4M1 @ 48 MHz on the @danish9661/uno-r4-emulator dual-worker engine (FQBN arduino:renesas_uno:minima).",
   "group": "Boards",

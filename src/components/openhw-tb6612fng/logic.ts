@@ -20,6 +20,20 @@ export class TB6612FNGLogic extends PWMProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.in1 = [false, false];
+        this.in2 = [false, false];
+        this.standby = true;
+        this.speed = [0, 0];
+        this.lastDriven = [undefined, undefined];
+        this.state = {
+            ...this.state,
+            standby: true, speedA: 0, speedB: 0, dirA: 'coast', dirB: 'coast',
+        };
+    }
+
     getPWMPinNames(): string[] { return ['PWMA', 'PWMB']; }
 
     onPWMSignal(pinId: string, frequencyHz: number, dutyCycle: number): void {

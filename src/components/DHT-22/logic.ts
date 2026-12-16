@@ -319,6 +319,18 @@ export class DHT22Logic extends BaseComponent {
         });
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.protocolState = 'IDLE';
+        this.wakeStartCycles = 0;
+        this.temperature = 24.0;
+        this.humidity = 50.0;
+        this.dataBits = [];
+        this.bitIndex = 0;
+        this._setVoltageInternal(5.0);
+    }
+
     update() {}
 
 

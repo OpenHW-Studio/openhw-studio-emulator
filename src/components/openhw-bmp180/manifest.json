@@ -1,5 +1,7 @@
 {
   "type": "openhw-bmp180-breakout",
+  "apiVersion": 1,
+  "capabilities": ["i2c"],
   "label": "BMP180 Pressure Sensor Breakout",
   "group": "Sensors",
   "description": "A breakout board for the Bosch BMP180 digital pressure and temperature sensor.",
@@ -7,7 +9,7 @@
   "h": 50,
   "attrs": {
     "i2cAddress": "0x77",
-    "pressure": "1013.25",
+    "pressure": "101325",
     "temperature": "25.0"
   },
   "pins": [

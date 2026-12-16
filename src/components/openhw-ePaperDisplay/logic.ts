@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { StepContext } from '../../core/types';
 
 export class EPaperLogic extends BaseComponent {
     private dcHigh = false;
@@ -16,6 +17,7 @@ export class EPaperLogic extends BaseComponent {
     // Command parsing state
     private isDataMode = false;
     private ramPointer = 0;
+    private refreshCount = 0;
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
@@ -23,7 +25,27 @@ export class EPaperLogic extends BaseComponent {
         this.state = { vram: this.vram, powerOn: true, t: 0 };
     }
 
-    update(cpuCycles: number) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // VRAM back to the constructor blank (white = all 1s); vramDirty queued so
+    // the next update() sync emits the blank frame and clears BUSY.
+    reset(): void {
+        super.reset();
+        this.dcHigh = false;
+        this.csHigh = true;
+        this.currentCommand = 0;
+        this.vram.fill(255);
+        this.vramDirty = true;
+        this.lastSync = 0;
+        this.lastSyncCycles = 0;
+        this.powerOn = true;
+        this.isDataMode = false;
+        this.ramPointer = 0;
+        this.refreshCount = 0;
+        this.state = { vram: this.vram, powerOn: true, t: 0 };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext) {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
         const nowMs = Math.floor(cpuCycles / 16000); // 16MHz: cycles->ms, no wall clock
         const vcc = this.getPinVoltage('VCC');
         const newPower = vcc > 2.0;
@@ -46,7 +68,7 @@ export class EPaperLogic extends BaseComponent {
         }
         
         // Always report not busy for simple simulation
-        this.setPinVoltage('BUSY', 0);
+        this.setPin('BUSY', 0);
     }
 
     onPinStateChange(pinId: string, isHigh: boolean) {
@@ -66,6 +88,10 @@ export class EPaperLogic extends BaseComponent {
             this.currentCommand = data;
             if (data === 0x24) { // RAM write command (standard for many e-papers)
                 this.ramPointer = 0;
+            }
+            if (data === 0x20) { // DISPLAY_REFRESH_CONTROL / refresh trigger
+                this.refreshCount++;
+                this.setState({ refreshCount: this.refreshCount, ramPointer: this.ramPointer });
             }
         } else {
             if (this.currentCommand === 0x24) {
@@ -90,7 +116,8 @@ export class EPaperLogic extends BaseComponent {
         this.setCustomTelemetry({
             powerStatus: this.powerOn ? "On" : "Off",
             resolution: "296x128",
-            ramPointer: this.ramPointer
+            ramPointer: this.ramPointer,
+            refreshCount: this.refreshCount
         });
     }
 

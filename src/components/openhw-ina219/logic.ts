@@ -38,6 +38,24 @@ export class INA219Logic extends I2CProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.busVoltage = numericAttr(this.manifest?.attrs?.busVoltage, 5);
+        this.shuntVoltage = numericAttr(this.manifest?.attrs?.shuntVoltage, 12.5);
+        this.shuntOhms = Math.max(0.001, numericAttr(this.manifest?.attrs?.shuntOhms, 0.1));
+        this.calibration = Math.max(1, numericAttr(this.manifest?.attrs?.calibration, 4096));
+        this.config = 0x399f;
+        this.a0 = false;
+        this.a1 = false;
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            busVoltage: this.busVoltage, shuntVoltage: this.shuntVoltage,
+            current: this.current, power: this.power,
+        };
+    }
+
     getI2CAddress(): number {
         // Live strap read OR edge cache (rail straps produce no guest edge;
         // see PCF8574 getI2CAddress).

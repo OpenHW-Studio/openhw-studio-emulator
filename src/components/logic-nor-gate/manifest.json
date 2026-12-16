@@ -1,5 +1,7 @@
 {
     "type": "logic-nor-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "NOR Gate",
     "description": "Logical NOR gate. Outputs high only when both inputs are low.",
     "group": "Logic",

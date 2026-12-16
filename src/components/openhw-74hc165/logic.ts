@@ -13,6 +13,17 @@ export class HC165Logic extends BaseComponent {
         return this.lastEdgeCycle >= 0 && this.lastUpdateCycle - this.lastEdgeCycle < 20_000_000;
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.cpLast = false;
+        this.plLast = false;
+        this.lastEdgeCycle = -1;
+        this.lastUpdateCycle = 0;
+        this.state = { shiftReg: 0 };
+        try { this.updateOutputs(); } catch { /* pins may init later */ }
+    }
+
     update(cycles: number): void {
         this.lastUpdateCycle = Number(cycles) || 0;
         // Level-sensitive parallel load (real 74HC165: while PL is LOW
@@ -114,8 +125,8 @@ export class HC165Logic extends BaseComponent {
 
     private updateOutputs(): void {
         const q7 = (this.state.shiftReg >> 7) & 0x01;
-        this.setPinVoltage('q7', q7 ? 5.0 : 0.0);
-        this.setPinVoltage('q7n', q7 ? 0.0 : 5.0);
+        this.setPin('q7', q7 ? 5.0 : 0.0);
+        this.setPin('q7n', q7 ? 0.0 : 5.0);
         // Drive the wired board pins (runner bus service, same contract
         // as HX711 DT): setPinVoltage alone never reaches the MCU's
         // input latch on ARM runners (board nets are engine-owned), so

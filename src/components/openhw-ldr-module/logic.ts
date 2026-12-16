@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 
 export class LdrModuleLogic extends BaseComponent {
@@ -44,7 +45,29 @@ export class LdrModuleLogic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {
+            light: this.manifest.attrs?.lux ?? 100,
+            threshold: this.manifest.attrs?.threshold ?? 500,
+            pwrLed: false, dOut: false, doLed: false,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         const vcc = this.getPinVoltage('VCC') || this.getPinVoltage('5V') || 5.0;
         const gnd = this.getPinVoltage('GND');
 

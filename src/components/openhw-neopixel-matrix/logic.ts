@@ -7,6 +7,12 @@ export class NeopixelLogic extends NeoPixelProtocol {
         this.state = { pixels: [] };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { pixels: [] };
+    }
+
     onNeoPixelFrame(pixels: number[]): void {
         this.state.pixels = pixels;
         this.stateChanged = true;

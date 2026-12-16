@@ -1,5 +1,7 @@
 {
   "type": "openhw-pcm5102",
+  "apiVersion": 1,
+  "capabilities": ["i2s"],
   "label": "PCM5102 I2S DAC",
   "group": "Audio",
   "description": "32-bit I2S Stereo DAC",

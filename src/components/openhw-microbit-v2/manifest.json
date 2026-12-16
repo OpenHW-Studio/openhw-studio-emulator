@@ -1,5 +1,7 @@
 {
   "type": "openhw-microbit-v2",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "BBC micro:bit v2",
   "group": "Boards",
   "description": "BBC micro:bit v2.2 (nRF52833 ARM Cortex-M4) Development Board",

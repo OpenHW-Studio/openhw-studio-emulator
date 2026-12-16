@@ -27,12 +27,33 @@ export class MCP23017Logic extends I2CProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.iodir = [0xff, 0xff];
+        this.ipol = [0x00, 0x00];
+        this.gpinten = [0x00, 0x00];
+        this.defval = [0x00, 0x00];
+        this.intcon = [0x00, 0x00];
+        this.gppu = [0x00, 0x00];
+        this.intf = [0x00, 0x00];
+        this.intcap = [0x00, 0x00];
+        this.gpio = [0x00, 0x00];
+        this.olat = [0x00, 0x00];
+        this.addrPins = [false, false, false];
+        this.interrupt = [false, false];
+        this.state = {
+            ...this.state,
+            iodira: 0xff, iodirb: 0xff, gpioA: 0, gpioB: 0, interrupt: false,
+        };
+    }
+
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
         // Live strap read OR edge cache (rail straps produce no guest edge;
         // see PCF8574 getI2CAddress).
         const hi = (p: string, cached: boolean) => {
-            try { return this.getPinVoltage(p) > 2.5 || cached; } catch { return cached; }
+            try { return this.getPin(p) > 2.5 || cached; } catch { return cached; }
         };
         if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;
@@ -99,8 +120,9 @@ export class MCP23017Logic extends I2CProtocol {
         }
     }
 
-    /** Register index for the auto-incrementing 0x00..0x17 address space. */
-    private normalise(reg: number): number { return reg & 0x17; }
+    /** Register index for the auto-incrementing 0x00..0x17 address space.
+     *  (Was `reg & 0x17`, which aliases 0x0C GPPU onto 0x04 GPINTEN.) */
+    private normalise(reg: number): number { return (reg & 0xff) % 0x18; }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
         const start = this.normalise(reg);

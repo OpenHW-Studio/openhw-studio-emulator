@@ -1,5 +1,7 @@
 {
   "type": "openhw-nrf24l01",
+  "apiVersion": 1,
+  "capabilities": ["spi"],
   "label": "nRF24L01+",
   "group": "Network",
   "description": "2.4GHz RF Transceiver module.",

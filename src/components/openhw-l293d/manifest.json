@@ -1,5 +1,7 @@
 {
     "type": "openhw-l293d",
+    "apiVersion": 1,
+    "capabilities": ["gpio", "pwm"],
     "label": "Motor Driver (L293D)",
     "group": "Actuators",
     "w": 90,

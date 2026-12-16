@@ -1,0 +1,51 @@
+{
+  "type": "openhw-bme280",
+  "apiVersion": 1,
+  "capabilities": ["i2c"],
+  "label": "BME280 Env Sensor",
+  "group": "Sensors",
+  "description": "Bosch BME280 digital pressure, temperature and humidity sensor (I2C 0x76/0x77, chip ID 0x60).",
+  "w": 88,
+  "h": 58,
+  "attrs": {
+    "address": "0x76",
+    "temperature": "25.0",
+    "pressure": "100000",
+    "humidity": "45.0"
+  },
+  "pins": [
+    { "id": "VCC", "type": "power", "x": 12, "y": 56, "description": "VCC power (1.71-3.6V)" },
+    { "id": "GND", "type": "power", "x": 26, "y": 56, "description": "GND power" },
+    { "id": "SCL", "type": "input", "x": 44, "y": 56, "description": "SCL input" },
+    { "id": "SDA", "type": "bidirectional", "x": 58, "y": 56, "description": "SDA bidirectional" },
+    { "id": "SDO", "type": "input", "x": 72, "y": 56, "description": "SDO address select (low=0x76, high=0x77)" }
+  ],
+  "telemetry": {
+    "template": "TEMP=${state.temperature}C PRES=${state.pressure}Pa HUM=${state.humidity}% MEAS=${state.measuring}",
+    "criticalKeys": ["state.temperature", "state.pressure", "state.humidity", "state.measuring"]
+  },
+  "autowiring": {
+    "connections": [
+      { "from": "GND", "to": "arduino:GND" },
+      { "from": "VCC", "to": "arduino:5V" },
+      { "from": "SCL", "to": "arduino:A5", "i2c": true },
+      { "from": "SDA", "to": "arduino:A4", "i2c": true },
+      { "from": "SDO", "to": "arduino:GND" }
+    ]
+  },
+  "autocoding": {
+    "libraries": ["Adafruit BME280 Library"],
+    "arduino": {
+      "globals": "#include <Wire.h>\n#include <Adafruit_BME280.h>\nAdafruit_BME280 bme_${COMP_SUFFIX};",
+      "setup": "if (!bme_${COMP_SUFFIX}.begin(0x76)) {\n  Serial.println(\"Could not find a BME280 sensor\");\n  while (1) {}\n}",
+      "loop": "Serial.print(\"T=\");\nSerial.print(bme_${COMP_SUFFIX}.readTemperature());\nSerial.print(\" P=\");\nSerial.print(bme_${COMP_SUFFIX}.readPressure());\nSerial.print(\" H=\");\nSerial.println(bme_${COMP_SUFFIX}.readHumidity());\ndelay(1000);"
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": { "f0": "temperature", "f1": "pressure", "f2": "humidity" }
+  },
+  "ui": { "svg": "./bme280.svg", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 88, "h": 58 }
+}

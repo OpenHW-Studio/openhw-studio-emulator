@@ -37,6 +37,8 @@ export class I2CProtocol extends BaseComponent {
             // with their own getI2CAddress overrides are unaffected).
             type === 'openhw-bh1750' || type === 'wokwi-bh1750' ? 0x23 :
             type === 'openhw-sht31' || type === 'wokwi-sht31' ? 0x44 :
+            type === 'openhw-bme280' || type === 'wokwi-bme280' ? 0x76 :
+            type === 'openhw-ms5611' || type === 'wokwi-ms5611' ? 0x77 :
             type === 'openhw-ads1115' || type === 'wokwi-ads1115' ? 0x48 :
             type === 'openhw-ds3231' || type === 'wokwi-ds3231' ? 0x68 :
             type === 'openhw-pca9685' || type === 'wokwi-pca9685' || type === 'openhw-pca9865' || type === 'wokwi-pca9865' ? 0x40 :

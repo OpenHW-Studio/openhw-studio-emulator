@@ -1,5 +1,7 @@
 {
     "type": "openhw-arduino-sensor-shield",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Arduino Sensor Shield v5.0",
     "group": "Modules",
     "w": 220,

@@ -1,5 +1,7 @@
 {
   "type": "openhw-ssd1306-oled",
+  "apiVersion": 1,
+  "capabilities": ["i2c", "display"],
   "label": "SSD1306 OLED 128x64",
   "group": "Outputs",
   "w": 135,

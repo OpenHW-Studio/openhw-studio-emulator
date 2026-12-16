@@ -1,4 +1,7 @@
 // Dynamic eval requires so Vite doesn't crash the browser trying to bundle them.
+import type { ComponentContext, IComponent, StepContext } from '../core/types';
+import type { FaultDescriptor, TelemetryEvent } from '../core/extensions';
+
 type TelemetrySeverity = 'ok' | 'warn' | 'error';
 
 // Ensure `normalizeRp2040ExecutableRanges` exists at runtime (test-safe polyfill).
@@ -90,7 +93,15 @@ type TelemetryManifestConfig = {
     criticalKeys?: string[];
 };
 
-export class BaseComponent {
+// Phase 3C (catalog §9.8): frozen FaultKind whitelist for injectFault's inline
+// validation. Mirrors FAULT_KINDS / validateFault in '../core/fault-model' —
+// inlined (not imported) because this file carries only type-only core
+// imports by design; keep the two in sync (see that module's header).
+const BASE_FAULT_KINDS: ReadonlySet<string> = new Set([
+    'stuck-pin', 'nack-storm', 'corrupt-byte', 'clock-drift', 'stuck-at',
+]);
+
+export class BaseComponent implements IComponent {
     id: string;
     type: string;
     pins: { [key: string]: { voltage: number, mode: string, isHigh?: boolean } };
@@ -104,6 +115,25 @@ export class BaseComponent {
     // Declared upfront for V8 shape stability — never add dynamically in runners.
     sabSlot: number = -1;
     stateVersion: number = 0;
+    // Unified API v1 (Phase 3, additive): context stored by init(), the
+    // reset() power-on state snapshot, and the bounded emitTelemetry() ring.
+    // Declared upfront so instance shape stays stable (same discipline as
+    // sabSlot above). All three stay inert until the matching v1 method is
+    // called, so legacy runners/callers see no behavior change.
+    _componentContext: ComponentContext | null = null;
+    private _initialStateSnapshot: Record<string, unknown> | null = null;
+    private _telemetryEvents: TelemetryEvent[] = [];
+    private _v1Initialized = false;
+    // Phase 3C fault plumbing (catalog §9.8, FaultModel defaults below).
+    // Declared upfront for shape stability, same discipline as sabSlot/_v1*
+    // fields. `_activeFault === null` is the ONLY fault state legacy code
+    // ever sees: getPin/setPin each pay one null check for it, and every
+    // other behavior is byte-identical to no-fault operation.
+    _activeFault: FaultDescriptor | null = null;
+    /** getPin/setPin accesses since injectFault (reset on inject/clear). */
+    _faultCounter = 0;
+    /** 'stuck-at' → 5.0 V; 'stuck-pin' → voltage captured at inject time. */
+    _faultStuckLevel = 0;
     // Runner-injected sim handles (avr-runner/rp2040-runner). Declared here so
     // JIT hidden classes stay stable; runners assign, never define new keys.
     _simCpu: any = null;
@@ -224,6 +254,14 @@ export class BaseComponent {
         // via explicit gated hooks (trackUpdate/trackPinEdge/trackIo) called
         // from the base-class wrappers below — zero closure alloc per tick.
         this.markStateMutated(undefined, true);
+
+        // Phase 3: power-on snapshot for the reset() default (shallow copy of
+        // the base-construction state). init() refreshes it after subclass
+        // constructors have added their own state fields. One small alloc per
+        // instance at construction; never on the tick path.
+        if (this.state && typeof this.state === 'object' && !Array.isArray(this.state)) {
+            this._initialStateSnapshot = { ...this.state };
+        }
     }
 
     // --- T1 gated telemetry hooks (called ONLY when telemetryEnabled) ---
@@ -469,6 +507,223 @@ export class BaseComponent {
         return this.pins[pinId] ? this.pins[pinId].voltage : 0.0;
     }
 
+    // ── Unified API v1 surface (Phase 3, additive) ─────────────────────────
+    // Safe defaults over the fields above. None of these is called by legacy
+    // runners today, and none allocates on the tick path (init/reset/destroy/
+    // emitTelemetry are off-tick; getPin/setPin are the existing accessors).
+
+    /**
+     * One-time setup after the runner attaches services (catalog §1).
+     * Default: store the context, otherwise no-op — construction remains the
+     * setup path for existing components. Idempotent: the power-on snapshot
+     * is refreshed only on the first call (subclass constructors have run by
+     * then, so their state fields are included). `ctx` is optional so legacy
+     * no-arg `init()` overrides/callers keep working.
+     */
+    init(ctx?: ComponentContext): void {
+        if (ctx) this._componentContext = ctx;
+        if (!this._v1Initialized) {
+            this._v1Initialized = true;
+            if (this.state && typeof this.state === 'object' && !Array.isArray(this.state)) {
+                this._initialStateSnapshot = { ...this.state };
+            }
+        }
+    }
+
+    /**
+     * Return to power-on state (catalog §1). Default: every pin voltage → 0
+     * (mode and record shape preserved) and `state` restored in place to the
+     * initial snapshot (extra keys deleted, snapshot keys reassigned — the
+     * state object identity is kept; the copy is shallow by design). When no
+     * snapshot exists (state was not a plain object at capture time) the
+     * state object is left as-is. Protocol FSMs/timers/WASM handles live in
+     * subclasses, which override reset() for those. Bumps stateVersion once
+     * via markStateMutated, same as setState().
+     */
+    reset(): void {
+        if (this.pins) {
+            for (const pinId of Object.keys(this.pins)) {
+                const pin = this.pins[pinId];
+                if (pin) pin.voltage = 0;
+            }
+        }
+        const snapshot = this._initialStateSnapshot;
+        if (snapshot && this.state && typeof this.state === 'object' && !Array.isArray(this.state)) {
+            for (const key of Object.keys(this.state)) {
+                if (!(key in snapshot)) delete this.state[key];
+            }
+            for (const key of Object.keys(snapshot)) {
+                this.state[key] = snapshot[key];
+            }
+        }
+        this.markStateMutated(undefined, false);
+    }
+
+    /**
+     * Release everything on removal (catalog §1). Default is a safe no-op:
+     * the base class owns no timers, sockets, or WASM handles — it only drops
+     * the stored init() context. Subclasses owning such resources override.
+     * Idempotent.
+     */
+    destroy(): void {
+        this._componentContext = null;
+        this._v1Initialized = false;
+    }
+
+    /**
+     * Pin voltage in volts (catalog §1) — delegates to getPinVoltage.
+     * Phase 3C: behind the single `if (this._activeFault)` null check, a
+     * 'stuck-pin'/'stuck-at' fault on this pin returns the stuck level
+     * captured at inject (see injectFault) and every access advances the
+     * fault-event counter that drives counter-based `durationCycles`
+     * expiry. With no fault active this is exactly the old delegation.
+     * Legacy `getPinVoltage` callers bypass the fault (pre-v1 path) — this
+     * gate lives on the sanctioned `getPin`/`setPin` path only.
+     */
+    getPin(pinId: string): number {
+        if (this._activeFault) {
+            this._faultCounter += 1;
+            const fault = this._activeFault;
+            if (fault.durationCycles !== undefined && this._faultCounter > fault.durationCycles) {
+                this.clearFault();
+            } else if ((fault.kind === 'stuck-pin' || fault.kind === 'stuck-at') && fault.pin === pinId) {
+                return this._faultStuckLevel;
+            }
+        }
+        return this.getPinVoltage(pinId);
+    }
+
+    /**
+     * Set own pin voltage (catalog §1) — delegates to setPinVoltage.
+     * Phase 3C: same single-null-check gate as getPin; a stuck pin swallows
+     * the write (stored voltage untouched, so clearFault() reveals the last
+     * pre-fault value). No fault active ⇒ identical to the old delegation.
+     */
+    setPin(pinId: string, volts: number): void {
+        if (this._activeFault) {
+            this._faultCounter += 1;
+            const fault = this._activeFault;
+            if (fault.durationCycles !== undefined && this._faultCounter > fault.durationCycles) {
+                this.clearFault();
+            } else if ((fault.kind === 'stuck-pin' || fault.kind === 'stuck-at') && fault.pin === pinId) {
+                return;
+            }
+        }
+        this.setPinVoltage(pinId, volts);
+    }
+
+    /**
+     * Inject a declarative fault (catalog §9.8 `FaultModel`). Default
+     * implementation for every BaseComponent subclass; protocol-specific
+     * kinds ('nack-storm', 'corrupt-byte') are applied by the subclass at
+     * its transfer entry, reading `_activeFault` — this method only stores.
+     *
+     * Validation mirrors `validateFault` in '../core/fault-model' (inlined;
+     * see BASE_FAULT_KINDS): unknown kind or present-but-invalid
+     * `durationCycles` (non-finite/<= 0) rejects the descriptor and leaves
+     * any current fault unchanged; `rate` is clamped (0..1, or -0.9..0.9
+     * for 'clock-drift'); a bad `pin` is dropped. On accept the event
+     * counter resets to 0 and the stuck level is captured: 'stuck-at' →
+     * 5.0 V (HIGH; the frozen descriptor has no value field — extensions.ts
+     * TODO), 'stuck-pin' → the pin's current voltage (0 if unknown).
+     * 'nack-storm'/'corrupt-byte'/'clock-drift' store no stuck level.
+     * Never throws; safe to call from a runner/UI at any time. Re-injecting
+     * replaces the active fault (counter + stuck level re-captured).
+     */
+    injectFault(fault: FaultDescriptor): void {
+        if (!fault || typeof fault !== 'object') return;
+        const raw = fault as unknown as Record<string, unknown>;
+        if (typeof raw.kind !== 'string' || !BASE_FAULT_KINDS.has(raw.kind)) return;
+        const normalized: FaultDescriptor = { kind: raw.kind as FaultDescriptor['kind'] };
+        if (typeof raw.pin === 'string' && raw.pin.length > 0) normalized.pin = raw.pin;
+        if (raw.rate !== undefined) {
+            const rate = Number(raw.rate);
+            if (Number.isFinite(rate)) {
+                normalized.rate = normalized.kind === 'clock-drift'
+                    ? Math.max(-0.9, Math.min(0.9, rate))
+                    : Math.max(0, Math.min(1, rate));
+            }
+        }
+        if (raw.durationCycles !== undefined) {
+            const duration = Number(raw.durationCycles);
+            if (!Number.isFinite(duration) || duration <= 0) return;
+            normalized.durationCycles = Math.floor(duration);
+        }
+        this._activeFault = normalized;
+        this._faultCounter = 0;
+        if (normalized.kind === 'stuck-at') {
+            this._faultStuckLevel = 5.0;
+        } else if (normalized.kind === 'stuck-pin') {
+            const pin = normalized.pin ? this.pins?.[normalized.pin] : undefined;
+            const level = pin ? Number(pin.voltage) : 0;
+            this._faultStuckLevel = Number.isFinite(level) ? level : 0;
+        } else {
+            this._faultStuckLevel = 0;
+        }
+    }
+
+    /**
+     * Clear any active fault (catalog §9.8). Resets fault fields in place
+     * (shape-stable); the underlying pin voltage was never modified by a
+     * stuck fault, so reads/writes recover immediately. Idempotent.
+     * Note: subclass transfer gates (BME280/MCP3008) reset their own LCG
+     * when they next observe a changed/null fault — see their logic files.
+     */
+    clearFault(): void {
+        this._activeFault = null;
+        this._faultCounter = 0;
+        this._faultStuckLevel = 0;
+    }
+
+    /**
+     * Declared protocols/features (catalog §1). Manifest `capabilities[]`
+     * wins when present (catalog §6: it must equal this at runtime);
+     * otherwise the protocol is inferred from the concrete bus-layer methods
+     * only the protocol base classes define (a component that hand-rolls the
+     * same method shape, e.g. ADXL345's I2C addressing, is correctly tagged).
+     * Off-tick; allocates only when called. Subclasses may override.
+     */
+    capabilities(): string[] {
+        const declared = (this.manifest as any)?.capabilities;
+        if (Array.isArray(declared)) {
+            const out: string[] = [];
+            for (const c of declared) {
+                if (typeof c === 'string') out.push(c);
+            }
+            return out;
+        }
+        const caps: string[] = [];
+        const self = this as any;
+        if (typeof self.getI2CAddress === 'function') caps.push('i2c');
+        if (typeof self.onSPIByte === 'function') caps.push('spi');
+        if (typeof self.serialRx === 'function') caps.push('uart');
+        if (typeof self.onOneWireReset === 'function') caps.push('1wire');
+        if (typeof self.getPWMPinNames === 'function') caps.push('pwm');
+        if (typeof self.sendPulse === 'function') caps.push('pulse');
+        if (typeof self.getNeoPixelPinName === 'function') caps.push('neopixel');
+        if (typeof self.getI2SBitsPerFrame === 'function') caps.push('i2s');
+        return caps;
+    }
+
+    /**
+     * Structured telemetry report (catalog §9.4). Honors the existing
+     * telemetryEnabled gate: a guaranteed no-op (zero cost, no allocation)
+     * while disabled. When enabled, the event is kept in a bounded recent-
+     * events ring (cap 32) and warn/error findings with a message are also
+     * forwarded to the existing onTelemetryFinding sink — the only emitter
+     * sink that predates this method. Never throws.
+     */
+    emitTelemetry(event: TelemetryEvent): void {
+        if (!this.telemetryEnabled) return;
+        if (!event || typeof event !== 'object' || typeof (event as any).kind !== 'string') return;
+        this._telemetryEvents.push(event);
+        if (this._telemetryEvents.length > 32) this._telemetryEvents.shift();
+        const severity = event.severity;
+        if ((severity === 'warn' || severity === 'error') && event.message && this.onTelemetryFinding) {
+            this.onTelemetryFinding({ summary: event.message, severity });
+        }
+    }
+
     protected propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
         if (!this.pins[pinId]) this.pins[pinId] = { voltage: 0, mode: 'OUTPUT' };
         this.pins[pinId].voltage = voltage;
@@ -501,12 +756,22 @@ export class BaseComponent {
         propagate(pinKey, voltage);
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    update(cpuCycles: number | StepContext, currentWires?: any[], allComponentsInstances?: BaseComponent[]) {
         // Override in subclasses.
         // NOTE: `allComponentsInstances` may be an Array OR a Map<id, inst>
         // (runners pass a Map when available — O(1) lookup, no per-tick find).
         // Use `this.findInstance(allComponentsInstances, id)` instead of
         // `.find()` to stay compatible with both shapes.
+        //
+        // Phase 3: the first parameter is `number | StepContext` so this base
+        // satisfies IComponent.update(ctx: StepContext) while every existing
+        // runner call `update(cpuCycles, wires, instances)` and every existing
+        // legacy subclass override keeps compiling unchanged (method-parameter
+        // bivariance; the union is a supertype of the legacy `number`). The
+        // base body is a no-op in both forms. Subclasses migrated per family
+        // later will accept StepContext fields (cycles/dtUs/wires/peers)
+        // instead of the positional triple — see UNIFIED-API-PLAN.md Phase 3.
+        void cpuCycles; void currentWires; void allComponentsInstances;
     }
 
     /** O(1) instance lookup that accepts Array (legacy) or Map (runner fast path). */
@@ -594,6 +859,22 @@ export class BaseComponent {
      * honour that value; it defaults to 16.
      */
     onI2SFrame?(channel: number, sample: number, bitsPerFrame: number): void;
+
+    /**
+     * Hardware I2S RX host-microphone contract (component-registry parity):
+     * a board runner with an engine RX-feed seam (esp32sc runner `i2sPcm`
+     * -> `esp32sim_bridge_i2s_feed`) polls a wired microphone model for PCM
+     * instead of the guest bit-banging SD/DOUT.
+     *
+     * @param sampleCount  Number of stereo frames requested.
+     * @param sampleRate   Sample rate in Hz the runner feeds at.
+     * @returns Interleaved stereo i16 samples (`2 * sampleCount` entries,
+     *          [L0, R0, L1, R1, ...]), or null for silence/no source. The
+     *          generator state advances by exactly the returned frames, so
+     *          callers must request in whole pattern periods if a partial
+     *          engine accept may drop a tail chunk.
+     */
+    onMicrophoneRequest?(sampleCount: number, sampleRate: number): Int16Array | null;
 
     setState(newState: any) {
         let changed = false;

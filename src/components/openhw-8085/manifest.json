@@ -1,5 +1,7 @@
 {
   "type": "openhw-8085",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Intel 8085",
   "group": "Boards",
   "description": "Intel 8085 8-bit microprocessor board (64 KiB, OUT 01h console). Assembly in the editor, assembled in-WASM.",

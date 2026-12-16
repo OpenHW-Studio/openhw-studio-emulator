@@ -1,0 +1,5 @@
+<svg width="100%" height="100%" style="overflow:visible" viewBox="0 0 88 58" xmlns="http://www.w3.org/2000/svg" data-component="openhw-sim800l" data-bind-root="true">
+  <!-- TODO: replace with real art. Bind dynamics via data-bind="..." (see openhw-led/led.svg). -->
+  <rect x="2" y="2" width="84" height="54" rx="6" fill="#1f2937" stroke="#6b7280" stroke-width="2" />
+  <text x="44" y="29" text-anchor="middle" dominant-baseline="middle" fill="#e5e7eb" font-size="12" font-family="sans-serif">OpenhwSim800l</text>
+</svg>

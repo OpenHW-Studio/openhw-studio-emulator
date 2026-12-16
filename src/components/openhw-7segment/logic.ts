@@ -22,6 +22,13 @@ export class Wokwi7SegmentLogic extends BaseComponent {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Segment accumulation back to the constructor empty state.
+    reset(): void {
+        super.reset();
+        this.state = this.getEmptyState();
+    }
+
     private isPinActive(voltage: number) {
         return this.isAnode ? voltage > 2.5 : voltage < 2.5;
     }

@@ -1,11 +1,16 @@
 {
     "type": "openhw-analog-joystick",
+    "apiVersion": 1,
+    "capabilities": ["analog", "gpio"],
     "label": "Analog Joystick",
     "description": "2-axis analog joystick with push button",
     "group": "Sensors",
     "w": 237.4,
     "h": 277.5,
-    "attrs": {},
+    "attrs": {
+        "x": "0.5",
+        "y": "0.5"
+    },
     "pins": [
       {
         "id": "VCC",

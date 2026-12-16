@@ -1,5 +1,7 @@
 {
   "type": "openhw-ldr-module",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "LDR Sensor Module (4-pin)",
   "group": "Sensors",
   "w": 180,

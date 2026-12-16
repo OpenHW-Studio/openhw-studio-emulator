@@ -1,5 +1,7 @@
 {
   "type": "openhw-esp32c6",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ESP32-C6",
   "description": "ESP32-C6-DevKitC-1 — single-core RISC-V @ 160 MHz with 802.15.4/Wi-Fi 6 on the esp32sim host-bridge engine (board arg 'esp32c6')",
   "group": "Boards",

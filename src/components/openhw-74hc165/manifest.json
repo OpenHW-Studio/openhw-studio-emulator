@@ -1,5 +1,7 @@
 {
     "type": "openhw-74hc165",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "74HC165 Input Shift Register (PISO)",
     "description": "8-bit Parallel-In Serial-Out (PISO) Shift Register. Exact UI simulation of Wokwi 74HC165.",
     "group": "Inputs",

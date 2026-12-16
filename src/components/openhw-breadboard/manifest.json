@@ -1,5 +1,7 @@
 {
   "type": "openhw-breadboard",
+  "apiVersion": 1,
+  "capabilities": [],
   "label": "Breadboard (Full)",
   "group": "Basic",
   "w": 990,

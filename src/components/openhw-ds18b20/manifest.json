@@ -1,5 +1,7 @@
 {
   "type": "openhw-ds18b20",
+  "apiVersion": 1,
+  "capabilities": ["1wire"],
   "label": "DS18B20 Temperature Sensor",
   "group": "Sensors",
   "description": "1-Wire digital temperature sensor (DS18B20) breakout board. Measures temperature from -55°C to +125°C.",

@@ -1,5 +1,7 @@
 {
   "type": "openhw-ttp223",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "TTP223 Capacitive Touch",
   "group": "Sensors",
   "description": "TTP223 Capacitive Touch — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

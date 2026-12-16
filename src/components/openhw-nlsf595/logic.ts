@@ -24,6 +24,17 @@ export class NLSF595Logic extends SPIProtocol {
         this.state = { r: 0, g: 0, b: 0 };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.latchRegister = 0;
+        this.sckLast = false;
+        this.bbCurrentByte = 0;
+        this.bbBitsReceived = 0;
+        this.clearMISOQueue();
+        this.state = { r: 0, g: 0, b: 0 };
+    }
+
     getCSPinName(): string { return 'CS'; }
 
     onCSDeassert(meta: any) {
@@ -78,9 +89,9 @@ export class NLSF595Logic extends SPIProtocol {
         const gVal = (this.latchRegister & 0x02) ? 5 : 0;
         const bVal = (this.latchRegister & 0x01) ? 5 : 0;
 
-        this.setPinVoltage('R1', rVal);
-        this.setPinVoltage('G1', gVal);
-        this.setPinVoltage('B1', bVal);
+        this.setPin('R1', rVal);
+        this.setPin('G1', gVal);
+        this.setPin('B1', bVal);
 
         this.state.r = rVal > 2.5 ? 255 : 0;
         this.state.g = gVal > 2.5 ? 255 : 0;

@@ -1,5 +1,7 @@
 {
   "type": "openhw-esp32c3",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ESP32-C3",
   "description": "ESP32-C3-DevKitM-1 — single-core RISC-V @ 160 MHz on the esp32sim host-bridge engine (board arg 'esp32c3')",
   "group": "Boards",

@@ -10,6 +10,12 @@ export class NeopixelRingLogic extends NeoPixelProtocol {
         this.state = { pixels: Array(this.pixelsCount).fill(0) };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { pixels: Array(this.pixelsCount).fill(0) };
+    }
+
     onNeoPixelFrame(pixels: number[]): void {
         this.state.pixels = pixels;
         this.stateChanged = true;

@@ -1,5 +1,7 @@
 {
     "type": "logic-mux-2to1",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "MUX 2:1",
     "description": "2-to-1 Multiplexer. Selects one of two data inputs based on the select line.",
     "group": "Logic",

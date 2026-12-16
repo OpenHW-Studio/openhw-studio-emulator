@@ -1,5 +1,7 @@
 {
     "type": "openhw-nlsf595",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "SPI LED Driver (NLSF595)",
     "group": "Outputs",
     "w": 128,

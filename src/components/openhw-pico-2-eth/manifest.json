@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico-2-eth",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "WIZnet W5500-EVB-Pico2",
   "description": "RP2350 W5500-EVB-Pico2 carrier (same wiring/pins as Pico version, only SoC differs). Ethernet networking removed pending engine reimplementation.",
   "group": "Boards",

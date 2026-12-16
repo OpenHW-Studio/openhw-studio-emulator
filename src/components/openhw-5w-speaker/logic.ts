@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class Logic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -6,6 +7,15 @@ export class Logic extends BaseComponent {
         this.state = {
             ...this.state,
             audioChunk: null
+        };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {
+            ...this.state,
+            audioChunk: null,
         };
     }
 
@@ -46,12 +56,15 @@ export class Logic extends BaseComponent {
         if (freq) this.onPWMSignal(pinId, freq, duty, 0);
     }
 
-    override update(cycles: number, wires: any[], components: BaseComponent[]): void {
-        super.update(cycles, wires, components);
+    override update(cyclesOrCtx: number | StepContext, wires?: any[], components?: BaseComponent[]): void {
+        const cycles = cyclesOrCtx && typeof cyclesOrCtx === 'object' ? (cyclesOrCtx as StepContext).cycles : (cyclesOrCtx as number);
+        const wireList = wires ?? [];
+        const compList = components ?? [];
+        super.update(cycles, wireList, compList);
 
         // Find what's connected to IN+
         const inPinId = `${this.id}:IN+`;
-        const connectedNodes = wires
+        const connectedNodes = wireList
             .filter(w => w.from === inPinId || w.to === inPinId)
             .map(w => w.from === inPinId ? w.to : w.from);
 
@@ -59,7 +72,7 @@ export class Logic extends BaseComponent {
 
         for (const node of connectedNodes) {
             const [compId] = node.split(':');
-            const comp = this.findInstance(components, compId);
+            const comp = this.findInstance(compList, compId);
             if (comp && comp.state.i2sAudioChunk) {
                 // Transfer the audio chunk from the source (e.g. max98357)
                 audioChunkToPlay = comp.state.i2sAudioChunk;

@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { PulseProtocol } from '../../protocol-handlers/index';
 
@@ -44,6 +45,25 @@ export class IRReceiverLogic extends PulseProtocol {
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.frequency = parseInt(manifest.attrs?.frequency ?? '38', 10);
+        this.state = {
+            ...this.state,
+            powered: true,
+            transmitting: false,
+            lastButton: '',
+            lastValue: '0x00000000',
+        };
+        this.driveOut(5.0);
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.frequency = parseInt(this.manifest?.attrs?.frequency ?? '38', 10);
+        this.transmitting = false;
+        this.lastButton = '';
+        this.lastValue = 0;
+        this.pulseEdges = 0;
+        this.pulsePin = null;
         this.state = {
             ...this.state,
             powered: true,
@@ -226,8 +246,9 @@ export class IRReceiverLogic extends PulseProtocol {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
-        super.update(cpuCycles, currentWires, allComponentsInstances);
+    update(cpuCyclesOrCtx: number | StepContext, currentWires?: any[], allComponentsInstances?: BaseComponent[]) {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        super.update(cpuCycles, currentWires ?? [], allComponentsInstances ?? []);
         
         const vcc = this.getPinVoltage('VCC') || this.getPinVoltage('5V') || this.getPinVoltage('V') || this.getPinVoltage('3V3');
         const hasPowerPin = this.pins['VCC'] !== undefined || this.pins['5V'] !== undefined || this.pins['V'] !== undefined;

@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { PWMProtocol } from '../../protocol-handlers/index';
+import type { StepContext } from '../../core/types';
 
 // Piezoelectric buzzer driven by a digital oscillating signal
 //
@@ -13,6 +14,14 @@ import { PWMProtocol } from '../../protocol-handlers/index';
 export class BuzzerLogic extends PWMProtocol {
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = { ...this.state, isBuzzing: false, frequency: 0 };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this._ticksSinceSignal = 0;
+        this._seenEdgeCycle = -1;
         this.state = { ...this.state, isBuzzing: false, frequency: 0 };
     }
 
@@ -43,10 +52,22 @@ export class BuzzerLogic extends PWMProtocol {
     private _seenEdgeCycle = -1;
 
     // Silence detection — if PWMProtocol stops firing, the signal has gone quiet
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
         if ((this as any)._isToneBypassed) {
             return;
         }
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(cpuCycles, wires, instances);
 
         // Detect clock speed from board type present in the simulation

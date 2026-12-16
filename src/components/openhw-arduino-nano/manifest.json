@@ -1,5 +1,7 @@
 {
     "type": "openhw-arduino-nano",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Arduino Nano Type-C",
     "group": "Boards",
     "w": 270,

@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico-w",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi Pico W",
   "description": "RP2040 Pico W board. Wireless networking removed pending engine reimplementation.",
   "group": "Boards",

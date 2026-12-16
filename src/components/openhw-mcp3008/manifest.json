@@ -1,5 +1,7 @@
 {
   "type": "openhw-mcp3008",
+  "apiVersion": 1,
+  "capabilities": ["spi"],
   "label": "MCP3008 8-ch SPI ADC",
   "group": "Sensors",
   "description": "MCP3008 8-ch SPI ADC — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

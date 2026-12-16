@@ -9,6 +9,14 @@ export class PushbuttonLogic extends BaseComponent {
         this.state = { pressed: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.pressCount = 0;
+        this.lastPressedState = false;
+        this.state = { pressed: false };
+    }
+
     getMnaPins() { return ['1l', '2l', '1r', '2r']; }
     getMnaStamps() {
         const switchCond = this.state.pressed ? 1000 : 1e-9;

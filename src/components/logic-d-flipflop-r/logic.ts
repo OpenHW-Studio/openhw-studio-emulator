@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 
 export class DFlipFlopRLogic extends BaseComponent {
@@ -10,8 +11,8 @@ export class DFlipFlopRLogic extends BaseComponent {
     }
 
     private driveOutputs(q: boolean, qbar: boolean) {
-        this.setPinVoltage('Q', q ? 5.0 : 0.0);
-        this.setPinVoltage('Qbar', qbar ? 5.0 : 0.0);
+        this.setPin('Q', q ? 5.0 : 0.0);
+        this.setPin('Qbar', qbar ? 5.0 : 0.0);
         try {
             const drive = (this as any)._driveBoardPin;
             const pinFor = (this as any)._boardPinFor ?? (this as any)._boardNetOf;
@@ -42,7 +43,26 @@ export class DFlipFlopRLogic extends BaseComponent {
         this.driveOutputs(q, qbar);
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.prevClk = false;
+        this.state = { d: false, clk: false, r: false, q: false, qbar: true };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         const d = this.getPinVoltage('D') >= 2.5;
@@ -91,9 +111,9 @@ export class DFlipFlopRLogic extends BaseComponent {
         } catch { /* drive never breaks sim */ }
     }
 
-    private propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
+    protected propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
         if (!this.pins[pinId]) this.pins[pinId] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins[pinId].voltage = voltage;
+        this.setPin(pinId, voltage);
         const pinKey = `${this.id}:${pinId}`;
         const visited = new Set<string>();
         visited.add(pinKey);

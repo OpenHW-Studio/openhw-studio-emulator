@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32f103rc",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "STM32F103RC (256K)",
   "group": "Board Variants",
   "description": "STM32F103RC \u2014 256KB flash / 48KB RAM. USART1 PA9/PA10, LED PC13.",

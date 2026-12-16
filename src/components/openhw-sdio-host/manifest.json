@@ -1,0 +1,17 @@
+{
+  "type": "openhw-sdio-host",
+  "apiVersion": 1,
+  "capabilities": ["sd"],
+  "label": "SDIO Host (ESP32 Slave)",
+  "group": "Network",
+  "description": "Virtual SDIO host for a classic ESP32 SDIO/SLC slave: CMD5 negotiation, CMD52 CCCR access and CMD53 function-1 FIFO packets over the esp32sim SLC queue seam (esp32sim_bridge_slc_host_push / esp32sim_bridge_slc_take). Pin-less like the BLE network hub: it talks to the board through the runner transport, not GPIO wires.",
+  "w": 160,
+  "h": 96,
+  "attrs": {
+    "packet": "OPENHW-SDIO-PING",
+    "repeat": "0"
+  },
+  "pins": [],
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 160, "h": 96 }
+}

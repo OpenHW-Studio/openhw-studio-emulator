@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-drive';
+import type { StepContext } from '../../core/types';
 
 // TTP223 — capacitive touch switch with latched output.
 // A touch asserts OUT; a release keeps it asserted for a configurable hold
@@ -14,6 +15,16 @@ export class TTP223Logic extends BaseComponent {
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.holdCycles = Math.max(0, numericAttr(manifest?.attrs?.holdCycles, 160000));
+        driveLogicPin(this, 'OUT', false);
+        this.state = { ...this.state, touched: false, output: false, hold: this.holdCycles };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.touched = false;
+        this.releaseCycles = -1;
+        this.output = false;
         driveLogicPin(this, 'OUT', false);
         this.state = { ...this.state, touched: false, output: false, hold: this.holdCycles };
     }
@@ -39,7 +50,8 @@ export class TTP223Logic extends BaseComponent {
         this.setState({ output: high });
     }
 
-    update(cpuCycles: number): void {
+    update(timeOrCtx: number | StepContext): void {
+        const cpuCycles = timeOrCtx && typeof timeOrCtx === 'object' ? (timeOrCtx as StepContext).cycles : (timeOrCtx as number);
         if (this.touched || !this.output || this.releaseCycles < 0) return;
         if (cpuCycles - this.releaseCycles >= this.holdCycles) {
             this.releaseCycles = -1;

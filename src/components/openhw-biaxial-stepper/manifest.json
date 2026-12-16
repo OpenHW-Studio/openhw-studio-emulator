@@ -1,5 +1,7 @@
 {
     "type": "openhw-biaxial-stepper",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Biaxial Stepper Motor",
     "group": "Outputs",
     "w": 280,

@@ -1,5 +1,7 @@
 {
     "type": "openhw-mpu6050",
+    "apiVersion": 1,
+    "capabilities": ["i2c"],
     "label": "MPU6050 IMU Sensor",
     "group": "Sensors",
     "w": 135,

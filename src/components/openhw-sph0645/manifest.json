@@ -1,5 +1,7 @@
 {
   "type": "openhw-sph0645",
+  "apiVersion": 1,
+  "capabilities": ["i2s"],
   "label": "I2S MEMS Microphone (SPH0645)",
   "group": "Audio",
   "description": "I2S Digital Bottom Port Microphone",

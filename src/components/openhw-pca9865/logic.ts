@@ -14,6 +14,17 @@ export class PCA9865Logic extends I2CProtocol {
         }
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.pwmRegs.fill(0);
+        const addrAttr = this.manifest?.attrs?.i2cAddress || this.manifest?.attrs?.i2c_address;
+        this.i2cAddress = addrAttr
+            ? ((typeof addrAttr === 'number') ? addrAttr : parseInt(addrAttr, 16))
+            : 0x40;
+        this.state = {};
+    }
+
     // Keep the runner-visible address (getI2CAddress, used to attach the
     // engine-side device that ACKs) in sync with the address onI2CStart
     // claims (see PCA9685Logic).

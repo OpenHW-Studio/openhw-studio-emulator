@@ -22,13 +22,24 @@ export class PCF8574Logic extends I2CProtocol {
         this.state = { ...this.state, latch: this.latch, port: this.port, direction: 0, interrupt: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.latch = numericAttr(this.manifest?.attrs?.port, 0xff) & 0xff;
+        this.external = this.latch;
+        this.addrPins = [false, false, false];
+        this.interrupt = false;
+        driveLogicPin(this, 'INT', true);
+        this.state = { ...this.state, latch: this.latch, port: this.port, direction: 0, interrupt: false };
+    }
+
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
         // Live strap read OR edge cache: rail-strapped A pins never produce a
         // guest edge, so the cache alone stayed 0x20 while A0 was wired to
         // 3V3 (Pico sweep: PCF8574 at 0x21 NACKed every write).
         const hi = (p: string, cached: boolean) => {
-            try { return this.getPinVoltage(p) > 2.5 || cached; } catch { return cached; }
+            try { return this.getPin(p) > 2.5 || cached; } catch { return cached; }
         };
         if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;

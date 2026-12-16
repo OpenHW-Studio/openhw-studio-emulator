@@ -1,4 +1,5 @@
 import { I2CProtocol } from '../../protocol-handlers/i2c-device';
+import type { StepContext } from '../../core/types';
 import { cyclesToUs, disconnectedPins, issue, numericAttr } from '../bridge-drive';
 
 // BH1750 — I2C digital ambient-light sensor (lux, 16-bit result).
@@ -77,7 +78,27 @@ export class BH1750Logic extends I2CProtocol {
         }
     }
 
-    update(cpuCycles: number): void {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.lux = numericAttr(this.manifest?.attrs?.lux, 320);
+        this.mtreg = Math.max(31, Math.min(254, numericAttr(this.manifest?.attrs?.mtreg, 69)));
+        this.mode = numericAttr(this.manifest?.attrs?.mode, 0x10);
+        this.powered = true;
+        this.ready = true;
+        this.startCycles = 0;
+        this.lastCycles = 0;
+        this.raw = this.toRaw();
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            lux: this.lux, raw: this.raw, mode: this.mode, mtreg: this.mtreg, ready: true,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         this.lastCycles = cpuCycles;
         if (this.powered && !this.ready && cyclesToUs(this as any, cpuCycles - this.startCycles) >= this.durationUs()) {
             this.ready = true;

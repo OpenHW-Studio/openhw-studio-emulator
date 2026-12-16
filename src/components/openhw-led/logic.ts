@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class LEDLogic extends BaseComponent {
     voltageDrop = 1.8;
@@ -56,6 +57,26 @@ export class LEDLogic extends BaseComponent {
         this.hasIlluminatedSinceSync = false;
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {
+            illuminated: false,
+            brightness: 0,
+            color: this.manifest?.attrs?.color || 'red',
+            burnedOut: false,
+            glow: false,
+            vHistory: []
+        };
+        this.lastUpdateCycles = 0;
+        this.totalCyclesSinceSync = 0;
+        this.illuminatedCyclesSinceSync = 0;
+        this.hasIlluminatedSinceSync = false;
+        this._pwmDutyCycle = -1;
+        this._pwmTimestampCycles = -1;
+        this._pwmWallMs = 0;
+    }
+
     getConductance() {
         const vA = this.getPinVoltage('A');
         const vK = this.getPinVoltage('K');
@@ -111,7 +132,19 @@ export class LEDLogic extends BaseComponent {
         return (this as any)._simCpu?.cycles;
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (timeOrCtx as number);
+        let currentWires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) currentWires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            currentWires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) currentWires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const allComponentsInstances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         if (this._simCpu == null) this._simCpu = { cycles: cpuCycles } as any;
         else if (typeof this._simCpu === 'object') (this._simCpu as any).cycles = cpuCycles;
         if (this.lastUpdateCycles === 0) {

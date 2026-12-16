@@ -9,6 +9,15 @@ export class RotaryEncoderLogic extends BaseComponent {
         this.state = { rot: 0, sw: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.rotationCount = 0;
+        this.pressCount = 0;
+        this.quadratureStep = 0;
+        this.state = { rot: 0, sw: false };
+    }
+
     private quadratureStep = 0;
     private readonly quadratureSequence = [
         { clk: 1, dt: 1 }, // State 0: Idle (both high)
@@ -31,12 +40,12 @@ export class RotaryEncoderLogic extends BaseComponent {
         } else if (event === 'press') {
             this.setState({ sw: true });
             this.pressCount++;
-            this.setPinVoltage('SW', 0.0); // Active LOW
+            this.setPin('SW', 0.0); // Active LOW
             this.stateChanged = true;
             this.driveBoardPin(false);
         } else if (event === 'release') {
             this.setState({ sw: false });
-            this.setPinVoltage('SW', 5.0); // High when released
+            this.setPin('SW', 5.0); // High when released
             this.stateChanged = true;
             this.driveBoardPin(true);
         }
@@ -90,8 +99,8 @@ export class RotaryEncoderLogic extends BaseComponent {
 
     private updateQuadraturePins() {
         const step = this.quadratureSequence[this.quadratureStep];
-        this.setPinVoltage('CLK', step.clk ? 5.0 : 0.0);
-        this.setPinVoltage('DT', step.dt ? 5.0 : 0.0);
+        this.setPin('CLK', step.clk ? 5.0 : 0.0);
+        this.setPin('DT', step.dt ? 5.0 : 0.0);
         // Also update internal state for UI feedback
         this.setState({ rot: (this.state.rot + (this.quadratureStep % 4 === 1 ? 5 : -5)) % 360 });
         this.stateChanged = true;
@@ -100,9 +109,9 @@ export class RotaryEncoderLogic extends BaseComponent {
     onPinStateChange() {
         // Initial setup
         if (this.state.sw === undefined) {
-            this.setPinVoltage('SW', 5.0);
-            this.setPinVoltage('CLK', 5.0);
-            this.setPinVoltage('DT', 5.0);
+            this.setPin('SW', 5.0);
+            this.setPin('CLK', 5.0);
+            this.setPin('DT', 5.0);
         }
     }
 

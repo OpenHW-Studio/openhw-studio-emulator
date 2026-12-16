@@ -1,5 +1,7 @@
 {
     "type": "openhw-arduino-mega",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Arduino Mega 2560",
     "description": "ATmega2560 board",
     "group": "Boards",

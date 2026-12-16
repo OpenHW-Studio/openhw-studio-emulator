@@ -1,5 +1,7 @@
 {
     "type": "openhw-stepper-motor",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Stepper Motor (Bipolar)",
     "group": "Actuators",
     "w": 135,

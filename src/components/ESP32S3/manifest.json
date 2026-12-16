@@ -1,5 +1,7 @@
 {
   "type": "openhw-esp32s3",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ESP32-S3",
   "description": "ESP32-S3 DevKitC-1 — dual-core Xtensa LX7 @ 240 MHz on the esp32sim host-bridge engine (board arg 'none')",
   "group": "Boards",

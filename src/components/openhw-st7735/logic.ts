@@ -37,6 +37,7 @@ export class ST7735Logic extends SPIProtocol {
     private pixelByte = 0;
     private pixelHigh = 0;
     private written = 0;
+    private lastPixel565 = 0;
     private sleeping = true;
     private displayOn = false;
 
@@ -47,6 +48,36 @@ export class ST7735Logic extends SPIProtocol {
         const bg = numericAttr(manifest?.attrs?.background, 0) & 0xffff;
         this.framebuffer = new Uint16Array(this.width * this.height);
         if (bg) this.framebuffer.fill(bg);
+        this.state = {
+            ...this.state,
+            cursorX: 0, cursorY: 0, written: 0, lastCommand: 0,
+            width: this.width, height: this.height, displayOn: false,
+        };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Framebuffer back to the constructor blank (attrs.background or black);
+    // SPIProtocol private frame state has no reset hook — subclass state here.
+    reset(): void {
+        super.reset();
+        const bg = numericAttr(this.manifest?.attrs?.background, 0) & 0xffff;
+        this.framebuffer.fill(bg);
+        this.dc = false;
+        this.command = CMD_NOP;
+        this.paramsNeeded = 0;
+        this.paramIndex = 0;
+        this.x0 = 0;
+        this.x1 = 0;
+        this.y0 = 0;
+        this.y1 = 0;
+        this.cursorX = 0;
+        this.cursorY = 0;
+        this.pixelByte = 0;
+        this.pixelHigh = 0;
+        this.written = 0;
+        this.lastPixel565 = 0;
+        this.sleeping = true;
+        this.displayOn = false;
         this.state = {
             ...this.state,
             cursorX: 0, cursorY: 0, written: 0, lastCommand: 0,
@@ -90,6 +121,7 @@ export class ST7735Logic extends SPIProtocol {
         if (this.cursorY >= this.height || this.cursorX >= this.width) return;
         const index = this.cursorY * this.width + this.cursorX;
         this.framebuffer[index] = (this.pixelHigh << 8) | low;
+        this.lastPixel565 = this.framebuffer[index];
         this.written++;
         this.cursorX++;
         if (this.cursorX > this.x1 || this.cursorX >= this.width) {
@@ -97,7 +129,7 @@ export class ST7735Logic extends SPIProtocol {
             this.cursorY++;
         }
         if (this.cursorY > this.y1) this.cursorY = this.y0;
-        if ((this.written & 511) === 0) this.setState({ cursorX: this.cursorX, cursorY: this.cursorY, written: this.written });
+        if ((this.written & 511) === 0) this.setState({ cursorX: this.cursorX, cursorY: this.cursorY, written: this.written, lastPixel565: this.lastPixel565 });
     }
 
     onSPIByteReceived(byte: number): void {
@@ -163,7 +195,7 @@ export class ST7735Logic extends SPIProtocol {
     onCSDeassert(meta: any): void {
         super.onCSDeassert(meta);
         // Flush the throttled cursor/pixel counters once per transaction.
-        this.setState({ cursorX: this.cursorX, cursorY: this.cursorY, written: this.written });
+        this.setState({ cursorX: this.cursorX, cursorY: this.cursorY, written: this.written, lastPixel565: this.lastPixel565 });
     }
 
     getWritten(): number { return this.written; }
@@ -180,6 +212,7 @@ export class ST7735Logic extends SPIProtocol {
     onCustomTelemetry(): void {
         this.setCustomTelemetry({
             cursorX: this.cursorX, cursorY: this.cursorY, written: this.written,
+            lastPixel565: this.lastPixel565,
             lastCommand: `0x${this.command.toString(16).padStart(2, '0')}`,
             displayOn: this.displayOn,
         });

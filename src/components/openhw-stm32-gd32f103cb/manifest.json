@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32-gd32f103cb",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "GD32F103CB (128K)",
   "group": "Board Variants",
   "description": "GigaDevice GD32F103CB \u2014 128KB flash / 20KB RAM. USART1 PA9/PA10, LED PC13.",

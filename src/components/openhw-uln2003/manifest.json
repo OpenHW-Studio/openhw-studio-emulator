@@ -1,5 +1,7 @@
 {
   "type": "openhw-uln2003",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ULN2003 Stepper Driver",
   "group": "Actuators",
   "description": "ULN2003 Stepper Driver — deterministic simulated peripheral with host-bridge I/O (no hardware required).",

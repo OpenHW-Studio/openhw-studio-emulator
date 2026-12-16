@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { PulseProtocol } from '../../protocol-handlers/index';
 
@@ -26,7 +27,6 @@ export class HCSR04Logic extends PulseProtocol {
         return this.lastUpdateCycleHC - this.lastActiveCycle < 30000 * perUs;
     }
 
-    private _simCpu?: any;
     private isUpdating: boolean = false;
     public echoOutputVoltage: number = 0.0;
     /** Telemetry counters: accepted TRIG pulses vs echoes started. A gap
@@ -93,7 +93,7 @@ export class HCSR04Logic extends PulseProtocol {
         (this as any)._lastDrivenVoltage = voltage;
         if (!this.pins['ECHO']) this.pins['ECHO'] = { voltage: 0, mode: 'OUTPUT' };
         this.pins['ECHO'].voltage = voltage;
-        try { this.setPinVoltage('ECHO', voltage); } catch (_) {}
+        try { this.setPin('ECHO', voltage); } catch (_) {}
     }
 
     private driveEcho(voltage: number) {
@@ -217,7 +217,40 @@ export class HCSR04Logic extends PulseProtocol {
         }
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.isEchoing = false;
+        this.lastActiveCycle = -1;
+        this.lastUpdateCycleHC = 0;
+        this.lastSeenTriggerCount = 0;
+        this.isUpdating = false;
+        this.triggerCount = 0;
+        this.echoCount = 0;
+        this.lastEchoWidthsUs = [];
+        this.echoRiseCycle = -1;
+        this.echoOutputVoltage = 0.0;
+        (this as any)._lastDrivenVoltage = 0.0;
+        this.state = {
+            lastPulseDurationUs: 0, lastPulsePin: null,
+            distance: parseFloat(this.attrs.distance || '100'),
+        };
+        this._setVoltageInternal(0.0);
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(cpuCycles, wires, instances);
         this.lastUpdateCycleHC = Number(cpuCycles) || 0;
         if (this.triggerCount !== this.lastSeenTriggerCount) {

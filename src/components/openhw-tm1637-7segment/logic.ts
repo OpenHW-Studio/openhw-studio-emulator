@@ -17,6 +17,21 @@ export class WokwiTM1637Logic extends TwoWireProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Digits cleared to the constructor blank; display-on/brightness defaults.
+    reset(): void {
+        super.reset();
+        this.stateMachine = 'IDLE';
+        this.currentAddress = 0;
+        this.writeMode = 'AUTO';
+        this.displayOn = true;
+        this.brightness = 7;
+        this.state = {
+            digits: [0, 0, 0, 0],
+            colon: false
+        };
+    }
+
     onTwoWireStart(): void {
         console.log('[TM1637] START');
         this.stateMachine = 'COMMAND';

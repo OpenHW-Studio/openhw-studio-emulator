@@ -1,5 +1,7 @@
 {
   "type": "openhw-buzzer",
+  "apiVersion": 1,
+  "capabilities": ["pwm"],
   "label": "Buzzer",
   "description": "Piezoelectric buzzer that generates audio tones when driven by PWM or toggled digital signals. Frequency determines pitch; use tone() in Arduino.",
   "group": "Outputs",

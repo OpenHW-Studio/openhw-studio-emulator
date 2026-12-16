@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32-nucleo-f103rb",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Nucleo-F103RB",
   "group": "Boards",
   "description": "ST Nucleo-64 NUCLEO-F103RB \u2014 STM32F103RB (128KB flash). Arduino D13 = PA5 LED; USART2 PA2/PA3 (ST-Link VCP) + USART1 PA9/PA10.",

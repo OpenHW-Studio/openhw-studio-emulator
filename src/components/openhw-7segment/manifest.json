@@ -1,5 +1,7 @@
 {
   "type": "openhw-7segment",
+  "apiVersion": 1,
+  "capabilities": ["gpio", "display"],
   "label": "7-Segment Display",
   "group": "Outputs",
   "w": 76,

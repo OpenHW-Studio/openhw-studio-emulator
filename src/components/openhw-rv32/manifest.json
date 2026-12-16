@@ -1,5 +1,7 @@
 {
   "type": "openhw-rv32",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "RISC-V rv32i",
   "group": "Boards",
   "description": "RISC-V rv32i 32-bit board (ECALL semihosting console). Assembly in the editor, assembled in-WASM.",

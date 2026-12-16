@@ -1,5 +1,7 @@
 {
   "type": "openhw-5w-speaker",
+  "apiVersion": 1,
+  "capabilities": ["pwm"],
   "label": "5W Audio Speaker",
   "group": "Audio",
   "description": "5 Watt Analog Speaker with Web Audio playback",

@@ -1,5 +1,7 @@
 {
     "type": "openhw-power-supply",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Power Supply",
     "description": "Provides a stable regulated DC voltage to the circuit. Configurable output (3.3 V / 5 V / custom). Use as a standalone power source without the Arduino.",
     "group": "Basic",

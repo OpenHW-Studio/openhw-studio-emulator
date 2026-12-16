@@ -1,5 +1,7 @@
 {
     "type": "openhw-hx711_5",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "HX711 Load Cell (5kg)",
     "description": "HX711 Load Cell Amplifier with 5kg Load Cell",
     "group": "Inputs",

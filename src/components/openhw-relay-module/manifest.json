@@ -1,5 +1,7 @@
 {
   "type": "openhw-relay-module",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Relay Module",
   "group": "Outputs",
   "w": 340,

@@ -1,5 +1,7 @@
 {
     "type": "openhw-motor",
+    "apiVersion": 1,
+    "capabilities": ["gpio", "physics"],
     "label": "DC Motor",
     "description": "DC motor that converts electrical energy to rotational motion. Automatically wires to an L298N driver for bidirectional control.",
     "group": "Outputs",

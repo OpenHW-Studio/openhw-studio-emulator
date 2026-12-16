@@ -1,5 +1,7 @@
 {
     "type": "logic-buffer-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Buffer Gate",
     "description": "Logical Buffer gate. Passes the input signal unchanged.",
     "group": "Logic",

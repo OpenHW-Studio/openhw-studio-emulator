@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 // Relay Module (single channel, 5V active-LOW trigger)
 //
@@ -26,6 +27,16 @@ export class RelayModuleLogic extends BaseComponent {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.energised = false;
+        this.state = {
+            energised: false,
+            ledOn:     false,
+        };
+    }
+
     onEvent(event: any) {
         if (event.type === 'relay-toggle') {
             this.energised = !this.energised;
@@ -33,9 +44,9 @@ export class RelayModuleLogic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
-        const vcc = this.getPinVoltage('VCC');
-        const inp = this.getPinVoltage('IN');
+    update(timeOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any) {
+        const vcc = this.getPin('VCC');
+        const inp = this.getPin('IN');
 
         if (vcc < 2.5) {
             // Not powered
@@ -53,12 +64,21 @@ export class RelayModuleLogic extends BaseComponent {
             this.energised = inp > 2.5;
         }
 
-        // When energised: COM connects to NO, break from NC
-        // Propagate voltage through COM→NO path
-        if (this.energised) {
-            const comV = this.getPinVoltage('COM');
-            // NO not defined in simplified manifest but logic is tracked via state
-        }
+        // Contacts (datasheet-of-the-module behaviour): energised → COM
+        // connects to NO and NC is broken open; de-energised → COM to NC,
+        // NO open. Propagate the COM potential onto the closed contact
+        // (and 0 V onto the open one) so guest-side contact readback sees
+        // the real switching, not just the coil state.
+        try {
+            const comV = this.getPin('COM');
+            if (this.energised) {
+                this.setPin('NO', comV);
+                this.setPin('NC', 0);
+            } else {
+                this.setPin('NO', 0);
+                this.setPin('NC', comV);
+            }
+        } catch { /* contact mirror never breaks the coil sim */ }
 
         this.setState({ energised: this.energised, ledOn: this.energised });
     }
