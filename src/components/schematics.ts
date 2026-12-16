@@ -73,6 +73,7 @@ import sym_ds3231 from "./openhw-ds3231/schematic";
 import sym_e_Paper_Display from "./openhw-ePaperDisplay/schematic";
 import sym_es8311 from "./openhw-es8311/schematic";
 import sym_esp32_cam from "./openhw-esp32-cam/schematic";
+import sym_flipper_zero from "./openhw-flipper-zero/schematic";
 import sym_gps from "./openhw-gps/schematic";
 import sym_hc_sr04 from "./openhw-hc-sr04/schematic";
 import sym_hp4067 from "./openhw-hp4067/schematic";
@@ -260,6 +261,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-ePaperDisplay": sym_e_Paper_Display,
   "openhw-es8311": sym_es8311,
   "openhw-esp32-cam": sym_esp32_cam,
+  "openhw-flipper-zero": sym_flipper_zero,
   "openhw-gps": sym_gps,
   "openhw-hc-sr04": sym_hc_sr04,
   "openhw-hp4067": sym_hp4067,

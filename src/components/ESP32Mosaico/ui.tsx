@@ -1,58 +1,58 @@
 import React from 'react';
 
-export const BOUNDS = { x: 0, y: 0, w: 220, h: 420 };
+export const BOUNDS = { x: 0, y: 0, w: 300, h: 320 };
 
 const LEFT_PINS = [
-  { id: 'EN', y: 37.5 },
-  { id: '0', y: 52.5 },
-  { id: '6', y: 67.5 },
-  { id: '7', y: 82.5 },
-  { id: '8', y: 97.5 },
-  { id: '9', y: 112.5 },
-  { id: '10', y: 127.5 },
-  { id: '11', y: 142.5 },
-  { id: '12', y: 157.5 },
-  { id: '13', y: 172.5 },
-  { id: '14', y: 187.5 },
-  { id: '25', y: 202.5 },
-  { id: '26', y: 217.5 },
-  { id: '27', y: 232.5 },
-  { id: '32', y: 247.5 },
-  { id: '33', y: 262.5 },
-  { id: '34', y: 277.5 },
-  { id: '35', y: 292.5 },
-  { id: '36', y: 307.5 },
-  { id: '40', y: 322.5 },
-  { id: '42', y: 337.5 },
-  { id: '43', y: 352.5 },
-  { id: '45', y: 367.5 },
-  { id: 'GND', y: 382.5 },
+  { id: 'EN', y: 36 },
+  { id: '0', y: 46.8 },
+  { id: '6', y: 57.6 },
+  { id: '7', y: 68.4 },
+  { id: '8', y: 79.2 },
+  { id: '9', y: 90 },
+  { id: '10', y: 100.8 },
+  { id: '11', y: 111.6 },
+  { id: '12', y: 122.4 },
+  { id: '13', y: 133.2 },
+  { id: '14', y: 144 },
+  { id: '25', y: 154.8 },
+  { id: '26', y: 165.6 },
+  { id: '27', y: 176.4 },
+  { id: '32', y: 187.2 },
+  { id: '33', y: 198 },
+  { id: '34', y: 208.8 },
+  { id: '35', y: 219.6 },
+  { id: '36', y: 230.4 },
+  { id: '40', y: 241.2 },
+  { id: '42', y: 252 },
+  { id: '43', y: 262.8 },
+  { id: '45', y: 273.6 },
+  { id: 'GND', y: 284.4 },
 ];
 
 const RIGHT_PINS = [
-  { id: '1', y: 37.5 },
-  { id: '2', y: 52.5 },
-  { id: '3', y: 67.5 },
-  { id: '4', y: 82.5 },
-  { id: '5', y: 97.5 },
-  { id: '15', y: 112.5 },
-  { id: '16', y: 127.5 },
-  { id: '17', y: 142.5 },
-  { id: '18', y: 157.5 },
-  { id: '19', y: 172.5 },
-  { id: '21', y: 187.5 },
-  { id: '22', y: 202.5 },
-  { id: '23', y: 217.5 },
-  { id: '50', y: 232.5 },
-  { id: '51', y: 247.5 },
-  { id: '52', y: 262.5 },
-  { id: '53', y: 277.5 },
-  { id: '55', y: 292.5 },
-  { id: '56', y: 307.5 },
-  { id: 'GND.1', y: 322.5 },
-  { id: 'GND.2', y: 337.5 },
-  { id: '3V3', y: 352.5 },
-  { id: '5V', y: 367.5 },
+  { id: '1', y: 36 },
+  { id: '2', y: 46.8 },
+  { id: '3', y: 57.6 },
+  { id: '4', y: 68.4 },
+  { id: '5', y: 79.2 },
+  { id: '15', y: 90 },
+  { id: '16', y: 100.8 },
+  { id: '17', y: 111.6 },
+  { id: '18', y: 122.4 },
+  { id: '19', y: 133.2 },
+  { id: '21', y: 144 },
+  { id: '22', y: 154.8 },
+  { id: '23', y: 165.6 },
+  { id: '50', y: 176.4 },
+  { id: '51', y: 187.2 },
+  { id: '52', y: 198 },
+  { id: '53', y: 208.8 },
+  { id: '55', y: 219.6 },
+  { id: '56', y: 230.4 },
+  { id: 'GND.1', y: 241.2 },
+  { id: 'GND.2', y: 252 },
+  { id: '3V3', y: 262.8 },
+  { id: '5V', y: 273.6 },
 ];
 
 export const ESP32MosaicoUI = ({ id, attrs, state, isRunning }: { id: string; attrs: any; state?: any; isRunning?: boolean }) => {
@@ -61,53 +61,76 @@ export const ESP32MosaicoUI = ({ id, attrs, state, isRunning }: { id: string; at
   const touched = Boolean(state?.touched);
   const charge = Number(state?.charge ?? 80);
   const playing = Boolean(state?.isPlaying);
-  const ax = Number(state?.ax ?? 0);
-  const az = Number(state?.az ?? 1);
+  const brightnessPct = Math.round((Number(state?.brightness ?? 0) / 255) * 100);
+  const aiActive = Boolean(state?.keyL || state?.keyR || state?.motion);
 
   return (
     <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h }}>
       <svg width="100%" height="100%" viewBox={`0 0 ${BOUNDS.w} ${BOUNDS.h}`}
            xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', pointerEvents: 'none' }}>
-        <rect x="1" y="1" width={BOUNDS.w - 2} height={BOUNDS.h - 2} rx="6" fill="#152a2f" stroke="#2f7d73" />
-        <rect x="14" y="20" width={BOUNDS.w - 28} height={BOUNDS.h - 40} rx="4" fill="#1b3b3e" stroke="#3f9c8f" strokeWidth="0.7" />
+        <defs>
+          <linearGradient id="mosaicoBezel" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#f8fafc" />
+            <stop offset="55%" stopColor="#e2e8f0" />
+            <stop offset="100%" stopColor="#cbd5e1" />
+          </linearGradient>
+        </defs>
 
-        <text x={BOUNDS.w / 2} y="36" textAnchor="middle" fill="#d7f5ec" fontSize="11" fontWeight="bold" fontFamily="sans-serif">ESP-Mosaico</text>
-        <text x={BOUNDS.w / 2} y="47" textAnchor="middle" fill="#8fd8c6" fontSize="6.5" fontFamily="sans-serif">ESP32-S31 · 320 MHz · 16 MiB</text>
+        {/* Squircle white/silver outer bezel */}
+        <rect x="2" y="2" width={BOUNDS.w - 4} height={BOUNDS.h - 4} rx="40" fill="url(#mosaicoBezel)" stroke="#94a3b8" strokeWidth="1.5" />
+        <rect x="16" y="10" width={BOUNDS.w - 32} height={BOUNDS.h - 20} rx="34" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.9" />
 
-        {/* Integrated CO5300 480x480 AMOLED + CST9220 Touch preview */}
-        <rect x="44" y="58" width="132" height="132" rx="6" fill={dispOn ? '#0b192c' : '#080e17'} stroke={dispOn ? '#38bdf8' : '#334155'} strokeWidth="1.2" />
-        <text x={BOUNDS.w / 2} y="114" textAnchor="middle" fill={dispOn ? '#e0f2fe' : '#64748b'} fontSize="8" fontFamily="monospace">
-          {dispOn ? `AMOLED ON (${state?.written ?? 0}px)` : 'AMOLED 480x480'}
-        </text>
-        <text x={BOUNDS.w / 2} y="128" textAnchor="middle" fill={touched ? '#34d399' : '#64748b'} fontSize="7" fontFamily="monospace">
-          {touched ? `TOUCH (${state?.touchX ?? 0},${state?.touchY ?? 0})` : 'TOUCH IDLE'}
-        </text>
-
-        {/* Onboard peripheral status badges: Speaker, IMU, Battery, Camera, Interact */}
-        <rect x="44" y="200" width="132" height="66" rx="4" fill="#102529" stroke="#2d6a63" strokeWidth="0.8" />
-        <text x="50" y="214" fill="#9fd8c6" fontSize="6.8" fontFamily="monospace">
-          SPK: {playing ? 'ACTIVE' : 'IDLE'} ({state?.volumeDb ?? 0}dB)
-        </text>
-        <text x="50" y="227" fill="#9fd8c6" fontSize="6.8" fontFamily="monospace">
-          IMU: ({ax.toFixed(1)}, {az.toFixed(1)}g)
-        </text>
-        <text x="50" y="240" fill="#9fd8c6" fontSize="6.8" fontFamily="monospace">
-          BAT: {charge}% ({state?.voltage ?? 3900}mV)
-        </text>
-        <text x="50" y="253" fill="#9fd8c6" fontSize="6.8" fontFamily="monospace">
-          CAM: {state?.frames ?? 0}f  IO: L{state?.keyL ? '1' : '0'}/R{state?.keyR ? '1' : '0'}
+        {/* Top label */}
+        <text x={BOUNDS.w / 2} y="27" textAnchor="middle" fill="#334155" fontSize="9.5" fontWeight="bold" fontFamily="sans-serif">
+          ESP-Mosaico · ESP32-S31
         </text>
 
+        {/* Centered rounded-square black AMOLED screen (CO5300 480x480 + CST9220 touch) */}
+        <rect x="55" y="42" width="190" height="190" rx="28" fill="#05070b" stroke={dispOn ? '#38bdf8' : '#1e293b'} strokeWidth="2.2" />
+        <rect x="62" y="49" width="176" height="176" rx="22" fill={dispOn ? '#0b192c' : '#090d14'} />
+        <text x={BOUNDS.w / 2} y="124" textAnchor="middle" fill={dispOn ? '#e0f2fe' : '#64748b'} fontSize="10" fontWeight="bold" fontFamily="monospace">
+          {dispOn ? `AMOLED ON` : 'CO5300 480x480'}
+        </text>
+        <text x={BOUNDS.w / 2} y="140" textAnchor="middle" fill={dispOn ? '#7dd3fc' : '#475569'} fontSize="8" fontFamily="monospace">
+          {dispOn ? `${state?.written ?? 0} px · ${brightnessPct}%` : 'Standby'}
+        </text>
+        <text x={BOUNDS.w / 2} y="156" textAnchor="middle" fill={touched ? '#34d399' : '#475569'} fontSize="7.5" fontFamily="monospace">
+          {touched ? `TOUCH (${state?.touchX ?? 0}, ${state?.touchY ?? 0})` : 'CST9220 Touch'}
+        </text>
+
+        {/* Bottom status pills: AI button, panel %, motor/audio/battery */}
+        <g>
+          <rect x="55" y="246" width="58" height="22" rx="11" fill={aiActive ? '#0ea5e9' : '#e2e8f0'} stroke="#94a3b8" strokeWidth="0.8" />
+          <text x="84" y="260" textAnchor="middle" fill={aiActive ? '#ffffff' : '#334155'} fontSize="7.5" fontWeight="bold" fontFamily="sans-serif">
+            AI button
+          </text>
+
+          <rect x="121" y="246" width="58" height="22" rx="11" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
+          <text x="150" y="260" textAnchor="middle" fill="#334155" fontSize="7.5" fontWeight="bold" fontFamily="monospace">
+            panel {brightnessPct}%
+          </text>
+
+          <rect x="187" y="246" width="58" height="22" rx="11" fill={playing ? '#10b981' : '#e2e8f0'} stroke="#94a3b8" strokeWidth="0.8" />
+          <text x="216" y="260" textAnchor="middle" fill={playing ? '#ffffff' : '#334155'} fontSize="7.5" fontWeight="bold" fontFamily="sans-serif">
+            motor
+          </text>
+        </g>
+
+        <text x={BOUNDS.w / 2} y="286" textAnchor="middle" fill="#475569" fontSize="7" fontFamily="monospace">
+          BAT {charge}% · SPK {playing ? 'ON' : 'IDLE'} · CAM {state?.frames ?? 0}f
+        </text>
+
+        {/* Border pins */}
         {LEFT_PINS.map((p) => (
           <g key={`L_${p.id}`}>
-            <circle cx="7.5" cy={p.y} r="3.2" fill="#d4af37" stroke="#7c5c10" strokeWidth="0.6" />
-            <text x="14.5" y={p.y + 2.5} fill="#a7d7c5" fontSize="6.5" fontFamily="monospace">{p.id}</text>
+            <circle cx="7.5" cy={p.y} r="2.6" fill="#d4af37" stroke="#7c5c10" strokeWidth="0.5" />
+            <text x="13" y={p.y + 2} fill="#475569" fontSize="5.8" fontFamily="monospace">{p.id}</text>
           </g>
         ))}
         {RIGHT_PINS.map((p) => (
           <g key={`R_${p.id}`}>
-            <circle cx="212.5" cy={p.y} r="3.2" fill="#d4af37" stroke="#7c5c10" strokeWidth="0.6" />
-            <text x="205.5" y={p.y + 2.5} textAnchor="end" fill="#a7d7c5" fontSize="6.5" fontFamily="monospace">{p.id}</text>
+            <circle cx="292.5" cy={p.y} r="2.6" fill="#d4af37" stroke="#7c5c10" strokeWidth="0.5" />
+            <text x="287" y={p.y + 2} textAnchor="end" fill="#475569" fontSize="5.8" fontFamily="monospace">{p.id}</text>
           </g>
         ))}
       </svg>

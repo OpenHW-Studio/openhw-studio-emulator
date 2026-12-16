@@ -1,0 +1,39 @@
+{
+  "type": "openhw-flipper-zero",
+  "apiVersion": 1,
+  "capabilities": ["gpio", "spi", "display", "audio", "pwm"],
+  "label": "Flipper Zero (STM32WB55)",
+  "group": "Boards",
+  "board": true,
+  "description": "All-in-one Flipper Zero composite board (STM32WB55RG MCU, 128x64 amber ST7565 SPI LCD, 5-way D-pad + Back button, RGB status LED, piezo speaker, and 18-pin top GPIO header).",
+  "w": 360,
+  "h": 170,
+  "attrs": {},
+  "telemetry": {
+    "template": "Display=${state.displayOn}, Fill=${state.vramFillPercent}%, LastBtn=${state.lastButton}",
+    "criticalKeys": ["state.displayOn", "state.vramFillPercent", "state.lastButton"]
+  },
+  "pins": [
+    { "id": "5V",    "x": 28,  "y": 10, "type": "power",         "description": "Pin 1: 5V Power" },
+    { "id": "PA7",   "x": 44,  "y": 10, "type": "digital_inout", "description": "Pin 2: PA7 (MOSI / A7)" },
+    { "id": "PA6",   "x": 60,  "y": 10, "type": "digital_inout", "description": "Pin 3: PA6 (MISO / A6)" },
+    { "id": "PA4",   "x": 76,  "y": 10, "type": "digital_inout", "description": "Pin 4: PA4 (CS / A4)" },
+    { "id": "PB3",   "x": 92,  "y": 10, "type": "digital_inout", "description": "Pin 5: PB3 (B3)" },
+    { "id": "PB2",   "x": 108, "y": 10, "type": "digital_inout", "description": "Pin 6: PB2 (B2)" },
+    { "id": "PC3",   "x": 124, "y": 10, "type": "digital_inout", "description": "Pin 7: PC3 (C3)" },
+    { "id": "GND.1", "x": 140, "y": 10, "type": "power",         "description": "Pin 8: GND" },
+    { "id": "3V3",   "x": 156, "y": 10, "type": "power",         "description": "Pin 9: 3.3V Out" },
+    { "id": "PA13",  "x": 172, "y": 10, "type": "digital_inout", "description": "Pin 10: PA13 (SWDIO)" },
+    { "id": "GND.2", "x": 188, "y": 10, "type": "power",         "description": "Pin 11: GND" },
+    { "id": "PA14",  "x": 204, "y": 10, "type": "digital_inout", "description": "Pin 12: PA14 (SWCLK)" },
+    { "id": "PB6",   "x": 220, "y": 10, "type": "digital_inout", "description": "Pin 13: PB6 (USART1 TX)" },
+    { "id": "PB7",   "x": 236, "y": 10, "type": "digital_inout", "description": "Pin 14: PB7 (USART1 RX)" },
+    { "id": "PC1",   "x": 252, "y": 10, "type": "digital_inout", "description": "Pin 15: PC1 (C1)" },
+    { "id": "PC0",   "x": 268, "y": 10, "type": "digital_inout", "description": "Pin 16: PC0 (C0)" },
+    { "id": "PB14",  "x": 284, "y": 10, "type": "digital_inout", "description": "Pin 17: PB14 (1-Wire / iButton)" },
+    { "id": "GND.3", "x": 300, "y": 10, "type": "power",         "description": "Pin 18: GND" }
+  ],
+  "ui": { "svg": "./FlipperZero.svg", "interactive": ["UP", "DOWN", "LEFT", "RIGHT", "OK", "BACK"] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 360, "h": 170 }
+}

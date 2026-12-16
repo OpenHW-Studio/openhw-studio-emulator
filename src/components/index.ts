@@ -193,6 +193,7 @@ export { default as openhw74HC138 } from './openhw-74hc138';
 export { default as openhwST7735 } from './openhw-st7735';
 export { default as openhwST7565 } from './openhw-st7565/index';
 export { default as openhwSTM32WB55 } from './openhw-stm32wb55/index';
+export { default as openhwFlipperZero } from './openhw-flipper-zero/index';
 // ESP-Mosaico example parts (esp-emulator parity: co5300/cst9220/bq27220/es8311/bmi270/sc101iot/mosaico_interact).
 export { default as openhwCO5300 } from './openhw-co5300/index';
 export { default as openhwCST9220 } from './openhw-cst9220/index';
