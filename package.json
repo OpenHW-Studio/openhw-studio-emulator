@@ -9,11 +9,31 @@
       "types": "./src/core/index.ts",
       "default": "./src/components/index.ts"
     },
-    "./components": "./src/components/index.ts",
-    "./protocols": "./src/protocol-handlers/index.ts",
-    "./core": "./src/core/index.ts",
-    "./schema": "./src/components/component-schema.js"
+    "./components": {
+      "types": "./src/components/index.ts",
+      "default": "./src/components/index.ts"
+    },
+    "./protocols": {
+      "types": "./src/protocol-handlers/index.ts",
+      "default": "./src/protocol-handlers/index.ts"
+    },
+    "./core": {
+      "types": "./src/core/index.ts",
+      "default": "./src/core/index.ts"
+    },
+    "./schema": {
+      "types": "./src/components/component-schema.d.ts",
+      "default": "./src/components/component-schema.js"
+    },
+    "./package.json": "./package.json"
   },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "docs/"
+  ],
   "type": "module",
   "scripts": {
     "build": "node scripts/gen-schematics.mjs --check && node --no-warnings scripts/validate-schematics.mjs && npm run validate:manifests",

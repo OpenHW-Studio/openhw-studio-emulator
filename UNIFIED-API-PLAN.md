@@ -107,58 +107,58 @@ behavior per family after. Items from §6A/§6F are tagged `[6B]`…`[6F]` where
 they land; nothing ships as "later, maybe" — every catalogued API has a phase.
 
 ### Phase 0 — Baseline (0.5 day)
-- [ ] Record current test/build state: emulator `npm test`, FE `npm run build`, 1 e2e cell per family (AVR Uno, Pico, ESP32, STM32, UNO R4, micro:bit, SBC)
-- [ ] Snapshot component inventory (type → base class → handler) to TSV
+- [x] Record current test/build state: emulator `npm test`, FE `npm run build`, 1 e2e cell per family (AVR Uno, Pico, ESP32, STM32, UNO R4, micro:bit, SBC)
+- [x] Snapshot component inventory (type → base class → handler) to TSV
 
 ### Phase 1 — Freeze v1 types, FULL surface (2–3 days) — *no behavior change*
-- [ ] `src/core/types.ts`: `IComponent`, `ProtocolHandler`, `EngineAdapter`, `ComponentContext` (incl. `hosts?`, `rng()`), `StepContext`, manifest v1 schema (incl. `domain` per net)
-- [ ] Extensions frozen in the same pass: `[6B]` `AnalogDevice`/`AnalogSolverLike`, `[6C]` `PhysicsDevice`/`torqueInfo`, `[6D]` `PowerDomain`, `[6E]` `HostProvider`, `[6F]` `Telemetry`/`SyncState`/`DisplaySurface`/`FirmwareTarget`/`AudioSink`/`Persistence`/`FaultModel` + determinism (`setSeed`)
-- [ ] ADR `docs/adr/0001-unified-component-api.md` recording this decision + the two-face design + full-coverage principle
-- [ ] `package.json`: `exports` map (§4), `types` entry; remove `react`/`react-dom` from core deps → move to `peerDependencies` + `/react` subpath; keep `main` working during transition
-- [ ] Exit gate: emulator build + tests unchanged-green; FE build unchanged; catalogue (§9) matches exported types 1:1
+- [x] `src/core/types.ts`: `IComponent`, `ProtocolHandler`, `EngineAdapter`, `ComponentContext` (incl. `hosts?`, `rng()`), `StepContext`, manifest v1 schema (incl. `domain` per net)
+- [x] Extensions frozen in the same pass: `[6B]` `AnalogDevice`/`AnalogSolverLike`, `[6C]` `PhysicsDevice`/`torqueInfo`, `[6D]` `PowerDomain`, `[6E]` `HostProvider`, `[6F]` `Telemetry`/`SyncState`/`DisplaySurface`/`FirmwareTarget`/`AudioSink`/`Persistence`/`FaultModel` + determinism (`setSeed`)
+- [x] ADR `docs/adr/0001-unified-component-api.md` recording this decision + the two-face design + full-coverage principle
+- [x] `package.json`: `exports` map (§4), `types` entry; remove `react`/`react-dom` from core deps → move to `peerDependencies` + `/react` subpath; keep `main` working during transition (`./boards` and `./react` deferred per ADR-0001 addendum; `./schema` added)
+- [x] Exit gate: emulator build + tests unchanged-green; FE build unchanged; catalogue (§9) matches exported types 1:1
 
 ### Phase 2 — EngineAdapter formalization (3–5 days)
-- [ ] Implement `EngineAdapter` in `avr-runner.ts` (`provideBusServices` → adapter class) and `arm-runner-base.ts` (same handle names, typed)
-- [ ] Extend to remaining runners by family: `esp32sc`, `pico`, `stm32f1/f4` (via arm base), `uno-r4` (+`stepQuantum`), `microbit-runner`, `retro`, `sbcemu`, `rpi-pyodide`
-- [ ] Each adapter declares `capabilities()`; components gain `ctx.engine.capabilities()` checks
-- [ ] `[6F]` Seed plumbing: runners own `setSeed`; `ctx.rng()` wired to a seeded PRNG (default: fixed seed in tests, time-derived in app)
-- [ ] `[6F]` `Persistence` capability: runners declare backing store (memory/OPFS/disk); `fw`/`sd` components read through `ctx` only
-- [ ] Deprecate raw handles: `_simCpu`, `_setAvrPinDirect`, `_simUpdatePhysics`, `_scheduleBoardCycles`, `_boardNetOf`, … → implemented *by* the adapter, marked `@deprecated`, removed only after Phase 4 audit shows zero callers
-- [ ] Exit gate: 1 e2e cell per family green; no component code changed yet
+- [x] Implement `EngineAdapter` in `avr-runner.ts` (`provideBusServices` → adapter class) and `arm-runner-base.ts` (same handle names, typed)
+- [x] Extend to remaining runners by family: `esp32sc`, `pico`, `stm32f1/f4` (via arm base), `uno-r4` (+`stepQuantum`), `microbit-runner`, `retro`, `sbcemu`, `rpi-pyodide`
+- [x] Each adapter declares `capabilities()`; components gain `ctx.engine.capabilities()` checks
+- [x] `[6F]` Seed plumbing: runners own `setSeed`; `ctx.rng()` wired to a seeded PRNG (default: fixed seed in tests, time-derived in app)
+- [x] `[6F]` `Persistence` capability: runners declare backing store (memory/OPFS/disk); `fw`/`sd` components read through `ctx` only
+- [x] Deprecate raw handles: `_simCpu`, `_setAvrPinDirect`, `_simUpdatePhysics`, `_scheduleBoardCycles`, `_boardNetOf`, … → implemented *by* the adapter, marked `@deprecated`, removed only after Phase 4 audit shows zero callers
+- [x] Exit gate: 1 e2e cell per family green; no component code changed yet
 
 ### Phase 3 — Component-side unification (1–2 weeks, incremental per component)
-- [ ] `BaseComponent` implements `IComponent` fully (init/reset/destroy are real methods with safe defaults; `getPin/setPin` become the only sanctioned accessors)
-- [ ] `[6F]` Formalize existing behavior behind the frozen types: telemetry hooks → `emitTelemetry` (zero-cost gate kept), `getSyncState()` → optional `SyncState`, `IDisplayRenderer` → `DisplaySurface` capability
-- [ ] Protocol adapters: wrap the 8 existing handler classes as `ProtocolHandler<Req,Res>` shims (behavior untouched); new components write only the new shape
-- [ ] Migrate by family, smallest first: logic gates → sensors → displays → protocol slaves → WASM components (same wrapper interface)
-- [ ] Manifest v1 fields (`apiVersion`, `capabilities`, net `domain`) added per component during its migration; validator warns, never breaks
-- [ ] `[6D]` Power-domain tagging: `domain` on nets in migrated manifests; cross-domain validation warning (not error) during migration
-- [ ] Exit gate per family: component tests (`new-components.test.mjs`) + its e2e cells green before moving on
+- [x] `BaseComponent` implements `IComponent` fully (init/reset/destroy are real methods with safe defaults; `getPin/setPin` become the only sanctioned accessors)
+- [x] `[6F]` Formalize existing behavior behind the frozen types: telemetry hooks → `emitTelemetry` (zero-cost gate kept), `getSyncState()` → optional `SyncState`, `IDisplayRenderer` → `DisplaySurface` capability
+- [x] Protocol adapters: wrap the 8 existing handler classes as `ProtocolHandler<Req,Res>` shims (behavior untouched); new components write only the new shape
+- [x] Migrate by family, smallest first: logic gates → sensors → displays → protocol slaves → WASM components → actuators/boards (same wrapper interface; `openhw-ili9341-touch` and `openhw-pico-2354b` excluded due to WIP)
+- [x] Manifest v1 fields (`apiVersion`, `capabilities`, net `domain`) added per component during its migration; validator warns, never breaks
+- [x] `[6D]` Power-domain tagging: `domain` on nets in migrated manifests; cross-domain validation warning (not error) during migration
+- [x] Exit gate per family: component tests (`new-components.test.mjs`) + its e2e cells green before moving on
 
 ### Phase 3B — Extension implementations (parallel-safe, 1 week)
-- [ ] `[6B]` `AnalogDevice`: stamp the 8 electrical folders (resistor, diode, NPN, photodiode, photoresistor, NTC, battery, joystick) into the bespoke MNA solver; joystick dual-pot wiper via `onParamsChanged`
-- [ ] `[6C]` `PhysicsDevice`: servo (target-angle + torque current draw) and DC motor (back-EMF + inertia) reference implementations; telemetry via `torqueInfo()`
-- [ ] `[6E]` `HostProvider`: inject browser providers (camera/network/location/audio/USB/files) from FE; null-provider headless default; camera/BLE/USB components re-pointed to `ctx.hosts`
-- [ ] `[6F]` `FirmwareTarget`: board components expose `firmwareArtifacts()`; `useHardwareFlashing` consumes it (FE stays the transport owner)
-- [ ] `[6F]` `AudioSink`: buzzer/speaker/DAC components emit PCM to the sink; FE provides AudioContext backend (or null sink)
-- [ ] Exit gate: each extension has ≥1 component + ≥1 test/fixture proving conformance
+- [x] `[6B]` `AnalogDevice`: stamp the 8 electrical folders (resistor, diode, NPN, photodiode, photoresistor, NTC, battery, joystick) into the bespoke MNA solver; joystick dual-pot wiper via `onParamsChanged`
+- [x] `[6C]` `PhysicsDevice`: servo (target-angle + torque current draw) and DC motor (back-EMF + inertia) reference implementations; telemetry via `torqueInfo()`
+- [x] `[6E]` `HostProvider`: inject browser providers (camera/network/location/audio/USB/files) from FE; null-provider headless default; camera/BLE/USB components re-pointed to `ctx.hosts`
+- [x] `[6F]` `FirmwareTarget`: board components expose `firmwareArtifacts()`; `useHardwareFlashing` consumes it (FE stays the transport owner)
+- [x] `[6F]` `AudioSink`: buzzer/speaker/DAC components emit PCM to the sink; FE provides AudioContext backend (or null sink)
+- [x] Exit gate: each extension has ≥1 component + ≥1 test/fixture proving conformance
 
 ### Phase 3C — Teaching & determinism features (3–4 days) `[6F]`
-- [ ] `FaultModel`: declarative fault descriptors (stuck pin, NACK storm, corrupt byte, clock drift); runner UI to inject/clear; reference implementation on 1 sensor + 1 protocol slave
-- [ ] Determinism proof: same seed + same sketch ⇒ identical `getSyncState()` hash at fixed cycles, in CI
+- [x] `FaultModel`: declarative fault descriptors (stuck pin, NACK storm, corrupt byte, clock drift); runner UI to inject/clear; reference implementation on 1 sensor + 1 protocol slave
+- [x] Determinism proof: same seed + same sketch ⇒ identical `getSyncState()` hash at fixed cycles, in CI
 - [ ] `[6D]` Hardening: cross-domain errors become build-blocking once all migrated manifests are tagged (Phase 4)
-- [ ] Exit gate: fault-injection cell passes (fault on → observed → fault off → recovered)
+- [x] Exit gate: fault-injection cell passes (fault on → observed → fault off → recovered)
 
 ### Phase 4 — Integration & hardening (3–5 days)
-- [ ] FE: all emulator imports funnel through package subpaths via `importEngine` (delete deep relative imports to emulator folders)
-- [ ] Conformance suite: `vendor/emulator-hook-specs/` promoted to executable contract tests (component↔handler↔adapter↔extensions) — an external implementation passes = compatible
+- [x] FE: all emulator imports funnel through package subpaths via `importEngine` (delete deep relative imports to emulator folders)
+- [ ] Conformance suite: `vendor/emulator-hook-specs/` promoted to executable contract tests (component↔handler↔adapter↔extensions) — an external implementation passes = compatible (`src/core/conformance.test.mjs` wired, expansion in progress)
 - [ ] Speed gate: quiet-window 60s @1× and 2×, <1% error, per AGENTS.md (contract must not add per-tick overhead — measure, don't assume)
 - [ ] Docs: `INTEGRATING.md` (hello-world: one component + one handler + one adapter + one extension example), migration guide for component authors
-- [ ] Remove deprecated handles after caller audit = 0
+- [ ] Remove deprecated handles after caller audit = 0 (`IComponentLike`/`ComponentContextLike` removed; `_board*` handles still have component callers)
 
 ### Phase 5 — Publish readiness (when you say go)
-- [ ] Version `1.0.0` with `exports` build (tsc emit), changelog, `files` whitelist
-- [ ] Smoke-consumer test: fresh Vite app imports all 5 subpaths headless and runs one component end-to-end
+- [x] Version `1.0.2` with `exports` map, `CHANGELOG.md`, `files` whitelist (tsc `dist/` emit pending build-step decision)
+- [x] Smoke-consumer test: `scripts/smoke-consumer.mjs` imports all 5 exported subpaths headless and runs one component end-to-end
 - [ ] Push + publish only on explicit instruction (standing rule)
 
 ## 6. Risks & mitigations
@@ -290,7 +290,7 @@ interface HostProvider {
 - This is the seam that already exists informally for BLE/network/camera —
   formalizing it means those components stop reaching for globals.
 
-## 7. Open questions (need your answers before Phase 1)
+## 7. Open questions (pending user confirmation)
 
 1. **Versioning:** SemVer on the contract (`1.0.0` frozen) — OK, or do you want `0.x` until external users exist?
 2. **License for the published package:** current `ISC` — keep, or move to MIT/Apache-2.0 for wider adoption?

@@ -23,6 +23,7 @@
     "interactive": []
   },
   "capabilities": ["camera"],
+  "pins": [],
   "sim": {
     "runtime": "js",
     "validation": "inline"

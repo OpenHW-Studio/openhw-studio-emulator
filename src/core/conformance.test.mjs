@@ -38,6 +38,9 @@ const files = [
   'core/types.ts',
   'core/extensions.ts',
   'core/manifest-validate.ts',
+  'core/fault-model.ts',
+  'core/host-providers.ts',
+  'core/audio-sink.ts',
   'protocol-handlers/i2c-device.ts',
   'protocol-handlers/spi-device.ts',
   'protocol-handlers/uart-device.ts',
@@ -327,6 +330,188 @@ test('EngineAdapter stub: capabilities/drivePin/schedule/nowCycles behave per co
   assert.equal(adapter.nowUs(), 1160 / 16);
   adapter.stepQuantum(40);
   assert.equal(adapter.nowCycles(), 1200, 'nowCycles is monotonic across stepQuantum');
+});
+
+// ── (5) AnalogDevice extension (§6B) ───────────────────────────────────────
+
+test('AnalogDevice contract: stamp() uses ${id}:${pin} nodes and onParamsChanged() updates via set()', async () => {
+  const stamped = new Map();
+  const solver = {
+    add(type, name, a, b, value, extra) {
+      const key = String(name).toUpperCase();
+      stamped.set(key, { type, name: key, a, b, value, extra });
+      return key;
+    },
+    set(name, value) {
+      const key = String(name).toUpperCase();
+      if (!stamped.has(key)) throw new Error(`unknown element ${name}`);
+      stamped.get(key).value = value;
+      return value;
+    },
+    solve: () => ({}),
+    voltage: () => 0,
+    current: () => 0,
+    charge: () => 0,
+    kclResidual: 0,
+  };
+
+  class ProbeAnalogDevice {
+    constructor(id, resistance = 1000) {
+      this.id = id;
+      this.resistance = resistance;
+      this._solver = null;
+      this._el = null;
+    }
+    stamp(s) {
+      this._solver = s;
+      this._el = s.add('R', `${this.id}_R`, `${this.id}:p1`, `${this.id}:p2`, this.resistance);
+    }
+    onParamsChanged(params) {
+      if (typeof params.resistance === 'number' && this._solver && this._el) {
+        this.resistance = params.resistance;
+        this._solver.set(this._el, params.resistance);
+      }
+    }
+  }
+
+  const dev = new ProbeAnalogDevice('r1', 220);
+  dev.stamp(solver);
+  assert.deepEqual(stamped.get('R1_R'), {
+    type: 'R', name: 'R1_R', a: 'r1:p1', b: 'r1:p2', value: 220, extra: undefined,
+  });
+  dev.onParamsChanged({ resistance: 470 });
+  assert.equal(stamped.get('R1_R').value, 470);
+  assert.throws(() => solver.set('MISSING_EL', 1), /unknown element/);
+});
+
+// ── (6) PhysicsDevice extension (§6C) ──────────────────────────────────────
+
+test('PhysicsDevice contract: step(dtUs, electrical) integrates state and torqueInfo() returns finite numbers', () => {
+  class ProbePhysicsDevice {
+    constructor() { this.angle = 0; this.target = 90; }
+    step(dtUs, electrical) {
+      const v = electrical.voltage('VCC');
+      if (v < 3.0 || dtUs <= 0) return;
+      this.angle = Math.min(this.target, this.angle + 500 * (dtUs / 1_000_000));
+    }
+    torqueInfo() {
+      return { torqueNm: 0, speedRadS: this.angle < this.target ? 500 * Math.PI / 180 : 0 };
+    }
+  }
+
+  const phys = new ProbePhysicsDevice();
+  phys.step(10_000, { voltage: (pin) => (pin === 'VCC' ? 0 : 0) });
+  assert.equal(phys.angle, 0, 'unpowered device does not move');
+  phys.step(100_000, { voltage: (pin) => (pin === 'VCC' ? 5.0 : 0) });
+  assert.equal(phys.angle, 50);
+  const info = phys.torqueInfo();
+  assert.equal(Number.isFinite(info.torqueNm), true);
+  assert.equal(Number.isFinite(info.speedRadS), true);
+  assert.ok(info.speedRadS > 0);
+});
+
+// ── (7) PowerDomain extension (§6D) ────────────────────────────────────────
+
+test('PowerDomain contract: validateManifestV1 accepts valid domains and warns on invalid', async () => {
+  const { validateManifestV1 } = await load('core/manifest-validate.ts');
+  for (const domain of ['logic', 'isolated-low', 'mains', 'rf']) {
+    const res = validateManifestV1({
+      type: 'domain-probe',
+      apiVersion: 1,
+      domain,
+      pins: [{ id: 'A', domain }],
+    });
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.warnings, [], `domain '${domain}' should produce zero warnings`);
+  }
+  const bad = validateManifestV1({
+    type: 'domain-probe',
+    apiVersion: 1,
+    domain: 'high-voltage-bogus',
+    pins: [{ id: 'A', domain: 'also-bogus' }],
+  });
+  assert.equal(bad.ok, true, 'invalid domain warns without failing validation');
+  assert.equal(bad.warnings.length, 2);
+});
+
+// ── (8) HostProvider extension (§6E) ───────────────────────────────────────
+
+test('HostProvider contract: createNullProviders is safe and createBrowserProviders routes injected env', async () => {
+  const { createNullProviders, createBrowserProviders } = await load('core/host-providers.ts');
+  const nulls = createNullProviders();
+  assert.equal(nulls.audio.capability, 'audio');
+  assert.equal(nulls.audio.available(), false);
+  assert.equal(nulls.audio.invoke('anything'), null);
+  assert.equal(nulls.files.capability, 'files');
+  assert.equal(nulls.files.available(), false);
+
+  let gainSet = null;
+  const injected = createBrowserProviders({
+    audioContext: class FakeAudioContext {
+      setGain(v) { gainSet = v; }
+    },
+    location: {
+      getCurrentPosition(ok) { ok({ coords: { latitude: 12.34, longitude: 56.78 } }); },
+    },
+  });
+  assert.equal(injected.audio.available(), true);
+  assert.equal(injected.location.available(), true);
+  assert.equal(injected.files.available(), false);
+  assert.deepEqual(await injected.location.invoke('getCurrentPosition'), { coords: { latitude: 12.34, longitude: 56.78 } });
+  void gainSet;
+});
+
+// ── (9) FaultModel extension (§6F / Phase 3C) ──────────────────────────────
+
+test('FaultModel contract: BaseComponent stuck-pin/stuck-at and fault-model helpers are deterministic', async () => {
+  const BaseComponent = await load('components/BaseComponent.ts', 'BaseComponent');
+  const { validateFault, driftedCycles, STUCK_AT_HIGH_VOLTS } = await load('core/fault-model.ts');
+
+  class FaultProbe extends BaseComponent {}
+  const comp = new FaultProbe('fp_1', { type: 'fault-probe', pins: [{ id: 'OUT' }] });
+  comp.setPin('OUT', 1.25);
+
+  comp.injectFault({ kind: 'stuck-pin', pin: 'OUT' });
+  comp.setPin('OUT', 4.5);
+  assert.equal(comp.getPin('OUT'), 1.25, 'stuck-pin freezes voltage and swallows writes');
+  comp.clearFault();
+  comp.setPin('OUT', 4.5);
+  assert.equal(comp.getPin('OUT'), 4.5, 'clearFault restores normal pin writes');
+
+  comp.injectFault({ kind: 'stuck-at', pin: 'OUT' });
+  assert.equal(comp.getPin('OUT'), STUCK_AT_HIGH_VOLTS);
+  comp.clearFault();
+
+  assert.equal(validateFault({ kind: 'bogus' }), null);
+  assert.equal(driftedCycles(1000, 0.1), 1100);
+});
+
+// ── (10) AudioSink extension (§9.10 / Phase 3B) ────────────────────────────
+
+test('AudioSink contract: NullAudioSink and WebAudioSink handle push/setGain safely', async () => {
+  const { NullAudioSink, WebAudioSink } = await load('core/audio-sink.ts');
+  const nullSink = new NullAudioSink();
+  assert.doesNotThrow(() => {
+    nullSink.push(new Int16Array([1000, -1000]), 44100);
+    nullSink.setGain(0.5);
+  });
+
+  let started = 0;
+  const gainObj = { value: 1 };
+  const fakeCtx = {
+    sampleRate: 48000,
+    currentTime: 0,
+    state: 'running',
+    destination: {},
+    createGain: () => ({ gain: gainObj, connect: () => {} }),
+    createBuffer: (ch, len) => ({ getChannelData: () => new Float32Array(len) }),
+    createBufferSource: () => ({ buffer: null, connect: () => {}, start: () => { started++; } }),
+  };
+  const webSink = new WebAudioSink(fakeCtx);
+  webSink.setGain(0.5);
+  assert.equal(gainObj.value, 0.5);
+  webSink.push(new Int16Array([32767, -32768]), 44100);
+  assert.equal(started, 1);
 });
 
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

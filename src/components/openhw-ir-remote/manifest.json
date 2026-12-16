@@ -2,6 +2,7 @@
     "type": "openhw-ir-remote",
     "apiVersion": 1,
     "capabilities": ["gpio"],
+    "pins": [],
     "label": "IR Remote",
     "description": "38KHz infrared remote with 21 function keys.",
     "group": "Inputs",
