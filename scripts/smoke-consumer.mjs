@@ -3,9 +3,9 @@
  * Phase 5 headless smoke-consumer test for @openhw/emulator.
  *
  * Creates a temporary consumer project under <repo>/.tmp-vitest/smoke-consumer/
- * (never /tmp per AGENTS.md), bundles a TypeScript consumer importing all 5
- * exported package subpaths (., ./core, ./components, ./protocols, ./schema),
- * and executes one component end-to-end headless.
+ * (never /tmp per AGENTS.md), bundles a TypeScript consumer importing all 7
+ * exported package subpaths (., ./core, ./components, ./protocols, ./schema,
+ * ./boards, ./react), and executes one component end-to-end headless.
  */
 
 import assert from 'node:assert/strict';
@@ -40,14 +40,35 @@ import * as corePkg from '@openhw/emulator/core';
 import * as componentsPkg from '@openhw/emulator/components';
 import * as protocolsPkg from '@openhw/emulator/protocols';
 import * as schemaPkg from '@openhw/emulator/schema';
+import * as boardsPkg from '@openhw/emulator/boards';
+import * as reactPkg from '@openhw/emulator/react';
 
-// 1. Verify all 5 subpaths resolved.
+// 1. Verify all 7 subpaths resolved.
 if (!rootPkg.BaseComponent) throw new Error('missing BaseComponent on .');
 if (!componentsPkg.openhwLed) throw new Error('missing openhwLed on ./components');
 if (!protocolsPkg.AndGateLogic || !protocolsPkg.I2CProtocolShim) {
     throw new Error('missing protocol exports on ./protocols');
 }
 if (!schemaPkg.createValidationIssue) throw new Error('missing createValidationIssue on ./schema');
+if (!boardsPkg.toBoardShell || !boardsPkg.BOARD_PROFILES['openhw-arduino-uno']) {
+    throw new Error('missing board exports on ./boards');
+}
+if (!reactPkg.SvgComponentShell || !reactPkg.resolveComponentBounds) {
+    throw new Error('missing react exports on ./react');
+}
+const shell = boardsPkg.toBoardShell({
+    type: 'openhw-arduino-uno',
+    apiVersion: 1,
+    capabilities: ['gpio'],
+    pins: [{ id: '13', type: 'digital' }],
+});
+if (shell.family !== 'avr' || boardsPkg.getBoardPinIds(shell)[0] !== '13') {
+    throw new Error('toBoardShell failed');
+}
+const bounds = reactPkg.resolveComponentBounds({ w: 120, h: 80 });
+if (bounds.w !== 120 || bounds.h !== 80) {
+    throw new Error('resolveComponentBounds failed');
+}
 // ./core is types-only; importing it must succeed without throwing.
 const _coreCheck: corePkg.StepContext = { cycles: 100, dtUs: 6.25, wires: new Map() };
 void _coreCheck;
@@ -98,7 +119,7 @@ const issue = schemaPkg.createValidationIssue({
 });
 if (issue.ruleId !== 'smoke') throw new Error('schema helper failed');
 
-console.log('SMOKE_CONSUMER_PASS: 5/5 subpaths imported; NotGateLogic lifecycle verified');
+console.log('SMOKE_CONSUMER_PASS: 7/7 subpaths imported; NotGateLogic lifecycle verified');
 `;
 
 const entryPath = path.join(workDir, 'consumer.ts');

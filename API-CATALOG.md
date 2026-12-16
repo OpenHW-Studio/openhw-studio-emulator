@@ -112,8 +112,10 @@ Deprecated runner handles (removed after Phase-4 audit = zero callers):
 | `@openhw/emulator` | Core types, `BaseComponent` reference impl | Zero React/DOM. The v1 contract lives here. |
 | `@openhw/emulator/components` | Registry + all built-in components | Tree-shakable; import only what you wire. |
 | `@openhw/emulator/protocols` | `ProtocolHandler` base + legacy shims + `AnalogProtocol` | §2 of this catalogue. |
-| `@openhw/emulator/boards` | Board shells (pin maps) | Board = component implementing the adapter side. |
-| `@openhw/emulator/react` | SVG/UI adapters | Optional; `react` becomes a peer dependency. |
+| `@openhw/emulator/core` | Pure TypeScript contract barrel (`types`, `extensions`, `manifest-validate`, `fault-model`, `host-providers`, `audio-sink`) | Zero React/DOM. |
+| `@openhw/emulator/schema` | Validation schema helpers (`component-schema.js`) | Circuit validation issue & rule types. |
+| `@openhw/emulator/boards` | Board shells (`src/boards/index.ts`: `BoardShellDefinition`, `BOARD_PROFILES`, `toBoardShell`, `getBoardPinIds`) | Zero React/DOM; reuses board manifests behind `EngineAdapter`. |
+| `@openhw/emulator/react` | Optional SVG/UI adapters (`src/react/index.ts`: `SvgComponentShell`, `DisplayRenderContext`, `useDisplayRenderWorker`) | Optional; `react` is a peer dependency only. |
 
 ## 8. Fidelity boundaries (what each interface promises)
 

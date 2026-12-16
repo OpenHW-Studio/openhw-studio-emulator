@@ -47,7 +47,10 @@ import sym_battery from "./openhw-battery/schematic";
 import sym_bh1750 from "./openhw-bh1750/schematic";
 import sym_biaxial_stepper from "./openhw-biaxial-stepper/schematic";
 import sym_ble_network from "./openhw-ble-network/schematic";
+import sym_bme280 from "./openhw-bme280/schematic";
+import sym_bmi270 from "./openhw-bmi270/schematic";
 import sym_bmp180 from "./openhw-bmp180/schematic";
+import sym_bq27220 from "./openhw-bq27220/schematic";
 import sym_breadboard from "./openhw-breadboard/schematic";
 import sym_breadboard_half from "./openhw-breadboard-half/schematic";
 import sym_breadboard_mini from "./openhw-breadboard-mini/schematic";
@@ -55,12 +58,16 @@ import sym_buzzer from "./openhw-buzzer/schematic";
 import sym_camera_module from "./openhw-camera-module/schematic";
 import sym_cc1101 from "./openhw-cc1101/schematic";
 import sym_charger from "./openhw-charger/schematic";
+import sym_co5300 from "./openhw-co5300/schematic";
+import sym_cst9220 from "./openhw-cst9220/schematic";
 import sym_diode from "./openhw-diode/schematic";
 import sym_ds1307_rtc from "./openhw-ds1307-rtc/schematic";
 import sym_ds18b20 from "./openhw-ds18b20/schematic";
 import sym_ds3231 from "./openhw-ds3231/schematic";
 import sym_e_Paper_Display from "./openhw-ePaperDisplay/schematic";
+import sym_es8311 from "./openhw-es8311/schematic";
 import sym_esp32_cam from "./openhw-esp32-cam/schematic";
+import sym_gps from "./openhw-gps/schematic";
 import sym_hc_sr04 from "./openhw-hc-sr04/schematic";
 import sym_hp4067 from "./openhw-hp4067/schematic";
 import sym_hx711_5 from "./openhw-hx711_5/schematic";
@@ -89,9 +96,11 @@ import sym_mcp3008 from "./openhw-mcp3008/schematic";
 import sym_membrane_keypad from "./openhw-membrane-keypad/schematic";
 import sym_mfrc522 from "./openhw-mfrc522/schematic";
 import sym_microbit_v2 from "./openhw-microbit-v2/schematic";
+import sym_mosaico_interact from "./openhw-mosaico-interact/schematic";
 import sym_motor from "./openhw-motor/schematic";
 import sym_motor_driver from "./openhw-motor-driver/schematic";
 import sym_mpu6050 from "./openhw-mpu6050/schematic";
+import sym_ms5611 from "./openhw-ms5611/schematic";
 import sym_neopixel_matrix from "./openhw-neopixel-matrix/schematic";
 import sym_neopixel_ring from "./openhw-neopixel-ring/schematic";
 import sym_nlsf595 from "./openhw-nlsf595/schematic";
@@ -110,6 +119,7 @@ import sym_pico from "./openhw-pico/schematic";
 import sym_pico_2 from "./openhw-pico-2/schematic";
 import sym_pico_2_eth from "./openhw-pico-2-eth/schematic";
 import sym_pico_2_w from "./openhw-pico-2-w/schematic";
+import sym_pico_2354b from "./openhw-pico-2354b/schematic";
 import sym_pico_eth from "./openhw-pico-eth/schematic";
 import sym_pico_w from "./openhw-pico-w/schematic";
 import sym_potentiometer from "./openhw-potentiometer/schematic";
@@ -120,9 +130,12 @@ import sym_resistor from "./openhw-resistor/schematic";
 import sym_rgb_led from "./openhw-rgb-led/schematic";
 import sym_rotary_encoder from "./openhw-rotary-encoder/schematic";
 import sym_rv32 from "./openhw-rv32/schematic";
+import sym_sc101iot from "./openhw-sc101iot/schematic";
 import sym_sd_card from "./openhw-sd-card/schematic";
+import sym_sdio_host from "./openhw-sdio-host/schematic";
 import sym_servo from "./openhw-servo/schematic";
 import sym_sht31 from "./openhw-sht31/schematic";
+import sym_sim800l from "./openhw-sim800l/schematic";
 import sym_simulation_monitor from "./openhw-simulation-monitor/schematic";
 import sym_slide_potentiometer from "./openhw-slide-potentiometer/schematic";
 import sym_slide_switch from "./openhw-slide-switch/schematic";
@@ -144,6 +157,7 @@ import sym_stm32f401 from "./openhw-stm32f401/schematic";
 import sym_stm32f407ve from "./openhw-stm32f407ve/schematic";
 import sym_stm32f411 from "./openhw-stm32f411/schematic";
 import sym_stm32f429 from "./openhw-stm32f429/schematic";
+import sym_sx1276 from "./openhw-sx1276/schematic";
 import sym_tb6612fng from "./openhw-tb6612fng/schematic";
 import sym_text from "./openhw-text/schematic";
 import sym_tm1637_7segment from "./openhw-tm1637-7segment/schematic";
@@ -151,6 +165,7 @@ import sym_ttp223 from "./openhw-ttp223/schematic";
 import sym_uln2003 from "./openhw-uln2003/schematic";
 import sym_uno_r4_minima from "./openhw-uno-r4-minima/schematic";
 import sym_uno_r4_wifi from "./openhw-uno-r4-wifi/schematic";
+import sym_usb_cdc_gadget from "./openhw-usb-cdc-gadget/schematic";
 import sym_usb_device from "./openhw-usb-device/schematic";
 import sym_z80 from "./openhw-z80/schematic";
 import sym__P_I3 from "./PI3/schematic";
@@ -209,7 +224,10 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-bh1750": sym_bh1750,
   "openhw-biaxial-stepper": sym_biaxial_stepper,
   "openhw-ble-network": sym_ble_network,
+  "openhw-bme280": sym_bme280,
+  "openhw-bmi270": sym_bmi270,
   "openhw-bmp180-breakout": sym_bmp180,
+  "openhw-bq27220": sym_bq27220,
   "openhw-breadboard": sym_breadboard,
   "openhw-breadboard-half": sym_breadboard_half,
   "openhw-breadboard-mini": sym_breadboard_mini,
@@ -217,12 +235,16 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-camera-module": sym_camera_module,
   "openhw-cc1101": sym_cc1101,
   "openhw-charger": sym_charger,
+  "openhw-co5300": sym_co5300,
+  "openhw-cst9220": sym_cst9220,
   "openhw-diode": sym_diode,
   "openhw-ds1307-rtc": sym_ds1307_rtc,
   "openhw-ds18b20": sym_ds18b20,
   "openhw-ds3231": sym_ds3231,
   "openhw-ePaperDisplay": sym_e_Paper_Display,
+  "openhw-es8311": sym_es8311,
   "openhw-esp32-cam": sym_esp32_cam,
+  "openhw-gps": sym_gps,
   "openhw-hc-sr04": sym_hc_sr04,
   "openhw-hp4067": sym_hp4067,
   "openhw-hx711_5": sym_hx711_5,
@@ -251,9 +273,11 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-membrane-keypad": sym_membrane_keypad,
   "openhw-mfrc522": sym_mfrc522,
   "openhw-microbit-v2": sym_microbit_v2,
+  "openhw-mosaico-interact": sym_mosaico_interact,
   "openhw-motor": sym_motor,
   "openhw-motor-driver": sym_motor_driver,
   "openhw-mpu6050": sym_mpu6050,
+  "openhw-ms5611": sym_ms5611,
   "openhw-neopixel-matrix": sym_neopixel_matrix,
   "openhw-neopixel-ring": sym_neopixel_ring,
   "openhw-nlsf595": sym_nlsf595,
@@ -272,6 +296,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-pico-2": sym_pico_2,
   "openhw-pico-2-eth": sym_pico_2_eth,
   "openhw-pico-2-w": sym_pico_2_w,
+  "openhw-pico-2354b": sym_pico_2354b,
   "openhw-pico-eth": sym_pico_eth,
   "openhw-pico-w": sym_pico_w,
   "openhw-potentiometer": sym_potentiometer,
@@ -282,9 +307,12 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-rgb-led": sym_rgb_led,
   "openhw-rotary-encoder": sym_rotary_encoder,
   "openhw-rv32": sym_rv32,
+  "openhw-sc101iot": sym_sc101iot,
   "openhw-sd-card": sym_sd_card,
+  "openhw-sdio-host": sym_sdio_host,
   "openhw-servo": sym_servo,
   "openhw-sht31": sym_sht31,
+  "openhw-sim800l": sym_sim800l,
   "openhw-simulation-monitor": sym_simulation_monitor,
   "openhw-slide-potentiometer": sym_slide_potentiometer,
   "openhw-slide-switch": sym_slide_switch,
@@ -306,6 +334,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-stm32f407ve": sym_stm32f407ve,
   "openhw-stm32f411": sym_stm32f411,
   "openhw-stm32f429": sym_stm32f429,
+  "openhw-sx1276": sym_sx1276,
   "openhw-tb6612fng": sym_tb6612fng,
   "openhw-text": sym_text,
   "openhw-tm1637-7segment": sym_tm1637_7segment,
@@ -313,6 +342,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-uln2003": sym_uln2003,
   "openhw-uno-r4-minima": sym_uno_r4_minima,
   "openhw-uno-r4-wifi": sym_uno_r4_wifi,
+  "openhw-usb-cdc-gadget": sym_usb_cdc_gadget,
   "openhw-usb-device": sym_usb_device,
   "openhw-z80": sym_z80,
   "openhw-pi3": sym__P_I3,

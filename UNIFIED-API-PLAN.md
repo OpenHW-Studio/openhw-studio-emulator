@@ -114,7 +114,7 @@ they land; nothing ships as "later, maybe" — every catalogued API has a phase.
 - [x] `src/core/types.ts`: `IComponent`, `ProtocolHandler`, `EngineAdapter`, `ComponentContext` (incl. `hosts?`, `rng()`), `StepContext`, manifest v1 schema (incl. `domain` per net)
 - [x] Extensions frozen in the same pass: `[6B]` `AnalogDevice`/`AnalogSolverLike`, `[6C]` `PhysicsDevice`/`torqueInfo`, `[6D]` `PowerDomain`, `[6E]` `HostProvider`, `[6F]` `Telemetry`/`SyncState`/`DisplaySurface`/`FirmwareTarget`/`AudioSink`/`Persistence`/`FaultModel` + determinism (`setSeed`)
 - [x] ADR `docs/adr/0001-unified-component-api.md` recording this decision + the two-face design + full-coverage principle
-- [x] `package.json`: `exports` map (§4), `types` entry; remove `react`/`react-dom` from core deps → move to `peerDependencies` + `/react` subpath; keep `main` working during transition (`./boards` and `./react` deferred per ADR-0001 addendum; `./schema` added)
+- [x] `package.json`: `exports` map (§4), `types` entry; remove `react`/`react-dom` from core deps → move to `peerDependencies` + `/react` subpath; keep `main` working during transition (`./schema`, `./boards`, `./react` all active)
 - [x] Exit gate: emulator build + tests unchanged-green; FE build unchanged; catalogue (§9) matches exported types 1:1
 
 ### Phase 2 — EngineAdapter formalization (3–5 days)
@@ -158,7 +158,7 @@ they land; nothing ships as "later, maybe" — every catalogued API has a phase.
 
 ### Phase 5 — Publish readiness (when you say go)
 - [x] Version `1.0.2` with `exports` map, `CHANGELOG.md`, `files` whitelist (tsc `dist/` emit pending build-step decision)
-- [x] Smoke-consumer test: `scripts/smoke-consumer.mjs` imports all 5 exported subpaths headless and runs one component end-to-end
+- [x] Smoke-consumer test: `scripts/smoke-consumer.mjs` imports all 7 exported subpaths (`.`, `./core`, `./components`, `./protocols`, `./schema`, `./boards`, `./react`) headless and runs one component end-to-end
 - [ ] Push + publish only on explicit instruction (standing rule)
 
 ## 6. Risks & mitigations

@@ -1,5 +1,7 @@
 {
   "type": "openhw-ili9341-touch",
+  "apiVersion": 1,
+  "capabilities": ["spi", "i2c", "display"],
   "label": "ILI9341 2.8\" Touch Screen LCD",
   "group": "Displays",
   "w": 240,

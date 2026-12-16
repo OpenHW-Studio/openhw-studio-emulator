@@ -133,7 +133,7 @@ The following defaults from `UNIFIED-API-PLAN.md` §7 are **locked**:
 
 ## Addendum (2026-12-16, integration)
 
-- `./boards` and `./react` subpaths are **deferred** in the Phase 1 exports map: `src/boards/` and `src/react/` do not exist yet (board shells live in runners today; SVG/UI adapters live FE-side). Both names stay reserved in plan §4 and are added when those homes land (Phase 2/3) — adding them now would export broken targets.
+- `./boards` (`src/boards/index.ts`) and `./react` (`src/react/index.ts`) were initially deferred in Phase 1 and are now **implemented** in `package.json` `exports` alongside `.`, `./core`, `./components`, `./protocols`, and `./schema`. `./boards` has zero React/DOM imports; `./react` uses `react` as a `peerDependency` only.
 - FE-build exit gate deferred to Phase 2 (machine RAM gate; see `.tmp-vitest/phase0-baseline.md`). Emulator gates held: tests 32 pass / 11 skip / 2 pre-existing Autofix failures (unchanged signature); `npm run build` red pre-existing on user WIP `src/components/schematics.ts` (untouched).
 
 ## Consequences

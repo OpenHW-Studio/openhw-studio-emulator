@@ -16,6 +16,9 @@ export { default as openhwPicoW } from './openhw-pico-w/index';
 export { default as openhwPico2W } from './openhw-pico-2-w/index';
 export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
+// RP2354B (Clintech Pico class) — bare board, no radio/ethernet sub-components;
+// frontend pico-runner selects RP2354B silicon via pico-emu chip=4. UI-only shell.
+export { default as openhwPico2354b } from './openhw-pico-2354b/index';
 export { default as openhwEsp32 } from './ESP32/index';
 export { default as openhwEsp32Sc } from './ESP32SC/index';
 // ESP32-S3 / C3 / C6 board shells — same esp32sim host-bridge engine as the
@@ -178,6 +181,14 @@ export { default as openhwTB6612FNG } from './openhw-tb6612fng';
 export { default as openhwTTP223 } from './openhw-ttp223';
 export { default as openhw74HC138 } from './openhw-74hc138';
 export { default as openhwST7735 } from './openhw-st7735';
+// ESP-Mosaico example parts (esp-emulator parity: co5300/cst9220/bq27220/es8311/bmi270/sc101iot/mosaico_interact).
+export { default as openhwCO5300 } from './openhw-co5300/index';
+export { default as openhwCST9220 } from './openhw-cst9220/index';
+export { default as openhwBQ27220 } from './openhw-bq27220/index';
+export { default as openhwES8311 } from './openhw-es8311/index';
+export { default as openhwBMI270 } from './openhw-bmi270/index';
+export { default as openhwSC101IOT } from './openhw-sc101iot/index';
+export { default as openhwMosaicoInteract } from './openhw-mosaico-interact/index';
 export { driveLogicPin, cyclesToUs, numericAttr, disconnectedPins, issue } from './bridge-drive';
     // Removed duplicate export
 export { FullCircuitValidator, analyzeCodeHardwareSync, ProtocolAnalyzer, runUnifiedValidation } from '../circuit-validation/index.js';

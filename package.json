@@ -25,6 +25,14 @@
       "types": "./src/components/component-schema.d.ts",
       "default": "./src/components/component-schema.js"
     },
+    "./boards": {
+      "types": "./src/boards/index.ts",
+      "default": "./src/boards/index.ts"
+    },
+    "./react": {
+      "types": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
     "./package.json": "./package.json"
   },
   "files": [
