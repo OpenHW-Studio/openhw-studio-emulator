@@ -150,6 +150,7 @@ import sym_slide_switch from "./openhw-slide-switch/schematic";
 import sym_soil_moisture_sensor from "./openhw-soil-moisture-sensor/schematic";
 import sym_sph0645 from "./openhw-sph0645/schematic";
 import sym_ssd1306_oled from "./openhw-ssd1306-oled/schematic";
+import sym_st7565 from "./openhw-st7565/schematic";
 import sym_st7735 from "./openhw-st7735/schematic";
 import sym_stepper_motor from "./openhw-stepper-motor/schematic";
 import sym_stm32_bluepill from "./openhw-stm32-bluepill/schematic";
@@ -165,6 +166,7 @@ import sym_stm32f401 from "./openhw-stm32f401/schematic";
 import sym_stm32f407ve from "./openhw-stm32f407ve/schematic";
 import sym_stm32f411 from "./openhw-stm32f411/schematic";
 import sym_stm32f429 from "./openhw-stm32f429/schematic";
+import sym_stm32wb55 from "./openhw-stm32wb55/schematic";
 import sym_sx1276 from "./openhw-sx1276/schematic";
 import sym_tb6612fng from "./openhw-tb6612fng/schematic";
 import sym_text from "./openhw-text/schematic";
@@ -335,6 +337,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-soil-moisture-sensor": sym_soil_moisture_sensor,
   "openhw-sph0645": sym_sph0645,
   "openhw-ssd1306-oled": sym_ssd1306_oled,
+  "openhw-st7565": sym_st7565,
   "openhw-st7735": sym_st7735,
   "openhw-stepper-motor": sym_stepper_motor,
   "openhw-stm32-bluepill": sym_stm32_bluepill,
@@ -350,6 +353,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-stm32f407ve": sym_stm32f407ve,
   "openhw-stm32f411": sym_stm32f411,
   "openhw-stm32f429": sym_stm32f429,
+  "openhw-stm32wb55": sym_stm32wb55,
   "openhw-sx1276": sym_sx1276,
   "openhw-tb6612fng": sym_tb6612fng,
   "openhw-text": sym_text,

@@ -1,0 +1,28 @@
+{
+  "type": "openhw-st7565",
+  "apiVersion": 1,
+  "capabilities": ["spi", "display"],
+  "label": "ST7565 128x64 SPI LCD",
+  "group": "Display",
+  "description": "128x64 monochrome SPI graphic LCD (ST7565 controller, Flipper Zero amber-backlit display).",
+  "w": 180,
+  "h": 116,
+  "attrs": {},
+  "telemetry": {
+    "template": "Display=${state.displayOn}, Fill=${state.vramFillPercent}%",
+    "criticalKeys": ["state.displayOn", "state.vramFillPercent"]
+  },
+  "pins": [
+    { "id": "VCC",  "x": 20,  "y": 112, "type": "power",   "description": "Power supply (3.3V)" },
+    { "id": "GND",  "x": 40,  "y": 112, "type": "power",   "description": "Ground" },
+    { "id": "SCK",  "x": 60,  "y": 112, "type": "digital", "description": "SPI Clock" },
+    { "id": "MOSI", "x": 80,  "y": 112, "type": "digital", "description": "SPI MOSI (SI)" },
+    { "id": "CS",   "x": 100, "y": 112, "type": "digital", "description": "SPI Chip Select (active LOW)" },
+    { "id": "DC",   "x": 120, "y": 112, "type": "digital", "description": "Data / Command (A0)" },
+    { "id": "RST",  "x": 140, "y": 112, "type": "digital", "description": "Reset (active LOW)" },
+    { "id": "BL",   "x": 160, "y": 112, "type": "digital", "description": "Backlight control" }
+  ],
+  "ui": { "svg": "./ui.tsx", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 180, "h": 116 }
+}
