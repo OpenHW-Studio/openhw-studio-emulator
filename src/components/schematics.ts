@@ -56,6 +56,7 @@ import sym_breadboard_half from "./openhw-breadboard-half/schematic";
 import sym_breadboard_mini from "./openhw-breadboard-mini/schematic";
 import sym_buzzer from "./openhw-buzzer/schematic";
 import sym_camera_module from "./openhw-camera-module/schematic";
+import sym_can_transceiver from "./openhw-can-transceiver/schematic";
 import sym_cc1101 from "./openhw-cc1101/schematic";
 import sym_charger from "./openhw-charger/schematic";
 import sym_co5300 from "./openhw-co5300/schematic";
@@ -233,6 +234,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-breadboard-mini": sym_breadboard_mini,
   "openhw-buzzer": sym_buzzer,
   "openhw-camera-module": sym_camera_module,
+  "openhw-can-transceiver": sym_can_transceiver,
   "openhw-cc1101": sym_cc1101,
   "openhw-charger": sym_charger,
   "openhw-co5300": sym_co5300,

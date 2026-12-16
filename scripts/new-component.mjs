@@ -306,17 +306,19 @@ export const validation: { rules: ComponentValidationRule[] } = {
 
 const schematicTs = `import type { SchematicSymbol } from '${relImport(outDir, path.join(repoRoot, 'src/components/schematic-types.ts'))}';
 
-export const schematic: SchematicSymbol = {
+const symbol: SchematicSymbol = {
     width: ${w},
     height: ${h},
     pins: ${JSON.stringify(pins.map((p, idx) => ({ id: p.id, x: 0, y: 12 + idx * 12, side: 'left' })))},
 };
+
+export default symbol;
 `;
 
 const indexTs = `import manifest from './manifest.json';
 import { ${pascal}Logic } from './logic';
 import { ${pascal}UI, ${pascal}ContextMenu, BOUNDS } from './ui';
-import { schematic } from './schematic';
+import schematic from './schematic';
 import { validation } from './validation';
 
 export default {
