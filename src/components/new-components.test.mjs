@@ -19,6 +19,8 @@ const folders = [
   'openhw-tb6612fng', 'openhw-ttp223', 'openhw-74hc138', 'openhw-st7735',
   'MQ2-gas-sensor', 'openhw-bme280', 'openhw-gps', 'openhw-ms5611',
   'openhw-sx1276', 'openhw-sim800l', 'openhw-membrane-keypad',
+  'openhw-co5300', 'openhw-cst9220', 'openhw-bq27220', 'openhw-es8311',
+  'openhw-bmi270', 'openhw-sc101iot', 'openhw-mosaico-interact',
 ];
 const files = [
   'components/BaseComponent.ts', 'components/bridge-drive.ts', 'components/component-schema.js',
@@ -30,6 +32,11 @@ const files = [
   // their manifests predate the pin-type schema field, so they stay out of
   // the schema-validated folder list above.
   'components/openhw-inmp441/logic.ts', 'components/openhw-sph0645/logic.ts',
+  // ESP-Mosaico parts (esp-emulator examples/parts parity).
+  'components/openhw-co5300/logic.ts', 'components/openhw-cst9220/logic.ts',
+  'components/openhw-bq27220/logic.ts', 'components/openhw-es8311/logic.ts',
+  'components/openhw-bmi270/logic.ts', 'components/openhw-sc101iot/logic.ts',
+  'components/openhw-mosaico-interact/logic.ts',
 ];
 for (const rel of files) {
   const dest = path.join(tempRoot, rel);
@@ -583,6 +590,163 @@ test('Membrane keypad derives its contact pair from post-construction pressedKey
   assert.deepEqual(inst.state.connectedPair, ['R3', 'C1']);
   inst.setState({ pressedKey: null });
   assert.deepEqual(inst.getMnaStamps(), []);
+});
+
+// ── ESP-Mosaico parts (upstream esp-emulator example vectors) ─────────────
+
+test('CO5300: opcode-word frames, window+RMAWR split pixel, render rows, brightness', async () => {
+  const { inst } = await make('openhw-co5300', 'CO5300Logic', {});
+  const cmd = (c, args = []) => inst.onQspiTransfer([0x02, 0, c, 0, ...args], false);
+  cmd(0x11); cmd(0x29);
+  const first = inst.renderRows(); // drain the initial whole-dark-panel rows
+  assert.equal(first.firstRow, 0);
+  assert.equal(first.rowCount, 480);
+  const span = (a) => [a >> 8, a & 0xff];
+  cmd(0x2a, [...span(10), ...span(11)]);
+  cmd(0x2b, [...span(100), ...span(101)]);
+  const px = [0xf8, 0x00, 0xf8, 0x00, 0xf8, 0x00, 0xf8, 0x00]; // 4 red RGB565
+  inst.onQspiTransfer([0x32, 0, 0x2c, 0], true);
+  inst.onQspiTransfer(px.slice(0, 3), true); // cut inside pixel 2
+  inst.onQspiTransfer(px.slice(3), false);
+  assert.equal(inst.getWritten(), 4);
+  assert.equal(inst.getPixel(10, 100), 0xff0000);
+  assert.equal(inst.getPixel(11, 101), 0xff0000);
+  const rows = inst.renderRows();
+  assert.equal(rows.firstRow, 100);
+  assert.equal(rows.rowCount, 2);
+  assert.deepEqual([...rows.data.subarray(10 * 4, 12 * 4)], [255, 0, 0, 255, 255, 0, 0, 255]);
+  assert.equal(inst.renderRows(), null);
+  cmd(0x51, [204]);
+  assert.equal(inst.brightness, 204);
+  assert.equal(inst.state.brightness, 204);
+});
+
+test('CST9220: ids, resolution, touch report bytes, release reported once', async () => {
+  const { inst } = await make('openhw-cst9220', 'CST9220Logic', {});
+  const rd = (reg, n) => { inst.onI2CWriteRegister(reg >> 8, [reg & 0xff]); return inst.onI2CReadRequest(0, n); };
+  assert.deepEqual(rd(0xd204, 4), [0x54, 0x68, 0x20, 0x92]);
+  assert.deepEqual(rd(0xd1f8, 4), [0xe0, 0x01, 0xe0, 0x01]);
+  assert.deepEqual(rd(0xd000, 7), [0, 0, 0, 0, 0, 0, 0]);
+  inst.onEvent({ type: 'touch-down', x: 300, y: 45 });
+  inst.update(16000); // first poll stamps the press time
+  assert.deepEqual(rd(0xd000, 7), [0x06, 0x12, 0x02, 0xcd, 0x10, 1, 0xab]);
+  inst.onEvent({ type: 'touch-up' });
+  inst.update(2_000_000); // >50 ms min press at 16 cycles/us
+  assert.deepEqual(rd(0xd000, 7), [0, 0, 0, 0, 0, 1, 0xab]);
+  inst.onI2CWriteRegister(0xd0, [0x00, 0xab]); // driver ACK
+  assert.deepEqual(rd(0xd000, 7), [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('BQ27220: SBS defaults, Control() device number, unseal keys, set battery', async () => {
+  const { inst } = await make('openhw-bq27220', 'BQ27220Logic', {});
+  const word = (cmd) => { const b = inst.onI2CReadRequest(cmd, 2); return b[0] | (b[1] << 8); };
+  assert.equal(word(0x2c), 80);
+  assert.equal(word(0x08), 3900);
+  assert.equal(word(0x06), 2982);
+  assert.equal(word(0x10), 1600);
+  assert.equal(word(0x0a), 0);
+  assert.equal(word(0x3a) >> 1 & 3, 3); // sealed
+  inst.onI2CWriteRegister(0x00, [0x01, 0x00]);
+  assert.equal(word(0x40), 0x0220);
+  assert.equal(word(0x3e), 0x0001);
+  inst.onI2CWriteRegister(0x00, [0x14, 0x04]);
+  inst.onI2CWriteRegister(0x00, [0x72, 0x36]);
+  assert.equal(word(0x3a) >> 1 & 3, 2); // unsealed
+  inst.onEvent({ type: 'battery-set', charge: 100, current: -250 });
+  assert.equal(word(0x2c), 100);
+  assert.equal((word(0x0c) << 16) >> 16, -250);
+  assert.equal(word(0x0a), 0x0201); // discharging | full
+});
+
+test('ES8311: register readback + fixed identity, DAC gain/mute/PA, mic feed + tone', async () => {
+  const { inst } = await make('openhw-es8311', 'ES8311Logic', {});
+  inst.onI2CWriteRegister(0x09, [0x0c, 0x0d]);
+  assert.deepEqual(inst.onI2CReadRequest(0x09, 2), [0x0c, 0x0d]);
+  assert.deepEqual(inst.onI2CReadRequest(0xfd, 2), [0x83, 0x11]);
+  inst.onI2CWriteRegister(0xfd, [0x00]);
+  assert.deepEqual(inst.onI2CReadRequest(0xfd, 1), [0x83]);
+  inst.onI2CWriteRegister(0x32, [0xbf]); // 0 dB
+  inst.setPinVoltage('PA', 0);
+  for (let i = 0; i < 16; i++) inst.onI2SFrame(0, (32767 << 16) | 0, 32);
+  assert.ok(inst.drainAudioOut().every((s) => s === 0), 'PA low silences');
+  inst.setPinVoltage('PA', 3.3);
+  inst.onI2SFrame(0, (32767 << 16) | 0, 16); // esp32sc TX-tap shape: shifted sample, bits=16
+  assert.equal(inst.drainAudioOut()[0], 32767);
+  inst.onI2CWriteRegister(0x31, [0x60]); // mute
+  inst.onI2SFrame(0, (32767 << 16) | 0, 32);
+  assert.equal(inst.drainAudioOut()[0], 0);
+  inst.onI2CWriteRegister(0x31, [0x00]);
+  inst.feedAudioIn([0x1234, -0x1234]);
+  const mic = inst.onMicrophoneRequest(2, 16000);
+  assert.deepEqual([...mic], [0x1234, 0x1234, -0x1234, -0x1234]);
+  inst.onEvent({ type: 'tone', hz: 1000 });
+  const tone = inst.onMicrophoneRequest(800, 16000);
+  let peak = 0;
+  for (const s of tone) peak = Math.max(peak, Math.abs(s));
+  assert.ok(peak >= 8000 && peak <= 8400, `-12 dBFS tone peak ${peak}`);
+});
+
+test('BMI270: chip id, config upload handshake, scaled axes, tilt', async () => {
+  const { inst } = await make('openhw-bmi270', 'BMI270Logic', {});
+  const rd = (reg, n) => inst.onI2CReadRequest(reg, n);
+  const axes = () => { const d = rd(0x0c, 12); return Array.from({ length: 6 }, (_, i) => (d[2 * i] | (d[2 * i + 1] << 8)) << 16 >> 16); };
+  assert.deepEqual(rd(0x00, 1), [0x24]);
+  inst.onI2CWriteRegister(0x7e, [0xb6]); // soft reset
+  inst.onI2CWriteRegister(0x59, [0x00]);
+  assert.deepEqual(rd(0x21, 1), [0]);
+  inst.onI2CWriteRegister(0x5e, new Array(256).fill(0xc8)); // config burst, not kept
+  assert.deepEqual(rd(0x5f, 1), [0]);
+  inst.onI2CWriteRegister(0x59, [0x01]);
+  assert.deepEqual(rd(0x21, 1), [1]);
+  assert.deepEqual(axes(), [0, 0, 4096, 0, 0, 0]); // flat, ±8 g power-on
+  inst.onI2CWriteRegister(0x41, [0x00]); // ±2 g
+  assert.equal(axes()[2], 16384);
+  inst.onI2CWriteRegister(0x41, [0x02]); // back to ±8 g
+  inst.onEvent({ type: 'tilt', x: 30, y: 0 });
+  const a = axes();
+  assert.equal(a[0], 2048);
+  assert.ok(Math.abs(a[2] - 3547) <= 1, `az ${a[2]}`);
+  inst.onEvent({ type: 'imu-set', gz: 1000 });
+  assert.equal(axes()[5], 16384); // half of ±2000 dps
+});
+
+test('SC101IOT: page-31 chip id, VGA UYVY window programming, colour-bar frame', async () => {
+  const { inst } = await make('openhw-sc101iot', 'SC101IOTLogic', {});
+  const wr = (reg, v) => inst.onI2CWriteRegister(reg, [v]);
+  const rd1 = () => inst.onI2CReadRequest(0, 1)[0];
+  assert.equal(inst.mode(), null);
+  wr(0xf0, 0x31);
+  inst.onI2CWriteRegister(0xf7, []);
+  assert.equal(rd1(), 0xda);
+  inst.onI2CWriteRegister(0xf8, []);
+  assert.equal(rd1(), 0x4a);
+  wr(0xf0, 0x01);
+  for (const [r, v] of [[0x70, 0x40], [0x71, 0xc0], [0x72, 0x31], [0x73, 0x78], [0x74, 0x58], [0x75, 0x20], [0x79, 0x02]]) wr(r, v);
+  wr(0xf0, 0x31); wr(0x00, 0x00); wr(0x00, 0x01); // awake (3100h bit0)
+  assert.deepEqual(inst.mode(), { width: 640, height: 480, format: 'UYVY' });
+  const frame = inst.generateFrame();
+  assert.equal(frame.length, 640 * 480 * 2);
+  assert.deepEqual([...frame.subarray(0, 4)], [128, 236, 128, 236]); // white bar UYVY
+  assert.equal(inst.state.frames, 1);
+});
+
+test('MosaicoInteract: EEPROM identity+CRCs, set:type camera, keys/LDR levels', async () => {
+  const { inst } = await make('openhw-mosaico-interact', 'MosaicoInteractLogic', {});
+  const crc16 = (data) => { let c = 0xffff; for (const b of data) { c ^= b; for (let i = 0; i < 8; i++) c = (c & 1) ? (c >> 1) ^ 0xa001 : c >> 1; } return c & 0xffff; };
+  const raw = inst.onI2CReadRequest(0, 0x86);
+  assert.deepEqual(raw.slice(0, 3), [0x45, 0x53, 0x50]);
+  assert.equal(raw[3], 0x16);
+  assert.equal(raw[0x34] | (raw[0x35] << 8), crc16(raw.slice(0, 0x34)));
+  assert.equal(raw[0x3e] | (raw[0x3f] << 8), crc16(raw.slice(0x36, 0x3e)));
+  assert.equal(raw[0x84] | (raw[0x85] << 8), crc16(raw.slice(0x40, 0x84)));
+  inst.onEvent({ type: 'input', value: 'set:type=7' });
+  assert.equal(inst.onI2CReadRequest(3, 1)[0], 7);
+  inst.onEvent({ type: 'press', key: 'l' });
+  assert.equal(inst.getPinVoltage('KEY_L'), 0);
+  inst.onEvent({ type: 'release', key: 'l' });
+  assert.equal(inst.getPinVoltage('KEY_L'), 3.3);
+  inst.onEvent({ type: 'light', percent: 25 });
+  assert.ok(Math.abs(inst.getPinVoltage('LDR') - 0.825) < 1e-9);
 });
 
 test.after(() => fs.rmSync(tempRoot, { recursive: true, force: true }));

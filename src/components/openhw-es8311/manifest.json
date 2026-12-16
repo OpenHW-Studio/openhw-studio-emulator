@@ -1,0 +1,118 @@
+{
+  "type": "openhw-es8311",
+  "label": "ES8311 Codec (I2C+I2S)",
+  "group": "Audio",
+  "description": "ES8311 mono audio codec (ESP-Mosaico, I2C 0x19): 256-register file with fixed identity FD-FE-FF, DAC volume/mute/PA playback tap (wav-out surface), microphone feed + test tone (wav-in surface).",
+  "w": 130,
+  "h": 72,
+  "attrs": {
+    "address": "0x19"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 70,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 27,
+      "y": 70,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 42,
+      "y": 70,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 57,
+      "y": 70,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "CE",
+      "type": "input",
+      "x": 73,
+      "y": 70,
+      "description": "CE input"
+    },
+    {
+      "id": "DSDIN",
+      "type": "input",
+      "x": 88,
+      "y": 70,
+      "description": "DSDIN input"
+    },
+    {
+      "id": "ASDOUT",
+      "type": "output",
+      "x": 103,
+      "y": 70,
+      "description": "ASDOUT output"
+    },
+    {
+      "id": "PA",
+      "type": "input",
+      "x": 118,
+      "y": 70,
+      "description": "PA input"
+    }
+  ],
+  "telemetry": {
+    "template": "VOL=${state.volumeDb}dB MUTE=${state.muted} TONE=${state.toneHz}",
+    "criticalKeys": [
+      "state.volumeDb",
+      "state.muted",
+      "state.toneHz"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "volumeDb",
+      "f1": "toneHz"
+    }
+  },
+  "ui": {
+    "svg": "./es8311.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 72
+  }
+}

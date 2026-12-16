@@ -1,0 +1,169 @@
+{
+  "type": "openhw-sc101iot",
+  "label": "SC101IOT Camera (SCCB/DVP)",
+  "group": "Sensors",
+  "description": "SmartSens SC101IOT DVP camera sensor (ESP-Mosaico camera module, SCCB 0x68): paged registers, chip ID DA4Ah in page 31h, window/YUV-order programming, synthetic colour-bar frames. Guest frame delivery on the mosaico preset is engine-side (see logic.ts).",
+  "w": 150,
+  "h": 84,
+  "attrs": {
+    "address": "0x68",
+    "fps": "15"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 82,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 21,
+      "y": 82,
+      "description": "GND power"
+    },
+    {
+      "id": "SIOC",
+      "type": "input",
+      "x": 30,
+      "y": 82,
+      "description": "SIOC input"
+    },
+    {
+      "id": "SIOD",
+      "type": "bidirectional",
+      "x": 39,
+      "y": 82,
+      "description": "SIOD bidirectional"
+    },
+    {
+      "id": "PCLK",
+      "type": "input",
+      "x": 48,
+      "y": 82,
+      "description": "PCLK input"
+    },
+    {
+      "id": "VSYNC",
+      "type": "input",
+      "x": 57,
+      "y": 82,
+      "description": "VSYNC input"
+    },
+    {
+      "id": "HREF",
+      "type": "input",
+      "x": 66,
+      "y": 82,
+      "description": "HREF input"
+    },
+    {
+      "id": "D0",
+      "type": "input",
+      "x": 75,
+      "y": 82,
+      "description": "D0 input"
+    },
+    {
+      "id": "D1",
+      "type": "input",
+      "x": 84,
+      "y": 82,
+      "description": "D1 input"
+    },
+    {
+      "id": "D2",
+      "type": "input",
+      "x": 93,
+      "y": 82,
+      "description": "D2 input"
+    },
+    {
+      "id": "D3",
+      "type": "input",
+      "x": 102,
+      "y": 82,
+      "description": "D3 input"
+    },
+    {
+      "id": "D4",
+      "type": "input",
+      "x": 111,
+      "y": 82,
+      "description": "D4 input"
+    },
+    {
+      "id": "D5",
+      "type": "input",
+      "x": 120,
+      "y": 82,
+      "description": "D5 input"
+    },
+    {
+      "id": "D6",
+      "type": "input",
+      "x": 129,
+      "y": 82,
+      "description": "D6 input"
+    },
+    {
+      "id": "D7",
+      "type": "input",
+      "x": 138,
+      "y": 82,
+      "description": "D7 input"
+    }
+  ],
+  "telemetry": {
+    "template": "FMT=${state.format} ${state.width}x${state.height} FPS=${state.fps} FRAMES=${state.frames}",
+    "criticalKeys": [
+      "state.format",
+      "state.width",
+      "state.frames"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "width",
+      "f1": "height",
+      "f2": "frames"
+    }
+  },
+  "ui": {
+    "svg": "./sc101iot.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 150,
+    "h": 84
+  }
+}

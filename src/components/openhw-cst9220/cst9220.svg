@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="64" viewBox="0 0 110 64">
+  <rect x="1" y="1" width="108" height="62" rx="5" fill="#0f172a" stroke="#334155"/>
+  <text x="8" y="18" fill="#93c5fd" font-size="9" font-family="monospace">CST9220 Touch (I2C)</text>
+</svg>

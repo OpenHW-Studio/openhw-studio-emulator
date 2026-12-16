@@ -1,0 +1,133 @@
+{
+  "type": "openhw-co5300",
+  "label": "CO5300 AMOLED 480x480 (QSPI)",
+  "group": "Displays",
+  "description": "CO5300 480x480 AMOLED on QSPI (ESP-Mosaico display): ESPI opcode-word frames, CASET/RASET window, RGB565/888 RAMWR framebuffer, sleep/display/TE/brightness. Byte-serial model; quad-line delivery is the engine boundary (see logic.ts).",
+  "w": 180,
+  "h": 96,
+  "attrs": {
+    "width": "480",
+    "height": "480"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 94,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 29,
+      "y": 94,
+      "description": "GND power"
+    },
+    {
+      "id": "CS",
+      "type": "input",
+      "x": 47,
+      "y": 94,
+      "description": "CS input"
+    },
+    {
+      "id": "SCK",
+      "type": "input",
+      "x": 64,
+      "y": 94,
+      "description": "SCK input"
+    },
+    {
+      "id": "D0",
+      "type": "input",
+      "x": 81,
+      "y": 94,
+      "description": "D0 input"
+    },
+    {
+      "id": "D1",
+      "type": "input",
+      "x": 99,
+      "y": 94,
+      "description": "D1 input"
+    },
+    {
+      "id": "D2",
+      "type": "input",
+      "x": 116,
+      "y": 94,
+      "description": "D2 input"
+    },
+    {
+      "id": "D3",
+      "type": "input",
+      "x": 133,
+      "y": 94,
+      "description": "D3 input"
+    },
+    {
+      "id": "TE",
+      "type": "output",
+      "x": 151,
+      "y": 94,
+      "description": "TE output"
+    },
+    {
+      "id": "RESET",
+      "type": "input",
+      "x": 168,
+      "y": 94,
+      "description": "RESET input"
+    }
+  ],
+  "telemetry": {
+    "template": "W=${state.written} CMD=${state.lastCommand} ON=${state.displayOn} BRI=${state.brightness}",
+    "criticalKeys": [
+      "state.written",
+      "state.lastCommand",
+      "state.displayOn"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "written",
+      "f1": "lastCommand"
+    }
+  },
+  "ui": {
+    "svg": "./co5300.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 180,
+    "h": 96
+  }
+}

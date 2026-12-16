@@ -1,0 +1,104 @@
+{
+  "type": "openhw-cst9220",
+  "label": "CST9220 Touch (I2C)",
+  "group": "Sensors",
+  "description": "CST9220 capacitive touch controller (ESP-Mosaico panel, I2C 0x5A): 16-bit registers D000h report / D1F8h 480x480 / D204h ids 6854h+9220h, INT pulses, tap/move/up injection.",
+  "w": 110,
+  "h": 64,
+  "attrs": {
+    "address": "0x5A"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 62,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 29,
+      "y": 62,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 46,
+      "y": 62,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 64,
+      "y": 62,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "INT",
+      "type": "output",
+      "x": 81,
+      "y": 62,
+      "description": "INT output"
+    },
+    {
+      "id": "RESET",
+      "type": "input",
+      "x": 98,
+      "y": 62,
+      "description": "RESET input"
+    }
+  ],
+  "telemetry": {
+    "template": "TOUCH=${state.touched} X=${state.touchX} Y=${state.touchY}",
+    "criticalKeys": [
+      "state.touched",
+      "state.touchX",
+      "state.touchY"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "touchX",
+      "f1": "touchY"
+    }
+  },
+  "ui": {
+    "svg": "./cst9220.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 64
+  }
+}

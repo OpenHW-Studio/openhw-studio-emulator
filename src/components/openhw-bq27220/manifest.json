@@ -1,0 +1,95 @@
+{
+  "type": "openhw-bq27220",
+  "label": "BQ27220 Fuel Gauge (I2C)",
+  "group": "Sensors",
+  "description": "BQ27220 battery fuel gauge (ESP-Mosaico, I2C 0x55): SBS commands (voltage/current/SOC/capacity/status), Control() subcommands + unseal/CFGUPDATE data memory, SOC integrates current over uptime.",
+  "w": 110,
+  "h": 64,
+  "attrs": {
+    "address": "0x55",
+    "charge": "80",
+    "voltage": "3900",
+    "current": "0",
+    "temperature": "25"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 62,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 41,
+      "y": 62,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 69,
+      "y": 62,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 98,
+      "y": 62,
+      "description": "SDA bidirectional"
+    }
+  ],
+  "telemetry": {
+    "template": "SOC=${state.charge}% V=${state.voltage}mV I=${state.current}mA T=${state.temperature}C",
+    "criticalKeys": [
+      "state.charge",
+      "state.voltage",
+      "state.current"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "charge",
+      "f1": "voltage",
+      "f2": "current"
+    }
+  },
+  "ui": {
+    "svg": "./bq27220.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 110,
+    "h": 64
+  }
+}

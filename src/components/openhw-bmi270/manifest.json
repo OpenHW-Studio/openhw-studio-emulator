@@ -1,0 +1,111 @@
+{
+  "type": "openhw-bmi270",
+  "label": "BMI270 IMU (I2C)",
+  "group": "Sensors",
+  "description": "Bosch BMI270 6-axis IMU (ESP-Mosaico, I2C 0x69 SDO high / 0x68): chip ID 24h, config-file upload handshake, scaled accel/gyro data, tilt/flat/shake injection.",
+  "w": 120,
+  "h": 72,
+  "attrs": {
+    "address": "0x69",
+    "accelX": "0",
+    "accelY": "0",
+    "accelZ": "1",
+    "gyroX": "0",
+    "gyroY": "0",
+    "gyroZ": "0"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 70,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 31,
+      "y": 70,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 50,
+      "y": 70,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 70,
+      "y": 70,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "SDO",
+      "type": "input",
+      "x": 89,
+      "y": 70,
+      "description": "SDO input"
+    },
+    {
+      "id": "INT",
+      "type": "output",
+      "x": 108,
+      "y": 70,
+      "description": "INT output"
+    }
+  ],
+  "telemetry": {
+    "template": "A=(${state.ax},${state.ay},${state.az}) G=(${state.gx},${state.gy},${state.gz}) CFG=${state.configured}",
+    "criticalKeys": [
+      "state.ax",
+      "state.az",
+      "state.configured"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "ax",
+      "f1": "ay",
+      "f2": "az"
+    }
+  },
+  "ui": {
+    "svg": "./bmi270.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 72
+  }
+}

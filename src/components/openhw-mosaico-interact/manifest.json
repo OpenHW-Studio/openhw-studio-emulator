@@ -1,0 +1,120 @@
+{
+  "type": "openhw-mosaico-interact",
+  "label": "Mosaico Interact Module",
+  "group": "Sensors",
+  "description": "ESP-Mosaico interaction module (left slot): 24C02 identity EEPROM at 0x50 (board type 0x16, 3 CRCs; set:type=7 names the camera module), KEY_L/KEY_R pads, PIR motion output, LDR light voltage.",
+  "w": 130,
+  "h": 72,
+  "attrs": {
+    "address": "0x50",
+    "light": "50",
+    "moduleType": "22"
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "type": "power",
+      "x": 12,
+      "y": 70,
+      "description": "VCC power"
+    },
+    {
+      "id": "GND",
+      "type": "power",
+      "x": 27,
+      "y": 70,
+      "description": "GND power"
+    },
+    {
+      "id": "SCL",
+      "type": "input",
+      "x": 42,
+      "y": 70,
+      "description": "SCL input"
+    },
+    {
+      "id": "SDA",
+      "type": "bidirectional",
+      "x": 57,
+      "y": 70,
+      "description": "SDA bidirectional"
+    },
+    {
+      "id": "KEY_L",
+      "type": "output",
+      "x": 73,
+      "y": 70,
+      "description": "KEY_L output"
+    },
+    {
+      "id": "KEY_R",
+      "type": "output",
+      "x": 88,
+      "y": 70,
+      "description": "KEY_R output"
+    },
+    {
+      "id": "PIR",
+      "type": "output",
+      "x": 103,
+      "y": 70,
+      "description": "PIR output"
+    },
+    {
+      "id": "LDR",
+      "type": "analog",
+      "x": 118,
+      "y": 70,
+      "description": "LDR analog"
+    }
+  ],
+  "telemetry": {
+    "template": "TYPE=${state.type} KEYL=${state.keyL} KEYR=${state.keyR} PIR=${state.motion} LIGHT=${state.light}%",
+    "criticalKeys": [
+      "state.type",
+      "state.light",
+      "state.motion"
+    ]
+  },
+  "autowiring": {
+    "connections": [
+      {
+        "from": "GND",
+        "to": "arduino:GND"
+      },
+      {
+        "from": "VCC",
+        "to": "arduino:3V3"
+      }
+    ]
+  },
+  "autocoding": {
+    "libraries": [],
+    "arduino": {
+      "globals": "",
+      "setup": "",
+      "loop": ""
+    }
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": {
+      "f0": "light",
+      "f1": "type"
+    }
+  },
+  "ui": {
+    "svg": "./mosaico-interact.svg",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 130,
+    "h": 72
+  }
+}
