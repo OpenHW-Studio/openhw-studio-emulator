@@ -50,6 +50,7 @@ export class ESP32MosaicoLogic extends BaseComponent {
   private lastPreviewWritten = -1;
   private lastPreviewDisplayOn = false;
   private cachedVramPreview: number[] = [];
+  private cachedVramFillPercent = 0;
 
   constructor(id: string, manifest: any) {
     super(id, manifest);
@@ -269,22 +270,42 @@ export class ESP32MosaicoLogic extends BaseComponent {
     if (written !== this.lastPreviewWritten || displayOn !== this.lastPreviewDisplayOn) {
       this.lastPreviewWritten = written;
       this.lastPreviewDisplayOn = displayOn;
-      const previewSize = 48;
+      const previewSize = 96;
       if (displayOn && written > 0 && typeof this.display.framebufferView === 'function') {
         const fb = this.display.framebufferView();
         const srcW = 480;
         const srcH = 480;
         const preview = new Array<number>(previewSize * previewSize);
+        let nonZero = 0;
         for (let py = 0; py < previewSize; py++) {
-          const sy = Math.floor((py * srcH) / previewSize);
+          const sy0 = Math.floor((py * srcH) / previewSize);
+          const sy1 = Math.min(srcH, Math.floor(((py + 1) * srcH) / previewSize));
           for (let px = 0; px < previewSize; px++) {
-            const sx = Math.floor((px * srcW) / previewSize);
-            preview[py * previewSize + px] = (fb[sy * srcW + sx] ?? 0) & 0xffffff;
+            const sx0 = Math.floor((px * srcW) / previewSize);
+            const sx1 = Math.min(srcW, Math.floor(((px + 1) * srcW) / previewSize));
+            let c = (fb[sy0 * srcW + sx0] ?? 0) & 0xffffff;
+            if (c === 0) {
+              // Preserve thin 1-2px strokes when downsampling 480x480 -> 96x96.
+              outer: for (let sy = sy0; sy < sy1; sy++) {
+                const row = sy * srcW;
+                for (let sx = sx0; sx < sx1; sx++) {
+                  const v = (fb[row + sx] ?? 0) & 0xffffff;
+                  if (v !== 0) {
+                    c = v;
+                    break outer;
+                  }
+                }
+              }
+            }
+            if (c !== 0) nonZero++;
+            preview[py * previewSize + px] = c;
           }
         }
         this.cachedVramPreview = preview;
+        this.cachedVramFillPercent = Math.round((nonZero / preview.length) * 10000) / 100;
       } else {
         this.cachedVramPreview = [];
+        this.cachedVramFillPercent = 0;
       }
     }
 
@@ -295,8 +316,9 @@ export class ESP32MosaicoLogic extends BaseComponent {
       written,
       lastCommand: Number(d?.lastCommand ?? 0),
       vram: this.cachedVramPreview,
-      vramWidth: 48,
-      vramHeight: 48,
+      vramWidth: 96,
+      vramHeight: 96,
+      vramFillPercent: this.cachedVramFillPercent,
       touched: Boolean(t?.touched),
       touchX: Number(t?.touchX ?? 0),
       touchY: Number(t?.touchY ?? 0),

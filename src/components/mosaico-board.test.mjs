@@ -132,7 +132,7 @@ test('ESP32MosaicoLogic composes all 8 internal peripherals, buses, AudioSink, a
   assert.deepEqual(board.routeI2CRead(0x19, 0xfd, 2), [0x83, 0x11]); // ES8311 id
   assert.deepEqual(board.routeI2CRead(0x50, 0x00, 3), [0x45, 0x53, 0x50]); // MosaicoInteract 'ESP'
 
-  // Internal QSPI display (CO5300 SLPOUT + DISPON)
+  // Internal QSPI display (CO5300 SLPOUT + DISPON + 0x38 RAMWR RGB565 pixel)
   for (const cmd of [0x11, 0x29]) {
     board.onCSAssert();
     board.onSPIByteReceived(0x02);
@@ -141,7 +141,21 @@ test('ESP32MosaicoLogic composes all 8 internal peripherals, buses, AudioSink, a
     board.onSPIByteReceived(0x00);
     board.onCSDeassert();
   }
-  assert.equal(board.getSyncState().display.displayOn, true);
+  board.onCSAssert();
+  board.onSPIByteReceived(0x38);
+  board.onSPIByteReceived(0x00);
+  board.onSPIByteReceived(0x2c);
+  board.onSPIByteReceived(0x00);
+  board.onSPIByteReceived(0xf8);
+  board.onSPIByteReceived(0x00);
+  board.onCSDeassert();
+  const dispSync = board.getSyncState();
+  assert.equal(dispSync.display.displayOn, true);
+  assert.equal(dispSync.vramWidth, 96);
+  assert.equal(dispSync.vramHeight, 96);
+  assert.equal(dispSync.vram.length, 96 * 96);
+  assert.ok(dispSync.vramFillPercent > 0, 'vramFillPercent > 0 after RAMWR');
+  assert.equal(dispSync.vram[0], 0xff0000);
 
   // Event routing (touch + battery)
   board.onEvent({ type: 'touch-down', x: 120, y: 240 });

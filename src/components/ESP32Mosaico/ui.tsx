@@ -77,9 +77,10 @@ export const ESP32MosaicoUI = ({
   const [aiPressed, setAiPressed] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dispOn = Boolean(state?.displayOn);
-  const vram: number[] = Array.isArray(state?.vram) ? state.vram : [];
-  const vramWidth = Number(state?.vramWidth ?? 48);
-  const vramHeight = Number(state?.vramHeight ?? 48);
+  const rawVram = state?.vram;
+  const vram: ArrayLike<number> = Array.isArray(rawVram) || ArrayBuffer.isView(rawVram) ? (rawVram as ArrayLike<number>) : [];
+  const vramWidth = Number(state?.vramWidth ?? 96);
+  const vramHeight = Number(state?.vramHeight ?? 96);
   const hasVram = dispOn && vram.length >= vramWidth * vramHeight && vramWidth > 0 && vramHeight > 0;
   const touched = Boolean(touchPreview?.active || state?.touched);
   const touchX = touchPreview?.active ? touchPreview.x : (state?.touchX ?? 0);
@@ -172,27 +173,9 @@ export const ESP32MosaicoUI = ({
   };
 
   return (
-    <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h }}>
-      {hasVram && (
-        <canvas
-          ref={canvasRef}
-          data-mosaico-canvas="true"
-          width={vramWidth}
-          height={vramHeight}
-          style={{
-            position: 'absolute',
-            left: 62,
-            top: 49,
-            width: 176,
-            height: 176,
-            borderRadius: 22,
-            pointerEvents: 'none',
-            imageRendering: 'pixelated',
-          }}
-        />
-      )}
+    <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h }} data-mosaico-has-vram={hasVram ? 'true' : 'false'}>
       <svg width="100%" height="100%" viewBox={`0 0 ${BOUNDS.w} ${BOUNDS.h}`}
-           xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', pointerEvents: 'none' }}>
+           xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', pointerEvents: 'none', position: 'relative', zIndex: 1 }}>
         <defs>
           <linearGradient id="mosaicoBezel" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#f8fafc" />
@@ -227,16 +210,20 @@ export const ESP32MosaicoUI = ({
           onMouseUp={handleScreenMouseUp}
           onMouseLeave={handleScreenMouseLeave}
         />
-        <rect x="62" y="49" width="176" height="176" rx="22" fill={dispOn ? '#0b192c' : '#090d14'} />
-        <text x={BOUNDS.w / 2} y="124" textAnchor="middle" fill={dispOn ? '#e0f2fe' : '#64748b'} fontSize="10" fontWeight="bold" fontFamily="monospace">
-          {dispOn ? `AMOLED ON` : 'CO5300 480x480'}
-        </text>
-        <text x={BOUNDS.w / 2} y="140" textAnchor="middle" fill={dispOn ? '#7dd3fc' : '#475569'} fontSize="8" fontFamily="monospace">
-          {dispOn ? `${state?.written ?? 0} px · ${brightnessPct}%` : 'Standby'}
-        </text>
-        <text x={BOUNDS.w / 2} y="156" textAnchor="middle" fill={touched ? '#34d399' : '#475569'} fontSize="7.5" fontFamily="monospace">
-          {touched ? `TOUCH (${touchX}, ${touchY})` : 'CST9220 Touch'}
-        </text>
+        {!hasVram && (
+          <>
+            <rect x="62" y="49" width="176" height="176" rx="22" fill={dispOn ? '#0b192c' : '#090d14'} />
+            <text x={BOUNDS.w / 2} y="124" textAnchor="middle" fill={dispOn ? '#e0f2fe' : '#64748b'} fontSize="10" fontWeight="bold" fontFamily="monospace">
+              {dispOn ? `AMOLED ON` : 'CO5300 480x480'}
+            </text>
+            <text x={BOUNDS.w / 2} y="140" textAnchor="middle" fill={dispOn ? '#7dd3fc' : '#475569'} fontSize="8" fontFamily="monospace">
+              {dispOn ? `${state?.written ?? 0} px · ${brightnessPct}%` : 'Standby'}
+            </text>
+            <text x={BOUNDS.w / 2} y="156" textAnchor="middle" fill={touched ? '#34d399' : '#475569'} fontSize="7.5" fontFamily="monospace">
+              {touched ? `TOUCH (${touchX}, ${touchY})` : 'CST9220 Touch'}
+            </text>
+          </>
+        )}
 
         {/* Bottom status pills: AI button, panel %, motor/audio/battery */}
         <g>
@@ -290,6 +277,46 @@ export const ESP32MosaicoUI = ({
           </g>
         ))}
       </svg>
+      {hasVram && (
+        <canvas
+          ref={canvasRef}
+          data-mosaico-canvas="true"
+          width={vramWidth}
+          height={vramHeight}
+          style={{
+            position: 'absolute',
+            left: 62,
+            top: 49,
+            width: 176,
+            height: 176,
+            borderRadius: 22,
+            pointerEvents: 'none',
+            imageRendering: 'pixelated',
+            zIndex: 2,
+          }}
+        />
+      )}
+      {hasVram && touched && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 72,
+            top: 202,
+            width: 156,
+            textAlign: 'center',
+            color: '#34d399',
+            background: 'rgba(5, 7, 11, 0.72)',
+            borderRadius: 6,
+            padding: '1px 4px',
+            fontSize: 8,
+            fontFamily: 'monospace',
+            pointerEvents: 'none',
+            zIndex: 3,
+          }}
+        >
+          {`TOUCH (${touchX}, ${touchY})`}
+        </div>
+      )}
     </div>
   );
 };

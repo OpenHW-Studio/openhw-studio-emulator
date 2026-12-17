@@ -28,6 +28,7 @@ import { cyclesToUs, disconnectedPins, issue, numericAttr } from '../bridge-driv
 
 const OP_WRITE = 0x02;
 const OP_WRITE_QUAD = 0x32;
+const OP_WRITE_QUAD_ADDR = 0x38;
 const OP_READ = 0x03;
 
 const SWRESET = 0x01;
@@ -136,7 +137,7 @@ export class CO5300Logic extends SPIProtocol {
     private feedByte(b: number): void {
         if (this.head.length < 4) {
             this.head.push(b);
-            if (this.head.length === 4 && (this.head[0] === OP_WRITE || this.head[0] === OP_WRITE_QUAD || this.head[0] === OP_READ)) {
+            if (this.head.length === 4 && (this.head[0] === OP_WRITE || this.head[0] === OP_WRITE_QUAD || this.head[0] === OP_WRITE_QUAD_ADDR || this.head[0] === OP_READ)) {
                 this.command(this.head[2]);
             }
             return;
