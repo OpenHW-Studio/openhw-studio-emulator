@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export const BOUNDS = { x: 0, y: 0, w: 300, h: 320 };
 
@@ -70,18 +70,44 @@ export const ESP32MosaicoUI = ({
   state?: any;
   isRunning?: boolean;
   updateComponentAttr?: (compId: string, key: string, value: any) => void;
-  onInteract?: (event: { type: 'touch-down' | 'touch-move' | 'touch-up'; x: number; y: number }) => void;
+  onInteract?: (event: any) => void;
 }) => {
   void isRunning;
   const [touchPreview, setTouchPreview] = useState<{ active: boolean; x: number; y: number } | null>(null);
+  const [aiPressed, setAiPressed] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const dispOn = Boolean(state?.displayOn);
+  const vram: number[] = Array.isArray(state?.vram) ? state.vram : [];
+  const vramWidth = Number(state?.vramWidth ?? 48);
+  const vramHeight = Number(state?.vramHeight ?? 48);
+  const hasVram = dispOn && vram.length >= vramWidth * vramHeight && vramWidth > 0 && vramHeight > 0;
   const touched = Boolean(touchPreview?.active || state?.touched);
   const touchX = touchPreview?.active ? touchPreview.x : (state?.touchX ?? 0);
   const touchY = touchPreview?.active ? touchPreview.y : (state?.touchY ?? 0);
   const charge = Number(state?.charge ?? 80);
   const playing = Boolean(state?.isPlaying);
   const brightnessPct = Math.round((Number(state?.brightness ?? 0) / 255) * 100);
-  const aiActive = Boolean(state?.keyL || state?.keyR || state?.motion);
+  const aiActive = Boolean(aiPressed || state?.keyL || state?.keyR || state?.motion);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasVram) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    if (canvas.width !== vramWidth) canvas.width = vramWidth;
+    if (canvas.height !== vramHeight) canvas.height = vramHeight;
+    const img = ctx.createImageData(vramWidth, vramHeight);
+    const data = img.data;
+    for (let i = 0; i < vramWidth * vramHeight; i++) {
+      const rgb = vram[i] ?? 0;
+      const o = i * 4;
+      data[o] = (rgb >> 16) & 0xff;
+      data[o + 1] = (rgb >> 8) & 0xff;
+      data[o + 2] = rgb & 0xff;
+      data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }, [hasVram, vram, vramWidth, vramHeight]);
 
   const mapPointerToScreen = (e: React.MouseEvent<SVGRectElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -134,8 +160,37 @@ export const ESP32MosaicoUI = ({
     emitTouch('touch-up', x, y);
   };
 
+  const handleAiButton = (pressed: boolean) => {
+    setAiPressed(pressed);
+    const payload = { type: pressed ? 'press' : 'release', key: 'l' };
+    onInteract?.(payload);
+    attrs?.onInteract?.(payload);
+    const compId = comp?.id ?? id;
+    if (compId && updateComponentAttr) {
+      updateComponentAttr(compId, 'aiButton', pressed);
+    }
+  };
+
   return (
     <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h }}>
+      {hasVram && (
+        <canvas
+          ref={canvasRef}
+          data-mosaico-canvas="true"
+          width={vramWidth}
+          height={vramHeight}
+          style={{
+            position: 'absolute',
+            left: 62,
+            top: 49,
+            width: 176,
+            height: 176,
+            borderRadius: 22,
+            pointerEvents: 'none',
+            imageRendering: 'pixelated',
+          }}
+        />
+      )}
       <svg width="100%" height="100%" viewBox={`0 0 ${BOUNDS.w} ${BOUNDS.h}`}
            xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', pointerEvents: 'none' }}>
         <defs>
@@ -185,10 +240,26 @@ export const ESP32MosaicoUI = ({
 
         {/* Bottom status pills: AI button, panel %, motor/audio/battery */}
         <g>
-          <rect x="55" y="246" width="58" height="22" rx="11" fill={aiActive ? '#0ea5e9' : '#e2e8f0'} stroke="#94a3b8" strokeWidth="0.8" />
-          <text x="84" y="260" textAnchor="middle" fill={aiActive ? '#ffffff' : '#334155'} fontSize="7.5" fontWeight="bold" fontFamily="sans-serif">
-            AI button
-          </text>
+          <g
+            data-mosaico-ai-btn="true"
+            style={{ cursor: 'pointer', pointerEvents: 'auto' }}
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              handleAiButton(true);
+            }}
+            onMouseUp={(e) => {
+              e.stopPropagation();
+              handleAiButton(false);
+            }}
+            onMouseLeave={() => {
+              if (aiPressed) handleAiButton(false);
+            }}
+          >
+            <rect x="55" y="246" width="58" height="22" rx="11" fill={aiActive ? '#0ea5e9' : '#e2e8f0'} stroke="#94a3b8" strokeWidth="0.8" />
+            <text x="84" y="260" textAnchor="middle" fill={aiActive ? '#ffffff' : '#334155'} fontSize="7.5" fontWeight="bold" fontFamily="sans-serif">
+              AI button
+            </text>
+          </g>
 
           <rect x="121" y="246" width="58" height="22" rx="11" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" />
           <text x="150" y="260" textAnchor="middle" fill="#334155" fontSize="7.5" fontWeight="bold" fontFamily="monospace">

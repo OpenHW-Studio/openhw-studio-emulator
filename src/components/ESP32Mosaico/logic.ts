@@ -47,6 +47,9 @@ export class ESP32MosaicoLogic extends BaseComponent {
   private readonly peripherals: BaseComponent[];
   private audioSink: AudioSink | null = null;
   private activeI2CAddr = 0x5a;
+  private lastPreviewWritten = -1;
+  private lastPreviewDisplayOn = false;
+  private cachedVramPreview: number[] = [];
 
   constructor(id: string, manifest: any) {
     super(id, manifest);
@@ -261,12 +264,39 @@ export class ESP32MosaicoLogic extends BaseComponent {
     const cam = this.camera.getSyncState();
     const inter = this.interact.getSyncState();
 
+    const written = Number(d?.written ?? 0);
+    const displayOn = Boolean(d?.displayOn);
+    if (written !== this.lastPreviewWritten || displayOn !== this.lastPreviewDisplayOn) {
+      this.lastPreviewWritten = written;
+      this.lastPreviewDisplayOn = displayOn;
+      const previewSize = 48;
+      if (displayOn && written > 0 && typeof this.display.framebufferView === 'function') {
+        const fb = this.display.framebufferView();
+        const srcW = 480;
+        const srcH = 480;
+        const preview = new Array<number>(previewSize * previewSize);
+        for (let py = 0; py < previewSize; py++) {
+          const sy = Math.floor((py * srcH) / previewSize);
+          for (let px = 0; px < previewSize; px++) {
+            const sx = Math.floor((px * srcW) / previewSize);
+            preview[py * previewSize + px] = (fb[sy * srcW + sx] ?? 0) & 0xffffff;
+          }
+        }
+        this.cachedVramPreview = preview;
+      } else {
+        this.cachedVramPreview = [];
+      }
+    }
+
     this.state = {
       ...this.state,
-      displayOn: Boolean(d?.displayOn),
+      displayOn,
       brightness: Number(d?.brightness ?? 0),
-      written: Number(d?.written ?? 0),
+      written,
       lastCommand: Number(d?.lastCommand ?? 0),
+      vram: this.cachedVramPreview,
+      vramWidth: 48,
+      vramHeight: 48,
       touched: Boolean(t?.touched),
       touchX: Number(t?.touchX ?? 0),
       touchY: Number(t?.touchY ?? 0),

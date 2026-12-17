@@ -97,30 +97,35 @@ export const FlipperZeroUI = ({
                     cx="268" cy="60" r="9" fill={btnFill('UP', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('UP', true)} onMouseUp={() => press('UP', false)}
+                    onMouseLeave={() => buttons['UP'] && press('UP', false)}
                 />
                 <circle
                     data-flipper-btn="DOWN"
                     cx="268" cy="108" r="9" fill={btnFill('DOWN', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('DOWN', true)} onMouseUp={() => press('DOWN', false)}
+                    onMouseLeave={() => buttons['DOWN'] && press('DOWN', false)}
                 />
                 <circle
                     data-flipper-btn="LEFT"
                     cx="244" cy="84" r="9" fill={btnFill('LEFT', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('LEFT', true)} onMouseUp={() => press('LEFT', false)}
+                    onMouseLeave={() => buttons['LEFT'] && press('LEFT', false)}
                 />
                 <circle
                     data-flipper-btn="RIGHT"
                     cx="292" cy="84" r="9" fill={btnFill('RIGHT', '#cbd5e1')} stroke="#64748b" strokeWidth="1"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('RIGHT', true)} onMouseUp={() => press('RIGHT', false)}
+                    onMouseLeave={() => buttons['RIGHT'] && press('RIGHT', false)}
                 />
                 <circle
                     data-flipper-btn="OK"
                     cx="268" cy="84" r="13" fill={btnFill('OK', '#f97316')} stroke="#c2410c" strokeWidth="1.5"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('OK', true)} onMouseUp={() => press('OK', false)}
+                    onMouseLeave={() => buttons['OK'] && press('OK', false)}
                 />
 
                 {/* Back button */}
@@ -128,6 +133,7 @@ export const FlipperZeroUI = ({
                     data-flipper-btn="BACK"
                     style={{ cursor: 'pointer' }}
                     onMouseDown={() => press('BACK', true)} onMouseUp={() => press('BACK', false)}
+                    onMouseLeave={() => buttons['BACK'] && press('BACK', false)}
                 >
                     <circle cx="320" cy="126" r="14" fill={btnFill('BACK', '#e2e8f0')} stroke="#94a3b8" strokeWidth="1.5" />
                     <path d="M 325 126 h -9 l 3 -3 m -3 3 l 3 3" fill="none" stroke="#334155" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
