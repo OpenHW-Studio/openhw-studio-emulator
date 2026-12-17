@@ -27,3 +27,4 @@ All notable changes to `@openhw/emulator` for the Unified Virtual-Component API 
 ### Notes
 - Local workspace WIP (`src/components/schematics.ts`, `src/components/index.ts`, `src/components/openhw-ili9341-touch/`, `src/components/openhw-pico-2354b/`) remains untouched outside the v1 migration.
 - Open questions in `UNIFIED-API-PLAN.md` §7 (SemVer `1.0.0` vs `0.x`, `ISC` vs `MIT`/`Apache-2.0`, board shell schema) remain pending user confirmation.
+

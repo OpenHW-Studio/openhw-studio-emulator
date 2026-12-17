@@ -96,3 +96,4 @@ test('openhw-flipper-zero composite board: manifest v1, ST7565 SPI VRAM, D-pad/B
 
     flipper.destroy();
 });
+

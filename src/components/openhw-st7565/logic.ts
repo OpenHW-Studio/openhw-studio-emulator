@@ -220,3 +220,4 @@ export class St7565Logic extends SPIProtocol {
 }
 
 export { St7565Logic as Logic };
+

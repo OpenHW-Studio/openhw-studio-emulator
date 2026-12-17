@@ -51,3 +51,4 @@ export const St7565UI = ({ state }: { state?: any }) => {
 };
 
 export const St7565ContextMenu = () => null;
+

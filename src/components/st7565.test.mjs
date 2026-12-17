@@ -87,3 +87,4 @@ test('openhw-st7565 handles SPI commands, 128x64 VRAM writes, getSyncState(), an
 
     lcd.destroy();
 });
+

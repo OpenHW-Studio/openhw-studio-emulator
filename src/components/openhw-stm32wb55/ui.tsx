@@ -24,3 +24,4 @@ export const STM32WB55UI = ({ state }: { state?: any }) => {
         </div>
     );
 };
+
