@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 export const BOUNDS = { x: 0, y: 0, w: 300, h: 320 };
 
@@ -55,14 +55,84 @@ const RIGHT_PINS = [
   { id: '5V', y: 273.6 },
 ];
 
-export const ESP32MosaicoUI = ({ id, attrs, state, isRunning }: { id: string; attrs: any; state?: any; isRunning?: boolean }) => {
-  void id; void attrs; void isRunning;
+export const ESP32MosaicoUI = ({
+  id,
+  comp,
+  attrs,
+  state,
+  isRunning,
+  updateComponentAttr,
+  onInteract,
+}: {
+  id?: string;
+  comp?: any;
+  attrs?: any;
+  state?: any;
+  isRunning?: boolean;
+  updateComponentAttr?: (compId: string, key: string, value: any) => void;
+  onInteract?: (event: { type: 'touch-down' | 'touch-move' | 'touch-up'; x: number; y: number }) => void;
+}) => {
+  void isRunning;
+  const [touchPreview, setTouchPreview] = useState<{ active: boolean; x: number; y: number } | null>(null);
   const dispOn = Boolean(state?.displayOn);
-  const touched = Boolean(state?.touched);
+  const touched = Boolean(touchPreview?.active || state?.touched);
+  const touchX = touchPreview?.active ? touchPreview.x : (state?.touchX ?? 0);
+  const touchY = touchPreview?.active ? touchPreview.y : (state?.touchY ?? 0);
   const charge = Number(state?.charge ?? 80);
   const playing = Boolean(state?.isPlaying);
   const brightnessPct = Math.round((Number(state?.brightness ?? 0) / 255) * 100);
   const aiActive = Boolean(state?.keyL || state?.keyR || state?.motion);
+
+  const mapPointerToScreen = (e: React.MouseEvent<SVGRectElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 240, y: 240 };
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    return {
+      x: Math.round(nx * 480),
+      y: Math.round(ny * 480),
+    };
+  };
+
+  const emitTouch = (type: 'touch-down' | 'touch-move' | 'touch-up', x: number, y: number) => {
+    const payload = { type, x, y };
+    onInteract?.(payload);
+    attrs?.onInteract?.(payload);
+    const compId = comp?.id ?? id;
+    if (compId && updateComponentAttr) {
+      updateComponentAttr(compId, 'touchEvent', { ...payload, ts: Date.now() });
+    }
+  };
+
+  const handleScreenMouseDown = (e: React.MouseEvent<SVGRectElement>) => {
+    e.stopPropagation();
+    const { x, y } = mapPointerToScreen(e);
+    setTouchPreview({ active: true, x, y });
+    emitTouch('touch-down', x, y);
+  };
+
+  const handleScreenMouseMove = (e: React.MouseEvent<SVGRectElement>) => {
+    if (!touchPreview?.active) return;
+    e.stopPropagation();
+    const { x, y } = mapPointerToScreen(e);
+    setTouchPreview({ active: true, x, y });
+    emitTouch('touch-move', x, y);
+  };
+
+  const handleScreenMouseUp = (e: React.MouseEvent<SVGRectElement>) => {
+    if (!touchPreview?.active) return;
+    e.stopPropagation();
+    const { x, y } = mapPointerToScreen(e);
+    setTouchPreview(null);
+    emitTouch('touch-up', x, y);
+  };
+
+  const handleScreenMouseLeave = (e: React.MouseEvent<SVGRectElement>) => {
+    if (!touchPreview?.active) return;
+    const { x, y } = mapPointerToScreen(e);
+    setTouchPreview(null);
+    emitTouch('touch-up', x, y);
+  };
 
   return (
     <div style={{ position: 'relative', width: BOUNDS.w, height: BOUNDS.h }}>
@@ -86,7 +156,22 @@ export const ESP32MosaicoUI = ({ id, attrs, state, isRunning }: { id: string; at
         </text>
 
         {/* Centered rounded-square black AMOLED screen (CO5300 480x480 + CST9220 touch) */}
-        <rect x="55" y="42" width="190" height="190" rx="28" fill="#05070b" stroke={dispOn ? '#38bdf8' : '#1e293b'} strokeWidth="2.2" />
+        <rect
+          x="55"
+          y="42"
+          width="190"
+          height="190"
+          rx="28"
+          fill="#05070b"
+          stroke={dispOn ? '#38bdf8' : '#1e293b'}
+          strokeWidth="2.2"
+          data-mosaico-screen="true"
+          style={{ cursor: 'crosshair', pointerEvents: 'auto' }}
+          onMouseDown={handleScreenMouseDown}
+          onMouseMove={handleScreenMouseMove}
+          onMouseUp={handleScreenMouseUp}
+          onMouseLeave={handleScreenMouseLeave}
+        />
         <rect x="62" y="49" width="176" height="176" rx="22" fill={dispOn ? '#0b192c' : '#090d14'} />
         <text x={BOUNDS.w / 2} y="124" textAnchor="middle" fill={dispOn ? '#e0f2fe' : '#64748b'} fontSize="10" fontWeight="bold" fontFamily="monospace">
           {dispOn ? `AMOLED ON` : 'CO5300 480x480'}
@@ -95,7 +180,7 @@ export const ESP32MosaicoUI = ({ id, attrs, state, isRunning }: { id: string; at
           {dispOn ? `${state?.written ?? 0} px · ${brightnessPct}%` : 'Standby'}
         </text>
         <text x={BOUNDS.w / 2} y="156" textAnchor="middle" fill={touched ? '#34d399' : '#475569'} fontSize="7.5" fontFamily="monospace">
-          {touched ? `TOUCH (${state?.touchX ?? 0}, ${state?.touchY ?? 0})` : 'CST9220 Touch'}
+          {touched ? `TOUCH (${touchX}, ${touchY})` : 'CST9220 Touch'}
         </text>
 
         {/* Bottom status pills: AI button, panel %, motor/audio/battery */}
