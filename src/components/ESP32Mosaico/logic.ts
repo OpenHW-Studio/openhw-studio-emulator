@@ -103,9 +103,11 @@ export class ESP32MosaicoLogic extends BaseComponent {
     const wireList = wires ?? [];
     const compList = allComponents ?? [];
 
+    let dirty = this.stateChanged;
     super.update(cycles, wireList, compList);
     for (const p of this.peripherals) {
       p.update(cyclesOrCtx as any, wireList, compList);
+      if ((p as any).stateChanged) dirty = true;
     }
 
     // Bridge ES8311 DAC output into the onboard 5W speaker / AudioSink.
@@ -117,6 +119,7 @@ export class ESP32MosaicoLogic extends BaseComponent {
       }
       this.speaker.state.audioChunk = floatChunk;
       this.speaker.stateChanged = true;
+      dirty = true;
       if (this.audioSink) {
         try {
           this.audioSink.push(pcmOut, 16000);
@@ -126,7 +129,9 @@ export class ESP32MosaicoLogic extends BaseComponent {
       }
     }
 
-    this.syncCompositeState();
+    if (dirty) {
+      this.syncCompositeState();
+    }
   }
 
   override reset(): void {
@@ -275,6 +280,7 @@ export class ESP32MosaicoLogic extends BaseComponent {
     rgba: Uint8ClampedArray,
     displayOn: boolean,
     written: number,
+    takeOwnership = false,
   ): void {
     this.externalFrameActive = true;
     const w = Math.max(1, width | 0);
@@ -289,7 +295,13 @@ export class ESP32MosaicoLogic extends BaseComponent {
     }
     this.cachedVramWidth = w;
     this.cachedVramHeight = h;
-    this.cachedVramRgba = displayOn && rgba.length >= totalPixels * 4 ? new Uint8ClampedArray(rgba.subarray(0, totalPixels * 4)) : new Uint8ClampedArray(0);
+    if (displayOn && rgba.length >= totalPixels * 4) {
+      this.cachedVramRgba = takeOwnership && rgba.length === totalPixels * 4
+        ? rgba
+        : new Uint8ClampedArray(rgba.subarray(0, totalPixels * 4));
+    } else {
+      this.cachedVramRgba = new Uint8ClampedArray(0);
+    }
     this.cachedVramFillPercent = sampled > 0 && displayOn ? Math.round((nonZero / sampled) * 10000) / 100 : 0;
     this.lastPreviewWritten = written;
     this.lastPreviewDisplayOn = displayOn;
@@ -306,7 +318,7 @@ export class ESP32MosaicoLogic extends BaseComponent {
   }
 
   private syncCompositeState(): void {
-    const d = this.display.getSyncState();
+    const d = this.externalFrameActive ? null : this.display.getSyncState();
     const t = this.touch.getSyncState();
     const c = this.codec.getSyncState();
     const s = this.speaker.getSyncState();
