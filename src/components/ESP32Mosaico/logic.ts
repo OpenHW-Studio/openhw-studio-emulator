@@ -49,8 +49,11 @@ export class ESP32MosaicoLogic extends BaseComponent {
   private activeI2CAddr = 0x5a;
   private lastPreviewWritten = -1;
   private lastPreviewDisplayOn = false;
-  private cachedVramPreview: number[] = [];
+  private cachedVramRgba: Uint8ClampedArray = new Uint8ClampedArray(0);
+  private cachedVramWidth = 480;
+  private cachedVramHeight = 480;
   private cachedVramFillPercent = 0;
+  private externalFrameActive = false;
 
   constructor(id: string, manifest: any) {
     super(id, manifest);
@@ -132,6 +135,13 @@ export class ESP32MosaicoLogic extends BaseComponent {
       p.reset();
     }
     this.activeI2CAddr = 0x5a;
+    this.externalFrameActive = false;
+    this.lastPreviewWritten = -1;
+    this.lastPreviewDisplayOn = false;
+    this.cachedVramRgba = new Uint8ClampedArray(0);
+    this.cachedVramWidth = 480;
+    this.cachedVramHeight = 480;
+    this.cachedVramFillPercent = 0;
     this.syncCompositeState();
   }
 
@@ -255,6 +265,46 @@ export class ESP32MosaicoLogic extends BaseComponent {
     this.syncCompositeState();
   }
 
+  /**
+   * Direct native RGBA framebuffer fast-path (e.g. from esp32sim_display_copy_rgba).
+   * Avoids redundant per-tick allocations and double RGB565->RGBA conversion.
+   */
+  setDisplayFrameRGBA(
+    width: number,
+    height: number,
+    rgba: Uint8ClampedArray,
+    displayOn: boolean,
+    written: number,
+  ): void {
+    this.externalFrameActive = true;
+    const w = Math.max(1, width | 0);
+    const h = Math.max(1, height | 0);
+    const totalPixels = w * h;
+    let nonZero = 0;
+    let sampled = 0;
+    for (let p = 0; p < totalPixels; p += 16) {
+      const o = p * 4;
+      sampled++;
+      if ((rgba[o] | rgba[o + 1] | rgba[o + 2]) !== 0) nonZero++;
+    }
+    this.cachedVramWidth = w;
+    this.cachedVramHeight = h;
+    this.cachedVramRgba = displayOn && rgba.length >= totalPixels * 4 ? new Uint8ClampedArray(rgba.subarray(0, totalPixels * 4)) : new Uint8ClampedArray(0);
+    this.cachedVramFillPercent = sampled > 0 && displayOn ? Math.round((nonZero / sampled) * 10000) / 100 : 0;
+    this.lastPreviewWritten = written;
+    this.lastPreviewDisplayOn = displayOn;
+    this.state = {
+      ...this.state,
+      displayOn,
+      written,
+      vram: this.cachedVramRgba,
+      vramWidth: w,
+      vramHeight: h,
+      vramFillPercent: this.cachedVramFillPercent,
+    };
+    this.stateChanged = true;
+  }
+
   private syncCompositeState(): void {
     const d = this.display.getSyncState();
     const t = this.touch.getSyncState();
@@ -265,46 +315,37 @@ export class ESP32MosaicoLogic extends BaseComponent {
     const cam = this.camera.getSyncState();
     const inter = this.interact.getSyncState();
 
-    const written = Number(d?.written ?? 0);
-    const displayOn = Boolean(d?.displayOn);
-    if (written !== this.lastPreviewWritten || displayOn !== this.lastPreviewDisplayOn) {
+    const written = this.externalFrameActive ? this.lastPreviewWritten : Number(d?.written ?? 0);
+    const displayOn = this.externalFrameActive ? this.lastPreviewDisplayOn : Boolean(d?.displayOn);
+    if (!this.externalFrameActive && (written !== this.lastPreviewWritten || displayOn !== this.lastPreviewDisplayOn)) {
       this.lastPreviewWritten = written;
       this.lastPreviewDisplayOn = displayOn;
-      const previewSize = 96;
       if (displayOn && written > 0 && typeof this.display.framebufferView === 'function') {
         const fb = this.display.framebufferView();
-        const srcW = 480;
-        const srcH = 480;
-        const preview = new Array<number>(previewSize * previewSize);
-        let nonZero = 0;
-        for (let py = 0; py < previewSize; py++) {
-          const sy0 = Math.floor((py * srcH) / previewSize);
-          const sy1 = Math.min(srcH, Math.floor(((py + 1) * srcH) / previewSize));
-          for (let px = 0; px < previewSize; px++) {
-            const sx0 = Math.floor((px * srcW) / previewSize);
-            const sx1 = Math.min(srcW, Math.floor(((px + 1) * srcW) / previewSize));
-            let c = (fb[sy0 * srcW + sx0] ?? 0) & 0xffffff;
-            if (c === 0) {
-              // Preserve thin 1-2px strokes when downsampling 480x480 -> 96x96.
-              outer: for (let sy = sy0; sy < sy1; sy++) {
-                const row = sy * srcW;
-                for (let sx = sx0; sx < sx1; sx++) {
-                  const v = (fb[row + sx] ?? 0) & 0xffffff;
-                  if (v !== 0) {
-                    c = v;
-                    break outer;
-                  }
-                }
-              }
-            }
-            if (c !== 0) nonZero++;
-            preview[py * previewSize + px] = c;
-          }
+        const w = this.display.width || 480;
+        const h = this.display.height || 480;
+        const total = w * h;
+        const rgba = new Uint8ClampedArray(total * 4);
+        for (let idx = 0; idx < total; idx++) {
+          const rgb = fb[idx] ?? 0;
+          const o = idx * 4;
+          rgba[o] = (rgb >> 16) & 0xff;
+          rgba[o + 1] = (rgb >> 8) & 0xff;
+          rgba[o + 2] = rgb & 0xff;
+          rgba[o + 3] = 255;
         }
-        this.cachedVramPreview = preview;
-        this.cachedVramFillPercent = Math.round((nonZero / preview.length) * 10000) / 100;
+        let nonZero = 0;
+        let sampled = 0;
+        for (let idx = 0; idx < total; idx += 16) {
+          sampled++;
+          if ((fb[idx] & 0xffffff) !== 0) nonZero++;
+        }
+        this.cachedVramWidth = w;
+        this.cachedVramHeight = h;
+        this.cachedVramRgba = rgba;
+        this.cachedVramFillPercent = sampled > 0 ? Math.round((nonZero / sampled) * 10000) / 100 : 0;
       } else {
-        this.cachedVramPreview = [];
+        this.cachedVramRgba = new Uint8ClampedArray(0);
         this.cachedVramFillPercent = 0;
       }
     }
@@ -315,9 +356,9 @@ export class ESP32MosaicoLogic extends BaseComponent {
       brightness: Number(d?.brightness ?? 0),
       written,
       lastCommand: Number(d?.lastCommand ?? 0),
-      vram: this.cachedVramPreview,
-      vramWidth: 96,
-      vramHeight: 96,
+      vram: this.cachedVramRgba,
+      vramWidth: this.cachedVramWidth,
+      vramHeight: this.cachedVramHeight,
       vramFillPercent: this.cachedVramFillPercent,
       touched: Boolean(t?.touched),
       touchX: Number(t?.touchX ?? 0),

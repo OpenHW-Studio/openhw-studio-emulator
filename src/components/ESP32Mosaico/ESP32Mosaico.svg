@@ -1,55 +1,55 @@
-<svg width="100%" height="100%" viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg" data-component="openhw-esp32mosaico" data-bind-root="true">
-  <!-- Squircle white/silver bezel + centered rounded-square AMOLED for ESP-Mosaico -->
-  <rect x="2" y="2" width="296" height="316" rx="40" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" />
-  <rect x="16" y="10" width="268" height="300" rx="34" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
-  <rect x="55" y="42" width="190" height="190" rx="28" fill="#05070b" stroke="#1e293b" stroke-width="2" />
-  <text x="150" y="132" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="13" font-weight="bold" font-family="sans-serif">ESP-Mosaico</text>
-  <text x="150" y="150" text-anchor="middle" dominant-baseline="middle" fill="#94a3b8" font-size="8" font-family="monospace">CO5300 480x480 AMOLED</text>
-  <circle cx="7.5" cy="36" r="2.2" fill="#94a3b8" data-pin="EN" />
-  <circle cx="7.5" cy="46.8" r="2.2" fill="#94a3b8" data-pin="0" />
-  <circle cx="7.5" cy="57.6" r="2.2" fill="#94a3b8" data-pin="6" />
-  <circle cx="7.5" cy="68.4" r="2.2" fill="#94a3b8" data-pin="7" />
-  <circle cx="7.5" cy="79.2" r="2.2" fill="#94a3b8" data-pin="8" />
-  <circle cx="7.5" cy="90" r="2.2" fill="#94a3b8" data-pin="9" />
-  <circle cx="7.5" cy="100.8" r="2.2" fill="#94a3b8" data-pin="10" />
-  <circle cx="7.5" cy="111.6" r="2.2" fill="#94a3b8" data-pin="11" />
-  <circle cx="7.5" cy="122.4" r="2.2" fill="#94a3b8" data-pin="12" />
-  <circle cx="7.5" cy="133.2" r="2.2" fill="#94a3b8" data-pin="13" />
-  <circle cx="7.5" cy="144" r="2.2" fill="#94a3b8" data-pin="14" />
-  <circle cx="7.5" cy="154.8" r="2.2" fill="#94a3b8" data-pin="25" />
-  <circle cx="7.5" cy="165.6" r="2.2" fill="#94a3b8" data-pin="26" />
-  <circle cx="7.5" cy="176.4" r="2.2" fill="#94a3b8" data-pin="27" />
-  <circle cx="7.5" cy="187.2" r="2.2" fill="#94a3b8" data-pin="32" />
-  <circle cx="7.5" cy="198" r="2.2" fill="#94a3b8" data-pin="33" />
-  <circle cx="7.5" cy="208.8" r="2.2" fill="#94a3b8" data-pin="34" />
-  <circle cx="7.5" cy="219.6" r="2.2" fill="#94a3b8" data-pin="35" />
-  <circle cx="7.5" cy="230.4" r="2.2" fill="#94a3b8" data-pin="36" />
-  <circle cx="7.5" cy="241.2" r="2.2" fill="#94a3b8" data-pin="40" />
-  <circle cx="7.5" cy="252" r="2.2" fill="#94a3b8" data-pin="42" />
-  <circle cx="7.5" cy="262.8" r="2.2" fill="#94a3b8" data-pin="43" />
-  <circle cx="7.5" cy="273.6" r="2.2" fill="#94a3b8" data-pin="45" />
-  <circle cx="7.5" cy="284.4" r="2.2" fill="#d4af37" data-pin="GND" />
-  <circle cx="292.5" cy="36" r="2.2" fill="#94a3b8" data-pin="1" />
-  <circle cx="292.5" cy="46.8" r="2.2" fill="#94a3b8" data-pin="2" />
-  <circle cx="292.5" cy="57.6" r="2.2" fill="#94a3b8" data-pin="3" />
-  <circle cx="292.5" cy="68.4" r="2.2" fill="#94a3b8" data-pin="4" />
-  <circle cx="292.5" cy="79.2" r="2.2" fill="#94a3b8" data-pin="5" />
-  <circle cx="292.5" cy="90" r="2.2" fill="#94a3b8" data-pin="15" />
-  <circle cx="292.5" cy="100.8" r="2.2" fill="#94a3b8" data-pin="16" />
-  <circle cx="292.5" cy="111.6" r="2.2" fill="#94a3b8" data-pin="17" />
-  <circle cx="292.5" cy="122.4" r="2.2" fill="#94a3b8" data-pin="18" />
-  <circle cx="292.5" cy="133.2" r="2.2" fill="#94a3b8" data-pin="19" />
-  <circle cx="292.5" cy="144" r="2.2" fill="#94a3b8" data-pin="21" />
-  <circle cx="292.5" cy="154.8" r="2.2" fill="#94a3b8" data-pin="22" />
-  <circle cx="292.5" cy="165.6" r="2.2" fill="#94a3b8" data-pin="23" />
-  <circle cx="292.5" cy="176.4" r="2.2" fill="#94a3b8" data-pin="50" />
-  <circle cx="292.5" cy="187.2" r="2.2" fill="#94a3b8" data-pin="51" />
-  <circle cx="292.5" cy="198" r="2.2" fill="#94a3b8" data-pin="52" />
-  <circle cx="292.5" cy="208.8" r="2.2" fill="#94a3b8" data-pin="53" />
-  <circle cx="292.5" cy="219.6" r="2.2" fill="#94a3b8" data-pin="55" />
-  <circle cx="292.5" cy="230.4" r="2.2" fill="#94a3b8" data-pin="56" />
-  <circle cx="292.5" cy="241.2" r="2.2" fill="#d4af37" data-pin="GND.1" />
-  <circle cx="292.5" cy="252" r="2.2" fill="#d4af37" data-pin="GND.2" />
-  <circle cx="292.5" cy="262.8" r="2.2" fill="#d4af37" data-pin="3V3" />
-  <circle cx="292.5" cy="273.6" r="2.2" fill="#d4af37" data-pin="5V" />
+<svg width="100%" height="100%" viewBox="0 0 390 430" xmlns="http://www.w3.org/2000/svg" data-component="openhw-esp32mosaico" data-bind-root="true">
+  <!-- Squircle white/silver bezel + centered rounded-square AMOLED for ESP-Mosaico (15px pin pitch) -->
+  <rect x="2" y="2" width="386" height="426" rx="48" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" />
+  <rect x="18" y="12" width="354" height="406" rx="40" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+  <rect x="60" y="50" width="270" height="270" rx="36" fill="#05070b" stroke="#1e293b" stroke-width="2.5" />
+  <text x="195" y="176" text-anchor="middle" dominant-baseline="middle" fill="#e2e8f0" font-size="14" font-weight="bold" font-family="sans-serif">ESP-Mosaico</text>
+  <text x="195" y="196" text-anchor="middle" dominant-baseline="middle" fill="#94a3b8" font-size="9" font-family="monospace">CO5300 480x480 AMOLED</text>
+  <circle cx="9" cy="42" r="2.8" fill="#94a3b8" data-pin="EN" />
+  <circle cx="9" cy="57" r="2.8" fill="#94a3b8" data-pin="0" />
+  <circle cx="9" cy="72" r="2.8" fill="#94a3b8" data-pin="6" />
+  <circle cx="9" cy="87" r="2.8" fill="#94a3b8" data-pin="7" />
+  <circle cx="9" cy="102" r="2.8" fill="#94a3b8" data-pin="8" />
+  <circle cx="9" cy="117" r="2.8" fill="#94a3b8" data-pin="9" />
+  <circle cx="9" cy="132" r="2.8" fill="#94a3b8" data-pin="10" />
+  <circle cx="9" cy="147" r="2.8" fill="#94a3b8" data-pin="11" />
+  <circle cx="9" cy="162" r="2.8" fill="#94a3b8" data-pin="12" />
+  <circle cx="9" cy="177" r="2.8" fill="#94a3b8" data-pin="13" />
+  <circle cx="9" cy="192" r="2.8" fill="#94a3b8" data-pin="14" />
+  <circle cx="9" cy="207" r="2.8" fill="#94a3b8" data-pin="25" />
+  <circle cx="9" cy="222" r="2.8" fill="#94a3b8" data-pin="26" />
+  <circle cx="9" cy="237" r="2.8" fill="#94a3b8" data-pin="27" />
+  <circle cx="9" cy="252" r="2.8" fill="#94a3b8" data-pin="32" />
+  <circle cx="9" cy="267" r="2.8" fill="#94a3b8" data-pin="33" />
+  <circle cx="9" cy="282" r="2.8" fill="#94a3b8" data-pin="34" />
+  <circle cx="9" cy="297" r="2.8" fill="#94a3b8" data-pin="35" />
+  <circle cx="9" cy="312" r="2.8" fill="#94a3b8" data-pin="36" />
+  <circle cx="9" cy="327" r="2.8" fill="#94a3b8" data-pin="40" />
+  <circle cx="9" cy="342" r="2.8" fill="#94a3b8" data-pin="42" />
+  <circle cx="9" cy="357" r="2.8" fill="#94a3b8" data-pin="43" />
+  <circle cx="9" cy="372" r="2.8" fill="#94a3b8" data-pin="45" />
+  <circle cx="9" cy="387" r="2.8" fill="#d4af37" data-pin="GND" />
+  <circle cx="381" cy="42" r="2.8" fill="#94a3b8" data-pin="1" />
+  <circle cx="381" cy="57" r="2.8" fill="#94a3b8" data-pin="2" />
+  <circle cx="381" cy="72" r="2.8" fill="#94a3b8" data-pin="3" />
+  <circle cx="381" cy="87" r="2.8" fill="#94a3b8" data-pin="4" />
+  <circle cx="381" cy="102" r="2.8" fill="#94a3b8" data-pin="5" />
+  <circle cx="381" cy="117" r="2.8" fill="#94a3b8" data-pin="15" />
+  <circle cx="381" cy="132" r="2.8" fill="#94a3b8" data-pin="16" />
+  <circle cx="381" cy="147" r="2.8" fill="#94a3b8" data-pin="17" />
+  <circle cx="381" cy="162" r="2.8" fill="#94a3b8" data-pin="18" />
+  <circle cx="381" cy="177" r="2.8" fill="#94a3b8" data-pin="19" />
+  <circle cx="381" cy="192" r="2.8" fill="#94a3b8" data-pin="21" />
+  <circle cx="381" cy="207" r="2.8" fill="#94a3b8" data-pin="22" />
+  <circle cx="381" cy="222" r="2.8" fill="#94a3b8" data-pin="23" />
+  <circle cx="381" cy="237" r="2.8" fill="#94a3b8" data-pin="50" />
+  <circle cx="381" cy="252" r="2.8" fill="#94a3b8" data-pin="51" />
+  <circle cx="381" cy="267" r="2.8" fill="#94a3b8" data-pin="52" />
+  <circle cx="381" cy="282" r="2.8" fill="#94a3b8" data-pin="53" />
+  <circle cx="381" cy="297" r="2.8" fill="#94a3b8" data-pin="55" />
+  <circle cx="381" cy="312" r="2.8" fill="#94a3b8" data-pin="56" />
+  <circle cx="381" cy="327" r="2.8" fill="#d4af37" data-pin="GND.1" />
+  <circle cx="381" cy="342" r="2.8" fill="#d4af37" data-pin="GND.2" />
+  <circle cx="381" cy="357" r="2.8" fill="#d4af37" data-pin="3V3" />
+  <circle cx="381" cy="372" r="2.8" fill="#d4af37" data-pin="5V" />
 </svg>

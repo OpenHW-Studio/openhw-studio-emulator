@@ -151,11 +151,12 @@ test('ESP32MosaicoLogic composes all 8 internal peripherals, buses, AudioSink, a
   board.onCSDeassert();
   const dispSync = board.getSyncState();
   assert.equal(dispSync.display.displayOn, true);
-  assert.equal(dispSync.vramWidth, 96);
-  assert.equal(dispSync.vramHeight, 96);
-  assert.equal(dispSync.vram.length, 96 * 96);
+  assert.equal(dispSync.vramWidth, 480);
+  assert.equal(dispSync.vramHeight, 480);
+  assert.ok(dispSync.vram instanceof Uint8ClampedArray);
+  assert.equal(dispSync.vram.length, 480 * 480 * 4);
   assert.ok(dispSync.vramFillPercent > 0, 'vramFillPercent > 0 after RAMWR');
-  assert.equal(dispSync.vram[0], 0xff0000);
+  assert.deepEqual([...dispSync.vram.subarray(0, 4)], [255, 0, 0, 255]);
 
   // Event routing (touch + battery)
   board.onEvent({ type: 'touch-down', x: 120, y: 240 });
