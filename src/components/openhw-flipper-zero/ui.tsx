@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export const BOUNDS = { x: 0, y: 0, w: 436, h: 192 };
 
@@ -6,7 +6,44 @@ const LCD_X = 47;
 const LCD_Y = 58;
 const LCD_W = 168;
 const LCD_H = 84;
-const LCD_SCALE = LCD_W / 128; // exact 2:1 scale factor (1.3125x)
+const LCD_VRAM_BYTES = 1024;
+const LCD_SAB_CTRL_OFFSET = 1024;
+
+// Amber ST7565 palette (RGBA)
+const FG_R = 0x1c, FG_G = 0x19, FG_B = 0x17;
+const BG_ON_R = 0xff, BG_ON_G = 0x8a, BG_ON_B = 0x00;
+const BG_OFF_R = 0x45, BG_OFF_G = 0x1a, BG_OFF_B = 0x03;
+
+function renderSt7565ToCanvas(
+    ctx: CanvasRenderingContext2D,
+    img: ImageData,
+    vram: ArrayLike<number>,
+    displayOn: boolean,
+    inverted: boolean,
+    allPixelsOn: boolean,
+    backlight: boolean,
+): void {
+    const data = img.data;
+    const bgR = backlight ? BG_ON_R : BG_OFF_R;
+    const bgG = backlight ? BG_ON_G : BG_OFF_G;
+    const bgB = backlight ? BG_ON_B : BG_OFF_B;
+    const hasVram = displayOn && vram && vram.length >= LCD_VRAM_BYTES;
+    for (let y = 0; y < 64; y++) {
+        const pageOff = (y >> 3) * 128;
+        const mask = 1 << (y & 7);
+        const rowOut = y * 128 * 4;
+        for (let x = 0; x < 128; x++) {
+            const lit = hasVram && (allPixelsOn || (((vram[pageOff + x] & mask) !== 0) !== inverted));
+            const i = rowOut + x * 4;
+            if (lit) {
+                data[i] = FG_R; data[i + 1] = FG_G; data[i + 2] = FG_B; data[i + 3] = 255;
+            } else {
+                data[i] = bgR; data[i + 1] = bgG; data[i + 2] = bgB; data[i + 3] = 255;
+            }
+        }
+    }
+    ctx.putImageData(img, 0, 0);
+}
 
 export const FlipperZeroUI = ({
     state,
@@ -22,7 +59,15 @@ export const FlipperZeroUI = ({
     onInteract?: (event: { type: string; button: string; pressed: boolean }) => void;
 }) => {
     const [localButtons, setLocalButtons] = useState<Record<string, boolean>>({});
-    const vram: number[] = Array.isArray(state?.vram) ? state.vram : [];
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const imgRef = useRef<ImageData | null>(null);
+    const lastSabFrameRef = useRef<number>(-1);
+
+    const vramSab: SharedArrayBuffer | null =
+        typeof SharedArrayBuffer !== 'undefined' && state?.vramSab instanceof SharedArrayBuffer
+            ? state.vramSab
+            : null;
+    const vram: ArrayLike<number> = Array.isArray(state?.vram) || state?.vram instanceof Uint8Array ? state.vram : [];
     const displayOn = Boolean(state?.displayOn);
     const inverted = Boolean(state?.inverted);
     const allPixelsOn = Boolean(state?.allPixelsOn);
@@ -31,29 +76,52 @@ export const FlipperZeroUI = ({
     const ledRgb = Array.isArray(state?.ledRgb) ? state.ledRgb : [255, 130, 0];
     const ledColor = `rgb(${ledRgb[0]}, ${ledRgb[1]}, ${ledRgb[2]})`;
 
-    const pixelPath = useMemo(() => {
-        if (!displayOn || vram.length < 1024) return '';
-        const parts: string[] = [];
-        for (let y = 0; y < 64; y++) {
-            const pageOffset = (y >> 3) * 128;
-            const mask = 1 << (y & 7);
-            let runStart = -1;
-            for (let x = 0; x < 128; x++) {
-                const bit = (vram[pageOffset + x] & mask) !== 0;
-                const lit = allPixelsOn || (bit !== inverted);
-                if (lit) {
-                    if (runStart < 0) runStart = x;
-                } else if (runStart >= 0) {
-                    parts.push(`M${runStart} ${y}h${x - runStart}v1h${runStart - x}z`);
-                    runStart = -1;
-                }
+    // Zero-copy SharedArrayBuffer rAF loop (zero postMessage cloning, zero SVG rebuild)
+    useEffect(() => {
+        if (!vramSab) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+        if (!imgRef.current) imgRef.current = ctx.createImageData(128, 64);
+        const sabBytes = new Uint8Array(vramSab, 0, LCD_VRAM_BYTES);
+        const sabCtrl = new Int32Array(vramSab, LCD_SAB_CTRL_OFFSET, 2);
+        let raf = 0;
+        let cancelled = false;
+        lastSabFrameRef.current = -1;
+        const tick = () => {
+            if (cancelled) return;
+            const frame = Atomics.load(sabCtrl, 0);
+            if (frame !== lastSabFrameRef.current) {
+                lastSabFrameRef.current = frame;
+                const flags = Atomics.load(sabCtrl, 1);
+                renderSt7565ToCanvas(
+                    ctx,
+                    imgRef.current!,
+                    sabBytes,
+                    (flags & 1) !== 0,
+                    (flags & 2) !== 0,
+                    (flags & 4) !== 0,
+                    (flags & 8) !== 0,
+                );
             }
-            if (runStart >= 0) {
-                parts.push(`M${runStart} ${y}h${128 - runStart}v1h${runStart - 128}z`);
-            }
-        }
-        return parts.join('');
-    }, [vram, displayOn, inverted, allPixelsOn]);
+            raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => {
+            cancelled = true;
+            if (raf) cancelAnimationFrame(raf);
+        };
+    }, [vramSab]);
+
+    // Fallback: draw from state.vram when SharedArrayBuffer is unavailable
+    useEffect(() => {
+        if (vramSab) return;
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+        if (!imgRef.current) imgRef.current = ctx.createImageData(128, 64);
+        renderSt7565ToCanvas(ctx, imgRef.current, vram, displayOn, inverted, allPixelsOn, backlight);
+    }, [vramSab, vram, displayOn, inverted, allPixelsOn, backlight]);
 
     const press = (button: string, pressed: boolean, e?: React.PointerEvent<SVGElement>) => {
         if (e) {
@@ -105,7 +173,7 @@ export const FlipperZeroUI = ({
                 <rect x="28" y="38" width="206" height="116" rx="14" fill="#18181b" stroke="#09090b" strokeWidth="2" />
                 <rect x="33" y="43" width="196" height="106" rx="10" fill="none" stroke="#27272a" strokeWidth="1" />
 
-                {/* Amber 2:1 ST7565 LCD active area (168x84, crisp integer-ratio scale from 128x64) */}
+                {/* Amber 2:1 ST7565 LCD active area (168x84 backing rect; pixels drawn by crisp <canvas>) */}
                 <rect
                     data-flipper-lcd="true"
                     x={LCD_X}
@@ -117,11 +185,6 @@ export const FlipperZeroUI = ({
                     stroke="#c2410c"
                     strokeWidth="1"
                 />
-                {pixelPath && (
-                    <g transform={`translate(${LCD_X}, ${LCD_Y}) scale(${LCD_SCALE})`}>
-                        <path d={pixelPath} fill="#1c1917" />
-                    </g>
-                )}
 
                 {/* Status RGB LED & FLIPPER branding */}
                 <circle cx="44" cy="48" r="3.5" fill={ledColor} stroke="#7c2d12" strokeWidth="0.6" />
@@ -195,6 +258,22 @@ export const FlipperZeroUI = ({
                     />
                 </g>
             </svg>
+            <canvas
+                ref={canvasRef}
+                data-flipper-lcd-canvas="true"
+                width={128}
+                height={64}
+                style={{
+                    position: 'absolute',
+                    left: LCD_X,
+                    top: LCD_Y,
+                    width: LCD_W,
+                    height: LCD_H,
+                    borderRadius: 3,
+                    imageRendering: 'pixelated',
+                    pointerEvents: 'none',
+                }}
+            />
         </div>
     );
 };

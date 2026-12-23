@@ -113,6 +113,7 @@ export class FlipperZeroLogic extends BaseComponent {
 
     private syncCompositeState(): void {
         const d = this.display.getSyncState();
+        const existingSab = (this.state as any)?.vramSab;
         this.setState({
             width: d.width,
             height: d.height,
@@ -122,6 +123,7 @@ export class FlipperZeroLogic extends BaseComponent {
             backlight: d.backlight,
             vramFillPercent: d.vramFillPercent,
             vram: d.vram,
+            ...(existingSab ? { vramSab: existingSab } : {}),
             buttons: { ...this.buttons },
             lastButton: this.lastButton,
             ledRgb: [...this.ledRgb],
