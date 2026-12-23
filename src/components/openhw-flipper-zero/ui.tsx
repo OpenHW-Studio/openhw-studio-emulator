@@ -33,21 +33,26 @@ export const FlipperZeroUI = ({
 
     const pixelPath = useMemo(() => {
         if (!displayOn || vram.length < 1024) return '';
-        let d = '';
-        for (let page = 0; page < 8; page++) {
+        const parts: string[] = [];
+        for (let y = 0; y < 64; y++) {
+            const pageOffset = (y >> 3) * 128;
+            const mask = 1 << (y & 7);
+            let runStart = -1;
             for (let x = 0; x < 128; x++) {
-                const b = vram[page * 128 + x] & 0xff;
-                if (!b && !inverted && !allPixelsOn) continue;
-                for (let bit = 0; bit < 8; bit++) {
-                    const lit = allPixelsOn || (((b >> bit) & 1) !== 0) !== inverted;
-                    if (lit) {
-                        const y = page * 8 + bit;
-                        d += `M ${x} ${y} h 1 v 1 h -1 Z `;
-                    }
+                const bit = (vram[pageOffset + x] & mask) !== 0;
+                const lit = allPixelsOn || (bit !== inverted);
+                if (lit) {
+                    if (runStart < 0) runStart = x;
+                } else if (runStart >= 0) {
+                    parts.push(`M${runStart} ${y}h${x - runStart}v1h${runStart - x}z`);
+                    runStart = -1;
                 }
             }
+            if (runStart >= 0) {
+                parts.push(`M${runStart} ${y}h${128 - runStart}v1h${runStart - 128}z`);
+            }
         }
-        return d;
+        return parts.join('');
     }, [vram, displayOn, inverted, allPixelsOn]);
 
     const press = (button: string, pressed: boolean, e?: React.PointerEvent<SVGElement>) => {
