@@ -202,6 +202,9 @@ export { default as openhwES8311 } from './openhw-es8311/index';
 export { default as openhwBMI270 } from './openhw-bmi270/index';
 export { default as openhwSC101IOT } from './openhw-sc101iot/index';
 export { default as openhwMosaicoInteract } from './openhw-mosaico-interact/index';
+export { default as openhwBQ25896 } from './openhw-bq25896/index';
+export { default as openhwST25R3916 } from './openhw-st25r3916/index';
+export { default as openhwIButton } from './openhw-ibutton/index';
 export { driveLogicPin, cyclesToUs, numericAttr, disconnectedPins, issue } from './bridge-drive';
     // Removed duplicate export
 export { FullCircuitValidator, analyzeCodeHardwareSync, ProtocolAnalyzer, runUnifiedValidation } from '../circuit-validation/index.js';

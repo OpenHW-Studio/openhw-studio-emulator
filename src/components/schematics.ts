@@ -55,6 +55,7 @@ import sym_ble_network from "./openhw-ble-network/schematic";
 import sym_bme280 from "./openhw-bme280/schematic";
 import sym_bmi270 from "./openhw-bmi270/schematic";
 import sym_bmp180 from "./openhw-bmp180/schematic";
+import sym_bq25896 from "./openhw-bq25896/schematic";
 import sym_bq27220 from "./openhw-bq27220/schematic";
 import sym_breadboard from "./openhw-breadboard/schematic";
 import sym_breadboard_half from "./openhw-breadboard-half/schematic";
@@ -79,6 +80,7 @@ import sym_hc_sr04 from "./openhw-hc-sr04/schematic";
 import sym_hp4067 from "./openhw-hp4067/schematic";
 import sym_hx711_5 from "./openhw-hx711_5/schematic";
 import sym_hx711_50 from "./openhw-hx711_50/schematic";
+import sym_ibutton from "./openhw-ibutton/schematic";
 import sym_ili9341 from "./openhw-ili9341/schematic";
 import sym_ili9341_touch from "./openhw-ili9341-touch/schematic";
 import sym_image from "./openhw-image/schematic";
@@ -151,6 +153,7 @@ import sym_slide_switch from "./openhw-slide-switch/schematic";
 import sym_soil_moisture_sensor from "./openhw-soil-moisture-sensor/schematic";
 import sym_sph0645 from "./openhw-sph0645/schematic";
 import sym_ssd1306_oled from "./openhw-ssd1306-oled/schematic";
+import sym_st25r3916 from "./openhw-st25r3916/schematic";
 import sym_st7565 from "./openhw-st7565/schematic";
 import sym_st7735 from "./openhw-st7735/schematic";
 import sym_stepper_motor from "./openhw-stepper-motor/schematic";
@@ -243,6 +246,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-bme280": sym_bme280,
   "openhw-bmi270": sym_bmi270,
   "openhw-bmp180-breakout": sym_bmp180,
+  "openhw-bq25896": sym_bq25896,
   "openhw-bq27220": sym_bq27220,
   "openhw-breadboard": sym_breadboard,
   "openhw-breadboard-half": sym_breadboard_half,
@@ -267,6 +271,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-hp4067": sym_hp4067,
   "openhw-hx711_5": sym_hx711_5,
   "openhw-hx711_50": sym_hx711_50,
+  "openhw-ibutton": sym_ibutton,
   "openhw-ili9341": sym_ili9341,
   "openhw-ili9341-touch": sym_ili9341_touch,
   "openhw-image": sym_image,
@@ -339,6 +344,7 @@ export const SCHEMATICS: Record<string, SchematicSymbol> = {
   "openhw-soil-moisture-sensor": sym_soil_moisture_sensor,
   "openhw-sph0645": sym_sph0645,
   "openhw-ssd1306-oled": sym_ssd1306_oled,
+  "openhw-st25r3916": sym_st25r3916,
   "openhw-st7565": sym_st7565,
   "openhw-st7735": sym_st7735,
   "openhw-stepper-motor": sym_stepper_motor,
