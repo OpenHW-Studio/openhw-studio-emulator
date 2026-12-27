@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 
 export class SoilMoistureSensorLogic extends BaseComponent {
@@ -7,10 +8,16 @@ export class SoilMoistureSensorLogic extends BaseComponent {
         this.state = { moisture: 50 }; // Default 50%
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { moisture: 50 };
+    }
+
     onPinStateChange() {
         const vcc = this.getPinVoltage('VCC') || this.getPinVoltage('5V');
         if (vcc < 1.0) {
-            this.setPinVoltage('SIG', 0);
+            this.setPin('SIG', 0);
             return;
         }
 
@@ -21,14 +28,14 @@ export class SoilMoistureSensorLogic extends BaseComponent {
         const wetVolt = 0.0;
         const outSig = wetVolt + ((100 - m) / 100) * (dryVolt - wetVolt);
 
-        this.setPinVoltage('SIG', outSig);
+        this.setPin('SIG', outSig);
     }
 
     // Powered-rail refresh. Runners that inject rails with setPinVoltage
     // (Pico/ARM) never dispatch a pin-change event, so a device that only
     // computes in onPinStateChange would hold SIG at 0V forever. Recompute
     // per tick like the LDR/NTC module siblings.
-    update() {
+    update(_timeOrCtx?: number | StepContext, _legacyWires?: any[], _legacyInstances?: any) {
         this.onPinStateChange();
     }
 

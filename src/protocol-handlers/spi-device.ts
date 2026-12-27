@@ -280,6 +280,7 @@ export interface SpiFrameEvents {
 
 export class SpiBusFramer {
     private frame: number[] = [];
+    private frameIndex = 0;
     private active = false;
     constructor(
         private readonly csPinName: string,
@@ -290,8 +291,13 @@ export class SpiBusFramer {
     /** Feed one exchanged byte; returns the MISO byte (default 0xFF). */
     pushByte(data: number): number {
         const byte = data & 0xFF;
-        this.frame.push(byte);
-        const r = this.events.onByte?.(byte, this.frame.length - 1);
+        // Cap retained frame bytes: a guest holding CS low while
+        // streaming unbounded data must not grow this array without
+        // limit (frame is telemetry/lastFrame bookkeeping; onByte
+        // still fires per byte so protocol handlers see everything).
+        if (this.frame.length < 65536) this.frame.push(byte);
+        const index = this.frameIndex++;
+        const r = this.events.onByte?.(byte, index);
         return typeof r === 'number' ? (r & 0xFF) : 0xFF;
     }
 
@@ -302,6 +308,7 @@ export class SpiBusFramer {
         if (nowActive && !this.active) {
             this.active = true;
             this.frame = [];
+            this.frameIndex = 0;
             this.events.onAssert?.();
         } else if (!nowActive && this.active) {
             this.active = false;

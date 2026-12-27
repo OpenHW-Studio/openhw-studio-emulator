@@ -1,9 +1,37 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class GasSensorLogic extends BaseComponent {
     private lastOutputTime: number = 0;
-    private _simCpu?: any;
     private isUpdating: boolean = false;
+    private _lastVcc = -1;
+
+    // The constructor's updateVoltages() runs before the VCC rail reaches
+    // the pin store (pin voltage 0 -> 5.0V fallback), and not every runner
+    // fires onPinStateChange for supply pins. Recompute AO/DO when the
+    // actual VCC voltage arrives/changes so a 3.3V rail scales correctly
+    // instead of sticking at the 5V-fallback output.
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.lastOutputTime = 0;
+        this.isUpdating = false;
+        this._lastVcc = -1;
+        const threshold = Number(this.attrs?.threshold ?? 300);
+        const gasLevel = Number(this.attrs?.gasLevel ?? 0);
+        this.state = { threshold, gasLevel, limitExceeded: gasLevel > threshold };
+        this.updateVoltages();
+    }
+
+    update(_cpuCyclesOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any): void {
+        try {
+            const vcc = this.getPinVoltage('VCC');
+            if (vcc > 0.01 && Math.abs(vcc - this._lastVcc) > 0.01) {
+                this._lastVcc = vcc;
+                this.updateVoltages();
+            }
+        } catch { /* tick sampling never breaks the model */ }
+    }
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
@@ -24,13 +52,8 @@ export class GasSensorLogic extends BaseComponent {
 
     public getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('DO');
-                if (pin) { (this as any)._connectedPin = pin; return pin; }
-            }
-        } catch { /* fall through to legacy scan */ }
+        const pin = this.ctxNetOf('DO');
+        if (pin) { (this as any)._connectedPin = pin; return pin; }
         const runner = this._simCpu?._avrRunner;
         if (runner?.currentWires) {
             for (const wire of runner.currentWires) {
@@ -99,13 +122,13 @@ export class GasSensorLogic extends BaseComponent {
             (this as any)._drivingBus = true;
             (this as any)._lastDrivenVoltage = digitalVoltage;
 
-            this.setPinVoltage('AO', analogVoltage);
-            this.setPinVoltage('DO', digitalVoltage);
+            this.setPin('AO', analogVoltage);
+            this.setPin('DO', digitalVoltage);
 
             const isHigh = digitalVoltage > 1.8;
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }

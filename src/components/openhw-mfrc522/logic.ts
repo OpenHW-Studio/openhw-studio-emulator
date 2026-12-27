@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { SPIProtocol } from '../../protocol-handlers/index';
 
@@ -90,6 +91,22 @@ export class MFRC522Logic extends SPIProtocol {
         this.fifo = [];
         this.fifoReadIndex = 0;
         this.transceiveActive = false;
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.cardPresent = this.manifest?.attrs?.cardPresent === 'true';
+        this.cardUID = this.manifest?.attrs?.cardUID ?? 'DE AD BE EF';
+        this.powered = false;
+        this._resetRegs();
+        this.clearMISOQueue();
+        this.state = {
+            ...this.state,
+            powered: false,
+            cardPresent: this.cardPresent,
+            cardUID: this.cardUID,
+        };
     }
 
     getCSPinName(): string { return 'SDA'; }
@@ -229,9 +246,10 @@ export class MFRC522Logic extends SPIProtocol {
         }
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    update(cpuCyclesOrCtx: number | StepContext, _wires?: any[], _instances?: BaseComponent[]) {
+        void cpuCyclesOrCtx;
         // Accept both '3V3' pin name and 'VCC' as power sources
-        const vcc = this.getPinVoltage('3V3') || this.getPinVoltage('VCC') || this.getPinVoltage('vcc');
+        const vcc = this.getPin('3V3') || this.getPin('VCC') || this.getPin('vcc');
         const wasPowered = this.powered;
         this.powered = vcc > 2.5;
         if (this.powered !== wasPowered) {

@@ -127,6 +127,45 @@ export class MAX30102Logic extends WasmComponent {
     //  I2C PROTOCOL
     // ─────────────────────────────────────────────────────────────────
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.i2cReadMode = false;
+        this.i2cRegPtr = -1;
+        this.i2cWritePhase = 0;
+        this.regs.fill(0);
+        this.regs[REG_PART_ID] = PART_ID;
+        this.regs[REG_REV_ID] = REV_ID;
+        this.regs[REG_MODE_CONFIG] = 0x00;
+        this.regs[REG_FIFO_CONFIG] = 0x0F; // 4-sample average, FIFO almost-full at 17
+        this.regs[REG_SPO2_CONFIG] = 0x27; // 4096 range, 100SPS, 411µs pulse
+        const savedRed = parseInt(this.manifest.attrs?.redLed?.default ?? '0', 10);
+        const savedIr = parseInt(this.manifest.attrs?.irLed?.default ?? '0', 10);
+        this.redAmp = isNaN(savedRed) ? 0 : Math.min(255, Math.max(0, savedRed));
+        this.irAmp = isNaN(savedIr) ? 0 : Math.min(255, Math.max(0, savedIr));
+        this.regs[REG_LED1_PA] = this.redAmp;
+        this.regs[REG_LED2_PA] = this.irAmp;
+        const addrAttr = this.manifest.attrs?.i2cAddress || this.manifest.attrs?.i2c_address;
+        if (addrAttr) {
+            this.i2cAddr = (typeof addrAttr === 'number') ? addrAttr : parseInt(addrAttr, 16);
+        } else {
+            this.i2cAddr = I2C_ADDR;
+        }
+        this.fifo.forEach((e) => { e.red = 0; e.ir = 0; });
+        this.fifoReadByteIdx = 0;
+        this.ppgPhase = 0;
+        this.heartRateHz = 1.20;
+        this.lastSampleCycles = 0;
+        this.sampleRateHz = 100;
+        this.motionNoise = 0;
+        this.noiseDecay = 0;
+        this.state = {
+            redLedOn: false, irLedOn: false,
+            redAmp: this.redAmp, irAmp: this.irAmp,
+            heartRate: '72', spo2: '--',
+        };
+    }
+
     onI2CStart(addr: number, read: boolean): boolean {
         if (addr !== this.i2cAddr) return false;
         this.i2cReadMode   = read;
@@ -157,6 +196,39 @@ export class MAX30102Logic extends WasmComponent {
     /** Called by simulator framework when master clocks out a read byte. */
     onI2CReadByte(): number {
         return this.readReg();
+    }
+
+    /**
+     * Pure register peek for runner pre-staging (STM32F1/F4 bridges call
+     * this at the pointer write, ahead of the take batch). Without it the
+     * F1 runner falls back to the reactive read path, where the engine's
+     * address-phase preload (the attached EEPROM sink's 0x00) wins the
+     * single-byte read and every register reads back 0x00. FIFO_DATA
+     * peeks the current byte without advancing the FIFO state.
+     */
+    onI2CReadRequest(reg: number, count: number): number[] {
+        const out: number[] = [];
+        for (let addr = reg & 0xff; out.length < count; addr = (addr + 1) & 0xff) {
+            out.push(addr === REG_FIFO_DATA ? this.peekFifoByte() : this.regs[addr] & 0xff);
+        }
+        return out;
+    }
+
+    private peekFifoByte(): number {
+        const rdPtr = this.regs[REG_FIFO_RD_PTR] & 0x1F;
+        const wrPtr = this.regs[REG_FIFO_WR_PTR] & 0x1F;
+        if (rdPtr === wrPtr) return 0; // FIFO empty
+        const entry = this.fifo[rdPtr];
+        const mode = this.regs[REG_MODE_CONFIG] & 0x07;
+        const bytesPerSample = (mode === 0x02) ? 3 : 6;
+        switch (this.fifoReadByteIdx % bytesPerSample) {
+            case 0: return (entry.red >> 16) & 0x03;
+            case 1: return (entry.red >> 8) & 0xFF;
+            case 2: return entry.red & 0xFF;
+            case 3: return (entry.ir >> 16) & 0x03;
+            case 4: return (entry.ir >> 8) & 0xFF;
+            default: return entry.ir & 0xFF;
+        }
     }
 
     /** Alias – some simulator builds use this name */
@@ -312,7 +384,7 @@ export class MAX30102Logic extends WasmComponent {
         // Drive INT pin LOW (active-low) if interrupt is enabled and pending
         const intEnabled = this.regs[REG_INT_ENABLE1];
         if (intEnabled & this.regs[REG_INT_STATUS1]) {
-            this.setPinVoltage('INT', 0);
+            this.setPin('INT', 0);
         }
     }
 

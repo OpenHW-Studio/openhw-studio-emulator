@@ -35,12 +35,8 @@ export class PulseProtocol extends BaseComponent {
      *  hard-coded /16 made every pulse 7.8x long on RP2040 (200 MHz) and
      *  9.4x on RP2350 (150 MHz). */
     private cyclesPerUs(): number {
-        try {
-            const f = (this as any)._boardCyclesPerUs;
-            const v = typeof f === 'function' ? Number(f()) : 0;
-            if (Number.isFinite(v) && v > 0) return v;
-        } catch { /* fall back to AVR */ }
-        return 16;
+        const v = this.ctxCyclesPerUs();
+        return v !== null ? v : 16;
     }
 
     onPinStateChange(pinId: string, isHigh: boolean, cycles: number): void {

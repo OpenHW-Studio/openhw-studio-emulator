@@ -1,5 +1,7 @@
 {
     "type": "openhw-slide-switch",
+    "apiVersion": 1,
+    "capabilities": ["analog", "gpio"],
     "label": "Slide Switch",
     "description": "Standard Single Pole Double Throw (SPDT) slide switch.",
     "group": "Inputs",

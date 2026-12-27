@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32f407ve",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "STM32F407VE Black Board",
   "group": "Board Variants",
   "description": "STM32F407VE black board \u2014 512KB flash / 192KB RAM, 168MHz. LED PA6. USART1 PA9/PA10.",

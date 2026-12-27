@@ -1,8 +1,8 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class PIRLogic extends BaseComponent {
     private motionTimeout: any = null;
-    private _simCpu?: any;
     private isUpdating: boolean = false;
 
     constructor(id: string, manifest: any) {
@@ -12,7 +12,33 @@ export class PIRLogic extends BaseComponent {
         this._setVoltageInternal(0.0);
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        if (this.motionTimeout) { clearTimeout(this.motionTimeout); this.motionTimeout = null; }
+        this.isUpdating = false;
+        this.state = { motion: false };
+        this._setVoltageInternal(0.0);
+    }
+
+    destroy(): void {
+        if (this.motionTimeout) { clearTimeout(this.motionTimeout); this.motionTimeout = null; }
+        super.destroy();
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let currentWires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) currentWires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            currentWires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) currentWires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const allComponentsInstances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         const isMotion = !!this.state?.motion;
         const currentV = isMotion ? 3.3 : 0.0;
         this._setVoltageInternal(currentV);
@@ -20,8 +46,8 @@ export class PIRLogic extends BaseComponent {
             this.propagatePin('OUT', currentV, currentWires, allComponentsInstances);
         }
         const boardPin = this.getConnectedBoardPin();
-        if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-            (this as any)._driveBoardPin(boardPin, isMotion);
+        if (boardPin && this.ctxDrivePin(boardPin, isMotion)) {
+            // driven via ComponentContext or _driveBoardPin
         } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
             (this as any)._setAvrPinDirect(boardPin, isMotion);
         }
@@ -29,13 +55,8 @@ export class PIRLogic extends BaseComponent {
 
     public getConnectedBoardPin(): string | null {
         if ((this as any)._connectedPin != null) return (this as any)._connectedPin;
-        try {
-            const netOf = (this as any)._boardNetOf;
-            if (typeof netOf === 'function') {
-                const pin = netOf('OUT');
-                if (pin) { (this as any)._connectedPin = pin; return pin; }
-            }
-        } catch { /* fall through to legacy scan */ }
+        const pin = this.ctxNetOf('OUT');
+        if (pin) { (this as any)._connectedPin = pin; return pin; }
         const runner = this._simCpu?._avrRunner;
         if (runner?.currentWires) {
             for (const wire of runner.currentWires) {
@@ -71,7 +92,7 @@ export class PIRLogic extends BaseComponent {
         (this as any)._drivingBus = true;
         (this as any)._lastDrivenVoltage = voltage;
         if (!this.pins['OUT']) this.pins['OUT'] = { voltage: 0, mode: 'OUTPUT' };
-        try { this.setPinVoltage('OUT', voltage); } catch (_) {}
+        try { this.setPin('OUT', voltage); } catch (_) {}
     }
 
     private driveOut(voltage: number) {
@@ -82,8 +103,8 @@ export class PIRLogic extends BaseComponent {
             const isHigh = voltage > 1.8;
 
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }

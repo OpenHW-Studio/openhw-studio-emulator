@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class PowerSupplyLogic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -16,12 +17,40 @@ export class PowerSupplyLogic extends BaseComponent {
         }
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {};
+        const voltageStr = this.manifest?.attrs?.voltage ?? '5.0';
+        const voltage = parseFloat(voltageStr) || 0;
+        if (this.pins['5V']) {
+            this.pins['5V'].voltage = voltage;
+            this.pins['5V'].mode = 'OUTPUT';
+        }
+        if (this.pins['GND']) {
+            this.pins['GND'].voltage = 0.0;
+            this.pins['GND'].mode = 'OUTPUT';
+        }
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
         const voltageStr = this.state.voltage ?? '5.0';
         const voltage = parseFloat(voltageStr) || 0;
-        this.setPinVoltage('5V', voltage);
-        this.setPinVoltage('GND', 0.0);
+        this.setPin('5V', voltage);
+        this.setPin('GND', 0.0);
 
         if (!this.telemetryEnabled) {
             if (this.state.current !== undefined) {

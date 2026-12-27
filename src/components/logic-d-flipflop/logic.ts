@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 
 export class DFlipFlopLogic extends BaseComponent {
@@ -9,7 +10,53 @@ export class DFlipFlopLogic extends BaseComponent {
         this.state = { d: false, clk: false, q: false, qbar: true };
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    private driveOutputs(q: boolean, qbar: boolean) {
+        this.setPin('Q', q ? 5.0 : 0.0);
+        this.setPin('Qbar', qbar ? 5.0 : 0.0);
+        try {
+            const bpQ = this.ctxNetOf('Q');
+            const bpQb = this.ctxNetOf('Qbar');
+            if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
+                (this as any)._drivingBus = true;
+                (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
+            }
+        } catch { /* drive never breaks sim */ }
+    }
+
+    onPinStateChange(pinId: string, isHigh: boolean, _cycles: number): void {
+        const pin = String(pinId || '').toUpperCase();
+        if (pin !== 'CLK' && pin !== 'D') return;
+        const d = this.getPinVoltage('D') >= 2.5;
+        const clk = this.getPinVoltage('CLK') >= 2.5;
+        let q = this.state.q;
+        let qbar = this.state.qbar;
+        if (clk && !this.prevClk) { q = d; qbar = !d; }
+        this.prevClk = clk;
+        this.state.d = d; this.state.clk = clk; this.state.q = q; this.state.qbar = qbar;
+        this.stateChanged = true;
+        this.driveOutputs(q, qbar);
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.prevClk = false;
+        this.state = { d: false, clk: false, q: false, qbar: true };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         const d = this.getPinVoltage('D') >= 2.5;
@@ -36,11 +83,22 @@ export class DFlipFlopLogic extends BaseComponent {
         this.propagatePin('Q', q ? 5.0 : 0.0, wires, instances);
         // Propagate Qbar output
         this.propagatePin('Qbar', qbar ? 5.0 : 0.0, wires, instances);
+        // Drive wired board pins into the engine input latch (ARM
+        // runners own board nets there; propagatePin only sets model
+        // pin voltages, so guest digitalRead saw a permanent 0).
+        try {
+            const bpQ = this.ctxNetOf('Q');
+            const bpQb = this.ctxNetOf('Qbar');
+            if ((bpQ && this.ctxDrivePin(bpQ, q)) || (bpQb && this.ctxDrivePin(bpQb, qbar))) {
+                (this as any)._drivingBus = true;
+                (this as any)._lastDrivenVoltage = q ? 5.0 : 0.0;
+            }
+        } catch { /* drive never breaks sim */ }
     }
 
-    private propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
+    protected propagatePin(pinId: string, voltage: number, wires: any[], instances: BaseComponent[]) {
         if (!this.pins[pinId]) this.pins[pinId] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins[pinId].voltage = voltage;
+        this.setPin(pinId, voltage);
         const pinKey = `${this.id}:${pinId}`;
         const visited = new Set<string>();
         visited.add(pinKey);

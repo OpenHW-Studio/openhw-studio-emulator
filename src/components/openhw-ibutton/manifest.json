@@ -1,0 +1,61 @@
+{
+  "type": "openhw-ibutton",
+  "apiVersion": 1,
+  "capabilities": [
+    "gpio",
+    "1wire"
+  ],
+  "label": "iButton DS1990A (1-Wire)",
+  "group": "Modules",
+  "description": "Dallas DS1990A 1-Wire iButton key/tag (family 0x01, 64-bit ROM + CRC-8) for Flipper Zero pogo pins.",
+  "w": 100,
+  "h": 64,
+  "attrs": {
+    "romId": "01-02-03-04-05-06-07",
+    "present": false
+  },
+  "telemetry": {
+    "template": "present=${state.present} rom=${state.romHex}",
+    "criticalKeys": [
+      "state.present",
+      "state.romHex"
+    ]
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 16,
+      "y": 60,
+      "type": "power",
+      "description": "Power supply"
+    },
+    {
+      "id": "GND",
+      "x": 32,
+      "y": 60,
+      "type": "power",
+      "description": "Ground"
+    },
+    {
+      "id": "SIG",
+      "x": 64,
+      "y": 60,
+      "type": "digital",
+      "description": "Digital Signal"
+    }
+  ],
+  "ui": {
+    "svg": "./ui.tsx",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 64
+  }
+}

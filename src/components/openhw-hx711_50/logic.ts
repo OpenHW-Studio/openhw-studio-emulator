@@ -29,6 +29,17 @@ export class HX711Logic_50 extends BaseComponent {
         }
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        const initialLoad = parseFloat(this.attrs.load || '0');
+        this.load = !isNaN(initialLoad) ? initialLoad : 0;
+        this.pulseCount = 0;
+        this.lastSck = 0;
+        this.nextSampleTime = 0;
+        this.currentData = 0;
+    }
+
     update(deltaTime: number) {
         // Prepare new data at 10Hz if we're not in the middle of shifting data
         if ((this.pulseCount === 0 || this.pulseCount >= 25) && this.time >= this.nextSampleTime) {

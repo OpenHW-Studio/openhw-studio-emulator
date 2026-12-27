@@ -1,5 +1,7 @@
 {
     "type": "openhw-npn-transistor",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "NPN Transistor",
     "group": "Basic",
     "w": 60,

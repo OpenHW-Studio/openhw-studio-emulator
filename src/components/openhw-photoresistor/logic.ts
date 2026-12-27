@@ -1,6 +1,9 @@
 import { BaseComponent } from '../BaseComponent';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class PhotoresistorLogic extends BaseComponent {
+export class PhotoresistorLogic extends BaseComponent implements AnalogDevice {
+    private _analogSolver: AnalogSolverLike | null = null;
+    private _analogElement: string | null = null;
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {
@@ -31,6 +34,29 @@ export class PhotoresistorLogic extends BaseComponent {
         // R = R10 * (10 / Lux)^gamma
         const resistance = r10 * Math.pow(10 / lux, gamma);
         return 1 / resistance;
+    }
+
+    // Solver R stamp reusing getConductance()'s exact lux→resistance
+    // formula above (R = r10·(10/lux)^gamma from attrs lux/gamma/r10);
+    // update()'s pin-voltage mapping is a separate legacy path and is
+    // unchanged.
+    stamp(solver: AnalogSolverLike): void {
+        this._analogSolver = solver;
+        this._analogElement = solver.add(
+            'R', `${this.id}_R`, `${this.id}:p1`, `${this.id}:p2`, 1 / this.getConductance());
+    }
+
+    onParamsChanged(params: Readonly<Record<string, number>>): void {
+        const lux = params.lux;
+        if (lux === undefined || !Number.isFinite(lux)) return;
+        // Mirror onEvent SET_ATTR: the environment value feeds both the
+        // legacy state.lux (update()) and attrs.lux (getConductance()).
+        this.attrs = this.attrs || {};
+        this.attrs.lux = String(lux);
+        this.state.lux = lux;
+        if (this._analogSolver && this._analogElement) {
+            this._analogSolver.set(this._analogElement, 1 / this.getConductance());
+        }
     }
 
     getPinVoltage(pinId: string): number {

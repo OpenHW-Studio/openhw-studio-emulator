@@ -7,6 +7,8 @@ import { disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-d
 // transition on any port pin asserts the open-drain INT output.
 
 export class PCF8574Logic extends I2CProtocol {
+    // Register-less port expander: reads return the port stream.
+    override i2cMirrorMode = 'noreg' as const;
     private latch = 0xff;
     private external = 0xff;
     private addrPins = [false, false, false];
@@ -20,9 +22,26 @@ export class PCF8574Logic extends I2CProtocol {
         this.state = { ...this.state, latch: this.latch, port: this.port, direction: 0, interrupt: false };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.latch = numericAttr(this.manifest?.attrs?.port, 0xff) & 0xff;
+        this.external = this.latch;
+        this.addrPins = [false, false, false];
+        this.interrupt = false;
+        driveLogicPin(this, 'INT', true);
+        this.state = { ...this.state, latch: this.latch, port: this.port, direction: 0, interrupt: false };
+    }
+
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
-        if (addr === 0x20) addr |= (this.addrPins[2] ? 4 : 0) | (this.addrPins[1] ? 2 : 0) | (this.addrPins[0] ? 1 : 0);
+        // Live strap read OR edge cache: rail-strapped A pins never produce a
+        // guest edge, so the cache alone stayed 0x20 while A0 was wired to
+        // 3V3 (Pico sweep: PCF8574 at 0x21 NACKed every write).
+        const hi = (p: string, cached: boolean) => {
+            try { return this.getPin(p) > 2.5 || cached; } catch { return cached; }
+        };
+        if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;
     }
 
@@ -47,9 +66,22 @@ export class PCF8574Logic extends I2CProtocol {
         }
     }
 
-    onI2CWriteRegister(_reg: number, data: number[]): void {
-        if (!data.length) return;
-        const next = data[0] & 0xff;
+    // Register-less part: the single write byte IS the port value. The shared
+    // I2CProtocol framing (byte0 = register) would discard every real guest
+    // write (data=[] after the "register"), so commit the buffer on STOP.
+    // (Merge of the F1 and Pico fixes: the onI2CStop commit and the
+    // reg-as-value acceptance in onI2CWriteRegister are complementary and
+    // idempotent — both latch the same byte.)
+    onI2CStop(): void {
+        const buf: number[] = this.state?._currentWriteBuffer || [];
+        this.state._currentWriteBuffer = [];
+        if (buf.length > 0) this.onI2CWriteRegister(0, [buf[0] & 0xff]);
+    }
+
+    onI2CWriteRegister(reg: number, data: number[]): void {
+        // Accept the register byte as the value when no data follows it
+        // (bus layer delivers a real single-byte write as reg=<byte>, data=[]).
+        const next = (data.length ? data[0] : reg) & 0xff;
         this.latch = next;
         // Quasi-bidirectional outputs: latched lows drive their pins, highs
         // become inputs (released) so an external device can pull them low.

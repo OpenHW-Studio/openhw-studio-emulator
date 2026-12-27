@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class NtcLogic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -41,7 +42,22 @@ export class NtcLogic extends BaseComponent {
         return super.getPinVoltage(pinId);
     }
 
-    update() {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {
+            resistance: 10000,
+            temperature: parseFloat(this.manifest.attrs?.temperature || '25'),
+            beta: parseFloat(this.manifest.attrs?.beta || '3950'),
+            r25: parseFloat(this.manifest.attrs?.r25 || '10000')
+        };
+        // Ensure frontend registry pins exist so setPinVoltage works
+        if (!this.pins['OUT']) this.pins['OUT'] = { voltage: 0, mode: 'analog' };
+        if (!this.pins['VCC']) this.pins['VCC'] = { voltage: 5, mode: 'power' };
+        if (!this.pins['GND']) this.pins['GND'] = { voltage: 0, mode: 'ground' };
+    }
+
+    update(_timeOrCtx?: number | StepContext, _legacyWires?: any[], _legacyInstances?: any) {
         const tempAttr = this.state.temperature ?? this.attrs?.temperature;
         const tempC = tempAttr !== undefined ? parseFloat(String(tempAttr)) : 25;
         const resistance = this.computeResistance();
@@ -54,7 +70,7 @@ export class NtcLogic extends BaseComponent {
 
         const vOut = 5.0 * resistance / (r25 + resistance);
 
-        this.setPinVoltage('OUT', vOut);
+        this.setPin('OUT', vOut);
     }
 
     onCustomTelemetry() {

@@ -1,5 +1,7 @@
 {
     "type": "openhw-hc-sr04",
+    "apiVersion": 1,
+    "capabilities": ["pulse"],
     "label": "Ultrasonic Sensor",
     "description": "HC-SR04 ultrasonic distance sensor.",
     "group": "Sensors",

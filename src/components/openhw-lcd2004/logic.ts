@@ -1,5 +1,6 @@
 import { BaseComponent } from '../BaseComponent';
 import { HD44780Controller } from '../../protocol-handlers/hd44780-controller';
+import type { StepContext } from '../../core/types';
 
 // openhw-lcd2004 (parallel, no I2C backpack): 4x20 character LCD driven
 // over RS/RW/E + D4–D7 in 4-bit mode (LiquidCrystal default wiring).
@@ -15,6 +16,20 @@ export class Lcd2004ParallelLogic extends BaseComponent {
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = { ...this.hd44780.getState() };
+    }
+
+    // Phase 3 v1: power-on reset (HD44780Controller has no reset; a fresh
+    // controller reproduces the constructor blank lines + backlight-on).
+    reset(): void {
+        super.reset();
+        this.hd44780 = new HD44780Controller(4, 20);
+        this.pinStates = {
+            rs: false, rw: false, e: false,
+            d0: false, d1: false, d2: false, d3: false,
+            d4: false, d5: false, d6: false, d7: false,
+            a: true, k: false
+        };
         this.state = { ...this.hd44780.getState() };
     }
 
@@ -48,7 +63,7 @@ export class Lcd2004ParallelLogic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, wires: any, allComponents: any) {}
+    update(cpuCyclesOrCtx: number | StepContext, _wires?: any, _allComponents?: any) { void cpuCyclesOrCtx; void _wires; void _allComponents; }
 
     onCustomTelemetry() {
         const textContent = this.hd44780.getLines().map(l => l.trimEnd()).join('\n').trimEnd();

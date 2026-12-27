@@ -1,5 +1,7 @@
 {
   "type": "openhw-6502",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "MOS 6502",
   "group": "Boards",
   "description": "MOS 6502 8-bit microprocessor board (STA $01 console). Assembly in the editor, assembled in-WASM.",

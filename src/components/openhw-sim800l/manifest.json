@@ -1,0 +1,39 @@
+{
+  "type": "openhw-sim800l",
+  "apiVersion": 1,
+  "capabilities": ["uart"],
+  "label": "SIM800L GSM Module",
+  "group": "Communication",
+  "description": "GSM/GPRS modem module (SIM800L, UART AT commands at 9600 baud): AT/ATE0/ATE1 echo, AT+CMGF SMS text mode, AT+CMGS prompt+body+Ctrl-Z send, AT+CSQ signal level, AT+CREG? registration.",
+  "w": 88,
+  "h": 58,
+  "attrs": {
+    "baudRate": "9600",
+    "csq": "23"
+  },
+  "pins": [
+    { "id": "VCC", "type": "power", "x": 16, "y": 56, "description": "VCC power (3.4-4.4V, typical 4.0V)" },
+    { "id": "GND", "type": "power", "x": 34, "y": 56, "description": "GND power" },
+    { "id": "RXD", "type": "input", "x": 52, "y": 56, "description": "UART RX (AT commands in, from board TX)" },
+    { "id": "TXD", "type": "output", "x": 70, "y": 56, "description": "UART TX (AT responses out, to board RX)" }
+  ],
+  "telemetry": {
+    "template": "SMS=${state.smsSent} CSQ=${state.csq} ECHO=${state.echoOn}",
+    "criticalKeys": ["state.smsSent", "state.csq", "state.echoOn"]
+  },
+  "autowiring": {
+    "connections": [
+      { "from": "GND", "to": "arduino:GND" },
+      { "from": "VCC", "to": "arduino:5V" },
+      { "from": "TXD", "to": "arduino:2" },
+      { "from": "RXD", "to": "arduino:3" }
+    ]
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": { "f0": "csq", "i0": "enabled" }
+  },
+  "ui": { "svg": "./sim800l.svg", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 88, "h": 58 }
+}

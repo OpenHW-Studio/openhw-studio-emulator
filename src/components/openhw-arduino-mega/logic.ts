@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class MegaLogic extends BaseComponent {
     private txTimeout: any = null;
@@ -32,7 +33,36 @@ export class MegaLogic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (clear pending LED timers + restore initial state).
+    reset(): void {
+        if (this.txTimeout) {
+            clearTimeout(this.txTimeout);
+            this.txTimeout = null;
+        }
+        if (this.rxTimeout) {
+            clearTimeout(this.rxTimeout);
+            this.rxTimeout = null;
+        }
+        super.reset();
+        this.state = {
+            txActive: false,
+            rxActive: false,
+        };
+    }
+
+    destroy(): void {
+        if (this.txTimeout) {
+            clearTimeout(this.txTimeout);
+            this.txTimeout = null;
+        }
+        if (this.rxTimeout) {
+            clearTimeout(this.rxTimeout);
+            this.rxTimeout = null;
+        }
+        super.destroy();
+    }
+
+    update(_timeOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any): void {
         // Handled by generic avr8js
     }
 

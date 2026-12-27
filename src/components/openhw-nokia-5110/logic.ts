@@ -29,6 +29,16 @@ export class Nokia5110Logic extends SPIProtocol {
         this.state = { ...this.state, fbStr: '' };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Framebuffer cleared to the constructor blank; fbStr shape preserved.
+    reset(): void {
+        super.reset();
+        this.fb.fill(0);
+        this.x = 0;
+        this.y = 0;
+        this.state = { ...this.state, fbStr: '' };
+    }
+
     getCSPinName(): string { return 'SCE'; }
 
     onCSAssert(): void {

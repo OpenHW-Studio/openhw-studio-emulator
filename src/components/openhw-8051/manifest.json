@@ -1,5 +1,7 @@
 {
   "type": "openhw-8051",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Intel 8051",
   "group": "Boards",
   "description": "Intel 8051 MCS-51 microcontroller board (SBUF console, timers, SFRs). Assembly in the editor, assembled in-WASM.",

@@ -1,5 +1,7 @@
 {
     "type": "openhw-photoresistor",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Photoresistor (LDR)",
     "description": "Light-dependent resistor. Resistance decreases with increasing light intensity.",
     "group": "Sensors",

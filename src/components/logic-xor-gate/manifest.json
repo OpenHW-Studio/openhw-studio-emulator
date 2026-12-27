@@ -1,5 +1,7 @@
 {
     "type": "logic-xor-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "XOR Gate",
     "description": "Logical XOR gate. Outputs high when exactly one input is high.",
     "group": "Logic",

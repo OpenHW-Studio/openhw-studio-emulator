@@ -1,5 +1,7 @@
 {
   "type": "openhw-pico-2-w",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi Pico 2 W",
   "description": "RP2350 Pico 2 W board. GPIO/UART/I2C/SPI/PWM/ADC in simulation; wireless networking removed pending engine reimplementation.",
   "group": "Boards",

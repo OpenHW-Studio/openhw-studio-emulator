@@ -1,5 +1,7 @@
 {
   "type": "openhw-pushbutton",
+  "apiVersion": 1,
+  "capabilities": ["analog", "gpio"],
   "label": "Push Button",
   "description": "Momentary tactile push button.",
   "group": "Basic",

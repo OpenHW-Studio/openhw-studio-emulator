@@ -1,5 +1,7 @@
 {
   "type": "openhw-esp32",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ESP32",
   "description": "ESP32 Development Board",
   "group": "Boards",

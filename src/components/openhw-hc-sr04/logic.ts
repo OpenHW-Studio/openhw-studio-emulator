@@ -1,10 +1,32 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 import { PulseProtocol } from '../../protocol-handlers/index';
 
 export class HCSR04Logic extends PulseProtocol {
     private isEchoing = false;
-    private _simCpu?: any;
+
+    private lastActiveCycle = -1;
+    private lastUpdateCycleHC = 0;
+    private lastSeenTriggerCount = 0;
+
+    /** Runner fine-slicing gate (STM32F1): true from TRIG acceptance
+     *  until ~30ms after the echo completes, so the runner slices
+     *  ticks to µs granularity and the scheduled ECHO edges land
+     *  inside the guest's pulseIn window instead of at coarse batch
+     *  boundaries. The post-echo margin covers pulseIn settle and
+     *  the guest's next trigger pulse. */
+    public isTransactionActive(): boolean {
+        if (this.isEchoing) return true;
+        if (this.lastActiveCycle < 0) return false;
+        let perUs = 16;
+        try {
+            const v = Number((this as any)._boardCyclesPerUs?.());
+            if (Number.isFinite(v) && v > 0) perUs = v;
+        } catch { /* keep default */ }
+        return this.lastUpdateCycleHC - this.lastActiveCycle < 30000 * perUs;
+    }
+
     private isUpdating: boolean = false;
     public echoOutputVoltage: number = 0.0;
     /** Telemetry counters: accepted TRIG pulses vs echoes started. A gap
@@ -71,7 +93,7 @@ export class HCSR04Logic extends PulseProtocol {
         (this as any)._lastDrivenVoltage = voltage;
         if (!this.pins['ECHO']) this.pins['ECHO'] = { voltage: 0, mode: 'OUTPUT' };
         this.pins['ECHO'].voltage = voltage;
-        try { this.setPinVoltage('ECHO', voltage); } catch (_) {}
+        try { this.setPin('ECHO', voltage); } catch (_) {}
     }
 
     private driveEcho(voltage: number) {
@@ -87,11 +109,11 @@ export class HCSR04Logic extends PulseProtocol {
             this._setVoltageInternal(voltage);
             const isHigh = voltage > 1.8;
             try {
-                const nowC = Number((this as any)._boardCyclesNow?.()) || 0;
+                const nowC = this.ctxNowCycles() ?? 0;
                 if (isHigh) {
                     this.echoRiseCycle = nowC;
                 } else if (this.echoRiseCycle >= 0) {
-                    const perUs = Number((this as any)._boardCyclesPerUs?.()) || 16;
+                    const perUs = this.ctxCyclesPerUs() ?? 16;
                     this.lastEchoWidthsUs.push(Number(((nowC - this.echoRiseCycle) / perUs).toFixed(1)));
                     if (this.lastEchoWidthsUs.length > 10) this.lastEchoWidthsUs.shift();
                     this.echoRiseCycle = -1;
@@ -101,8 +123,8 @@ export class HCSR04Logic extends PulseProtocol {
             // Board drive via the bus service when available (plan §5.3);
             // legacy AVR-only fast path otherwise.
             const boardPin = this.getConnectedBoardPin();
-            if (boardPin && typeof (this as any)._driveBoardPin === 'function') {
-                (this as any)._driveBoardPin(boardPin, isHigh);
+            if (boardPin && this.ctxDrivePin(boardPin, isHigh)) {
+                // driven via ComponentContext or _driveBoardPin
             } else if (boardPin && typeof (this as any)._setAvrPinDirect === 'function') {
                 (this as any)._setAvrPinDirect(boardPin, isHigh);
             }
@@ -126,7 +148,11 @@ export class HCSR04Logic extends PulseProtocol {
         // pulse still HAPPENED — only its width is unknown — so accept it
         // and let startEcho() use the component's own distance. Boards
         // with cycle-accurate stamps (AVR) keep the >= 8 us noise floor.
-        if (pinId === 'TRIG' && isHighPulse && (durationUs >= 8 || durationUs === 0)) {
+        // >= 5 (not 8): runner fan-out stamps are slice-quantized on
+        // STM32F1 (512-instr slices ≈ 7µs), so a true 10µs trigger
+        // measures 0 / ~7.1 / ~14.2µs depending on slice phase — the
+        // 7.1 case must accept or every second trigger is dropped.
+        if (pinId === 'TRIG' && isHighPulse && (durationUs >= 5 || durationUs === 0)) {
             this.triggerCount++;
             this.startEcho();
         }
@@ -156,23 +182,14 @@ export class HCSR04Logic extends PulseProtocol {
         // This gives the Arduino CPU enough time to hit the pulseIn() instruction.
         // Runner-agnostic clock service first (plan §5.3); legacy AVR clock
         // fallback; non-AVR pulse fallback last. Identical timing either way.
-        const sched = (this as any)._scheduleBoardCycles;
-        if (typeof sched === 'function') {
-            // Board steps per microsecond from the runner (AVR 16, ESP32
-            // measured); hard-coding 16 made every non-AVR echo window
-            // ~6x short (25 cm read back as 4.2 cm on ESP32).
-            let perUs = 16;
-            try {
-                const v = Number((this as any)._boardCyclesPerUs?.());
-                if (Number.isFinite(v) && v > 0) perUs = v;
-            } catch (_) { /* keep 16 */ }
-            sched(() => {
-                this.driveEcho(5.0); // Start pulse
-                sched(() => {
-                    this.driveEcho(0.0); // End pulse
-                    this.isEchoing = false;
-                }, echoDurationUs * perUs);
-            }, 200 * perUs); // ~200us of sonic burst
+        const perUs = this.ctxCyclesPerUs() ?? 16;
+        if (this.ctxScheduleCycles(200 * perUs, () => {
+            this.driveEcho(5.0); // Start pulse
+            this.ctxScheduleCycles(echoDurationUs * perUs, () => {
+                this.driveEcho(0.0); // End pulse
+                this.isEchoing = false;
+            });
+        })) {
             return;
         }
         const cpu = (this as any)._simCpu;
@@ -191,8 +208,47 @@ export class HCSR04Logic extends PulseProtocol {
         }
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.isEchoing = false;
+        this.lastActiveCycle = -1;
+        this.lastUpdateCycleHC = 0;
+        this.lastSeenTriggerCount = 0;
+        this.isUpdating = false;
+        this.triggerCount = 0;
+        this.echoCount = 0;
+        this.lastEchoWidthsUs = [];
+        this.echoRiseCycle = -1;
+        this.echoOutputVoltage = 0.0;
+        (this as any)._lastDrivenVoltage = 0.0;
+        this.state = {
+            lastPulseDurationUs: 0, lastPulsePin: null,
+            distance: parseFloat(this.attrs.distance || '100'),
+        };
+        this._setVoltageInternal(0.0);
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(cpuCycles, wires, instances);
+        this.lastUpdateCycleHC = Number(cpuCycles) || 0;
+        if (this.triggerCount !== this.lastSeenTriggerCount) {
+            this.lastSeenTriggerCount = this.triggerCount;
+            this.lastActiveCycle = this.lastUpdateCycleHC;
+        }
+        if (this.isEchoing) this.lastActiveCycle = this.lastUpdateCycleHC;
     }
 
     onCustomTelemetry() {

@@ -1,5 +1,7 @@
 {
   "type": "openhw-text",
+  "apiVersion": 1,
+  "capabilities": [],
   "group": "Misc",
   "author": "OpenHW Studio",
   "version": "1.0.0",

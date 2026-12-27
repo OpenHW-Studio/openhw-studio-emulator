@@ -6,6 +6,12 @@ export class SlideSwitchLogic extends BaseComponent {
         this.state = { value: manifest.attrs?.value || "" };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { value: this.manifest?.attrs?.value || "" };
+    }
+
     getMnaPins() { return ['1', '2', '3']; }
 
     getMnaStamps() {

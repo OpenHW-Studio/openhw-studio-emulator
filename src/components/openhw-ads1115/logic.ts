@@ -1,4 +1,5 @@
 import { I2CProtocol } from '../../protocol-handlers/i2c-device';
+import type { StepContext } from '../../core/types';
 import { cyclesToUs, disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-drive';
 
 // ADS1115 — 16-bit, 4-channel delta-sigma ADC on I2C.
@@ -18,6 +19,9 @@ const MUX_SINGLE = [0x4000, 0x5000, 0x6000, 0x7000];
 const MUX_DIFF = [0x0000, 0x1000, 0x2000, 0x3000];
 
 export class ADS1115Logic extends I2CProtocol {
+    // 16-bit registers: mirror must address by register, not byte stream.
+    override i2cMirrorMode = 'reg' as const;
+    override i2cRegStride = 2;
     private config = 0x8583; // OS=1, MUX AIN0/AIN1, PGA ±2.048V, 128 SPS, continuous-off
     private loThresh = 0x8000;
     private hiThresh = 0x7fff;
@@ -127,7 +131,31 @@ export class ADS1115Logic extends I2CProtocol {
         if (event?.type === 'voltage-change') this.onEvent({ ...event, channel: event.pin ? Number(String(event.pin).replace(/\D/g, '')) : event.channel });
     }
 
-    update(cpuCycles: number): void {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.ain = [0, 1, 2, 3].map((i) => numericAttr(this.manifest?.attrs?.[`ain${i}`], 0));
+        this.config = (0x8583 & ~(0x7 << 9)) | ((numericAttr(this.manifest?.attrs?.gain, 2) & 7) << 9);
+        const rate = RATE_SPS.indexOf(numericAttr(this.manifest?.attrs?.dataRate, 128));
+        if (rate >= 0) this.config = (this.config & ~(7 << 5)) | (rate << 5);
+        this.loThresh = 0x8000;
+        this.hiThresh = 0x7fff;
+        this.result = 0;
+        this.voltage = 0;
+        this.converting = false;
+        this.convertStartCycles = 0;
+        this.lastCycles = 0;
+        this.alert = false;
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            channel: 'AIN0-AIN1', code: 0, voltage: 0, converting: false, alert: false,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         this.lastCycles = cpuCycles;
         this.voltage = this.inputVoltage();
         if (!this.converting) return;

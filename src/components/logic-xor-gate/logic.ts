@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class XorGateLogic extends BaseComponent {
     constructor(id: string, manifest: any) {
@@ -6,7 +7,25 @@ export class XorGateLogic extends BaseComponent {
         this.state = { input1High: false, input2High: false, outputHigh: false };
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { input1High: false, input2High: false, outputHigh: false };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         const input1High = this.getPinVoltage('IN1') >= 2.5;
@@ -22,7 +41,7 @@ export class XorGateLogic extends BaseComponent {
 
         const outVoltage = outputHigh ? 5.0 : 0.0;
         if (!this.pins['OUT']) this.pins['OUT'] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins['OUT'].voltage = outVoltage;
+        this.setPin('OUT', outVoltage);
         const outPinKey = `${this.id}:OUT`;
         const visited = new Set<string>();
         visited.add(outPinKey);

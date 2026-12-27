@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32f4",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "STM32F4 Discovery",
   "group": "Boards",
   "description": "STM32F407VGT6 ARM Cortex-M4 Discovery Board",

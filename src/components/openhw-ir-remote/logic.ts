@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 const NEC_CMD_MAP: Record<string, number> = {
     'Power': 162,
@@ -30,6 +31,15 @@ export class IRRemoteLogic extends BaseComponent {
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
+        this.state = { lastCommand: 'None' };
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.transmissionQueue = [];
+        this.isTransmitting = false;
+        this.lastUpdateCycle = 0;
         this.state = { lastCommand: 'None' };
     }
 
@@ -87,8 +97,9 @@ export class IRRemoteLogic extends BaseComponent {
         this.transmissionQueue.push({ cycle: currentCycles, voltage: 5 });
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
-        super.update(cpuCycles, wires, instances);
+    update(cpuCyclesOrCtx: number | StepContext, wires?: any[], instances?: BaseComponent[]) {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        super.update(cpuCycles, wires ?? [], instances ?? []);
         this.lastUpdateCycle = cpuCycles;
 
         if (!this.isTransmitting && this.transmissionQueue.length === 0) {

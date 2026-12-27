@@ -1,5 +1,7 @@
 {
   "type": "openhw-ntc-thermistor",
+  "apiVersion": 1,
+  "capabilities": ["analog", "gpio"],
   "label": "NTC Thermistor Module",
   "group": "Sensors",
   "description": "An analog and digital temperature sensor module using an NTC thermistor and an LM393 comparator.",

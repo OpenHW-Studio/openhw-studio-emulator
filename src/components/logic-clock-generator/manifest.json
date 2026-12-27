@@ -1,5 +1,7 @@
 {
     "type": "logic-clock-generator",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Clock",
     "description": "Adjustable Clock Generator. Outputs a continuous square wave.",
     "group": "Logic",

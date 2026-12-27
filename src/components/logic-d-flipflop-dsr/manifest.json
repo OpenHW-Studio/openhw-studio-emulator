@@ -1,5 +1,7 @@
 {
     "type": "logic-d-flipflop-dsr",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "D Flip-Flop (Set/Reset)",
     "description": "Edge-triggered D Flip-Flop with active-HIGH asynchronous Set and Reset.",
     "group": "Logic",

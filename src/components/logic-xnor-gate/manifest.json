@@ -1,5 +1,7 @@
 {
     "type": "logic-xnor-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "XNOR Gate",
     "description": "Logical XNOR gate. Outputs high when both inputs are equal.",
     "group": "Logic",

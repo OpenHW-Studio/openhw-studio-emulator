@@ -1,5 +1,7 @@
 {
     "type": "openhw-battery",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "label": "Li-ion Battery",
     "description": "3.7V rechargeable Lithium-ion battery. Simulates real-time discharge and voltage curves.",
     "group": "Power",

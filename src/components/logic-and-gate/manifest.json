@@ -1,5 +1,7 @@
 {
     "type": "logic-and-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "AND Gate",
     "description": "Logical AND gate. Outputs high only when both inputs are high.",
     "group": "Logic",

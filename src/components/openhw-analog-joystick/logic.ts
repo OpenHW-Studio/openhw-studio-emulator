@@ -1,11 +1,27 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class JoystickLogic extends BaseComponent {
+const clamp01 = (v: number, fallback: number): number => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(0, Math.min(1, n));
+};
+
+export class JoystickLogic extends BaseComponent implements AnalogDevice {
+    private _analogSolver: AnalogSolverLike | null = null;
+    private _analogElements: { xTop: string | null; xWiper: string | null; yTop: string | null; yWiper: string | null; sw: string | null } = {
+        xTop: null, xWiper: null, yTop: null, yWiper: null, sw: null,
+    };
     constructor(id: string, manifest: any) {
         super(id, manifest);
-        // Default to center (0.5, 0.5) and not pressed
-        this.state = { x: 0.5, y: 0.5, pressed: false };
+        // Position from attrs when placed programmatically (x/y are
+        // wiper fractions 0..1); default centre (0.5, 0.5), not pressed.
+        this.state = {
+            x: clamp01(manifest?.attrs?.x, 0.5),
+            y: clamp01(manifest?.attrs?.y, 0.5),
+            pressed: false,
+        };
     }
 
     getMnaPins() {
@@ -34,6 +50,61 @@ export class JoystickLogic extends BaseComponent {
         stamps.push({ pins: ['GND', 'VRY'], g: 1 / yR2 });
 
         return stamps;
+    }
+
+    // Solver stamps (additive; getMnaStamps()/update() above unchanged):
+    // each axis is a 10 kΩ potentiometer modelled as two R stamps sharing
+    // the wiper fraction — VCC→wiper = 10000·(1−w), wiper→GND =
+    // 10000·w, clamped to ≥0.1 Ω exactly as getMnaStamps() does. Nodes
+    // use the manifest pin names (HORZ = X wiper, VERT = Y wiper, SEL =
+    // switch), plus an SW stamp for the push switch (value 1 = pressed).
+    private axisResistances(w: number): [number, number] {
+        return [Math.max(0.1, 10000 * (1 - w)), Math.max(0.1, 10000 * w)];
+    }
+
+    stamp(solver: AnalogSolverLike): void {
+        this._analogSolver = solver;
+        const [xTop, xWiper] = this.axisResistances(this.state.x);
+        const [yTop, yWiper] = this.axisResistances(this.state.y);
+        this._analogElements.xTop = solver.add(
+            'R', `${this.id}_RX_TOP`, `${this.id}:VCC`, `${this.id}:HORZ`, xTop);
+        this._analogElements.xWiper = solver.add(
+            'R', `${this.id}_RX_WIPER`, `${this.id}:HORZ`, `${this.id}:GND`, xWiper);
+        this._analogElements.yTop = solver.add(
+            'R', `${this.id}_RY_TOP`, `${this.id}:VCC`, `${this.id}:VERT`, yTop);
+        this._analogElements.yWiper = solver.add(
+            'R', `${this.id}_RY_WIPER`, `${this.id}:VERT`, `${this.id}:GND`, yWiper);
+        this._analogElements.sw = solver.add(
+            'SW', `${this.id}_SW`, `${this.id}:SEL`, `${this.id}:GND`, this.state.pressed ? 1 : 0);
+    }
+
+    onParamsChanged(params: Readonly<Record<string, number>>): void {
+        // `wiper` is accepted as an alias for the X (HORZ) axis fraction.
+        const x = params.x ?? params.wiper;
+        const y = params.y;
+        if (x !== undefined && Number.isFinite(x)) this.state.x = clamp01(x, this.state.x);
+        if (y !== undefined && Number.isFinite(y)) this.state.y = clamp01(y, this.state.y);
+        const pressed = params.pressed;
+        if (pressed !== undefined && Number.isFinite(pressed)) {
+            this.state.pressed = pressed !== 0;
+        }
+        if (!this._analogSolver) return;
+        const set = (key: string | null, value: number): void => {
+            if (key) this._analogSolver!.set(key, value);
+        };
+        if (x !== undefined && Number.isFinite(x)) {
+            const [xTop, xWiper] = this.axisResistances(this.state.x);
+            set(this._analogElements.xTop, xTop);
+            set(this._analogElements.xWiper, xWiper);
+        }
+        if (y !== undefined && Number.isFinite(y)) {
+            const [yTop, yWiper] = this.axisResistances(this.state.y);
+            set(this._analogElements.yTop, yTop);
+            set(this._analogElements.yWiper, yWiper);
+        }
+        if (pressed !== undefined && Number.isFinite(pressed)) {
+            set(this._analogElements.sw, this.state.pressed ? 1 : 0);
+        }
     }
 
     onEvent(event: string | any) {

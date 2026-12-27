@@ -16,6 +16,11 @@ export { default as openhwPicoW } from './openhw-pico-w/index';
 export { default as openhwPico2W } from './openhw-pico-2-w/index';
 export { default as openhwPicoEth } from './openhw-pico-eth/index';
 export { default as openhwPico2Eth } from './openhw-pico-2-eth/index';
+export { default as openhwPicoW6300 } from './openhw-pico-w6300/index';
+export { default as openhwPico2W6300 } from './openhw-pico-2-w6300/index';
+// RP2354B (Clintech Pico class) — bare board, no radio/ethernet sub-components;
+// frontend pico-runner selects RP2354B silicon via pico-emu chip=4. UI-only shell.
+export { default as openhwPico2354b } from './openhw-pico-2354b/index';
 export { default as openhwEsp32 } from './ESP32/index';
 export { default as openhwEsp32Sc } from './ESP32SC/index';
 // ESP32-S3 / C3 / C6 board shells — same esp32sim host-bridge engine as the
@@ -23,6 +28,18 @@ export { default as openhwEsp32Sc } from './ESP32SC/index';
 export { default as openhwEsp32S3 } from './ESP32S3/index';
 export { default as openhwEsp32C3 } from './ESP32C3/index';
 export { default as openhwEsp32C6 } from './ESP32C6/index';
+// ESP32-C61 / H2 / S31 / P4 / ESP-Mosaico board shells — same esp32sim
+// host-bridge engine as the C6 shell, with chip-specific boot arg, ROM and
+// pin maps. UI-only like the other board shells above.
+export { default as openhwEsp32C61 } from './ESP32C61/index';
+export { default as openhwEsp32H2 } from './ESP32H2/index';
+export { default as openhwEsp32S31 } from './ESP32S31/index';
+export { default as openhwEsp32P4 } from './ESP32P4/index';
+export { default as openhwEsp32Mosaico } from './ESP32Mosaico/index';
+// Uno R4 board shells — dual-worker RA4M1 (+ESP32-S3 modem on WiFi) engine
+// lives in the frontend uno-r4-runner; UI-only shells like ESP32C3 above.
+export { default as openhwUnoR4Minima } from './openhw-uno-r4-minima/index';
+export { default as openhwUnoR4Wifi } from './openhw-uno-r4-wifi/index';
 // Raspberry Pi 3 B+ / 4 B / 5 board shells — CPython/Pyodide peripheral
 // simulation (see the rpi-pyodide-runner in the frontend). UI-only logic.
 export { default as openhwPi3 } from './PI3/index';
@@ -174,6 +191,20 @@ export { default as openhwTB6612FNG } from './openhw-tb6612fng';
 export { default as openhwTTP223 } from './openhw-ttp223';
 export { default as openhw74HC138 } from './openhw-74hc138';
 export { default as openhwST7735 } from './openhw-st7735';
+export { default as openhwST7565 } from './openhw-st7565/index';
+export { default as openhwSTM32WB55 } from './openhw-stm32wb55/index';
+export { default as openhwFlipperZero } from './openhw-flipper-zero/index';
+// ESP-Mosaico example parts (esp-emulator parity: co5300/cst9220/bq27220/es8311/bmi270/sc101iot/mosaico_interact).
+export { default as openhwCO5300 } from './openhw-co5300/index';
+export { default as openhwCST9220 } from './openhw-cst9220/index';
+export { default as openhwBQ27220 } from './openhw-bq27220/index';
+export { default as openhwES8311 } from './openhw-es8311/index';
+export { default as openhwBMI270 } from './openhw-bmi270/index';
+export { default as openhwSC101IOT } from './openhw-sc101iot/index';
+export { default as openhwMosaicoInteract } from './openhw-mosaico-interact/index';
+export { default as openhwBQ25896 } from './openhw-bq25896/index';
+export { default as openhwST25R3916 } from './openhw-st25r3916/index';
+export { default as openhwIButton } from './openhw-ibutton/index';
 export { driveLogicPin, cyclesToUs, numericAttr, disconnectedPins, issue } from './bridge-drive';
     // Removed duplicate export
 export { FullCircuitValidator, analyzeCodeHardwareSync, ProtocolAnalyzer, runUnifiedValidation } from '../circuit-validation/index.js';

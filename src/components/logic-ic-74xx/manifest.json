@@ -1,5 +1,7 @@
 {
     "type": "logic-ic-74xx",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "Logic IC",
     "description": "Universal 74xx series logic IC. Supports 7400, 7402, 7404, 7407, 7408, 7432, 7486, 74266.",
     "group": "Logic",
