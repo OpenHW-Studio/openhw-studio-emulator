@@ -11,19 +11,23 @@ const PHASE_MAP = [
 export class A4988Logic extends BaseComponent {
     private stepPos = 0;
     private stepPinLast = false;
+    private isUpdating = false;
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = { active: false };
-        if (this.pins['1A']) this.pins['1A'].mode = 'OUTPUT';
-        if (this.pins['1B']) this.pins['1B'].mode = 'OUTPUT';
-        if (this.pins['2A']) this.pins['2A'].mode = 'OUTPUT';
-        if (this.pins['2B']) this.pins['2B'].mode = 'OUTPUT';
+        for (const p of ['1A', '1B', '2A', '2B']) {
+            if (!this.pins[p]) this.pins[p] = { voltage: 0, mode: 'OUTPUT' };
+            else this.pins[p].mode = 'OUTPUT';
+        }
     }
 
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number) {
+        if (this.isUpdating) return;
         if (pinId === 'STEP') {
-            if (isHigh && !this.stepPinLast) { // Rising edge
+            const wasHigh = this.stepPinLast;
+            this.stepPinLast = isHigh;
+            if (isHigh && !wasHigh) { // Rising edge
                 // Check Enable (Active LOW)
                 const enabled = this.getPinVoltage('ENABLE') < 2.5;
                 // Sleep & Reset (Active LOW, meaning must be HIGH to operate)
@@ -37,7 +41,6 @@ export class A4988Logic extends BaseComponent {
                     this.updateOutputs();
                 }
             }
-            this.stepPinLast = isHigh;
         }
 
         if (pinId === 'ENABLE' || pinId === 'SLEEP' || pinId === 'RESET') {
@@ -46,26 +49,54 @@ export class A4988Logic extends BaseComponent {
     }
 
     private updateOutputs() {
-        const enabled = this.getPinVoltage('ENABLE') < 2.5;
-        const asleep = this.getPinVoltage('SLEEP') < 2.5;
-        const reset = this.getPinVoltage('RESET') < 2.5;
+        if (this.isUpdating) return;
+        this.isUpdating = true;
+        try {
+            const enabled = this.getPinVoltage('ENABLE') < 2.5;
+            const asleep = this.getPinVoltage('SLEEP') < 2.5;
+            const reset = this.getPinVoltage('RESET') < 2.5;
 
-        // If disabled, reset, or asleep, coils are off (freewheeling)
-        if (asleep || reset || !enabled) {
-            this.setPinVoltage('1A', 0);
-            this.setPinVoltage('1B', 0);
-            this.setPinVoltage('2A', 0);
-            this.setPinVoltage('2B', 0);
-            this.state.active = false;
-        } else {
-            const phase = PHASE_MAP[this.stepPos];
-            this.setPinVoltage('1A', phase['1A'] ? 5 : 0);
-            this.setPinVoltage('1B', phase['1B'] ? 5 : 0);
-            this.setPinVoltage('2A', phase['2A'] ? 5 : 0);
-            this.setPinVoltage('2B', phase['2B'] ? 5 : 0);
-            this.state.active = true;
+            // If disabled, reset, or asleep, coils are off (freewheeling)
+            if (asleep || reset || !enabled) {
+                this.setPinVoltage('1A', 0);
+                this.setPinVoltage('1B', 0);
+                this.setPinVoltage('2A', 0);
+                this.setPinVoltage('2B', 0);
+                this.state.active = false;
+            } else {
+                const phase = PHASE_MAP[this.stepPos];
+                this.setPinVoltage('1A', phase['1A'] ? 5 : 0);
+                this.setPinVoltage('1B', phase['1B'] ? 5 : 0);
+                this.setPinVoltage('2A', phase['2A'] ? 5 : 0);
+                this.setPinVoltage('2B', phase['2B'] ? 5 : 0);
+                this.state.active = true;
+            }
+            this.stateChanged = true;
+            this.propagateOutputsToStepper();
+        } finally {
+            this.isUpdating = false;
         }
-        this.stateChanged = true;
+    }
+
+    private propagateOutputsToStepper() {
+        const runner = (this as any)._simCpu?._avrRunner;
+        if (!runner?.currentWires || !runner?.instances) return;
+        const cycles = (this as any)._simCpu?.cycles ?? 0;
+        for (const outPin of ['1A', '1B', '2A', '2B']) {
+            const v = this.getPinVoltage(outPin);
+            const srcEndpoint = `${this.id}:${outPin}`;
+            for (const w of runner.currentWires) {
+                const target = w.from === srcEndpoint ? w.to : (w.to === srcEndpoint ? w.from : null);
+                if (!target) continue;
+                const [tId, tPin] = target.split(':');
+                const tInst = runner.instances.get ? runner.instances.get(tId) : null;
+                if (tInst && tId !== this.id) {
+                    if (!tInst.pins[tPin]) tInst.pins[tPin] = { voltage: 0, mode: 'INPUT' };
+                    tInst.setPinVoltage(tPin, v);
+                    tInst.onPinStateChange(tPin, v > 1.8, cycles);
+                }
+            }
+        }
     }
 
     // 12.4 v2: numeric UI state for SAB slot {i0: active} (via getSyncState snapshot).

@@ -19,9 +19,10 @@ const RemoteButton = ({ cx, cy, r=16, fill, stroke, textColor, text, icon, onCli
     return (
         <g 
             transform={`translate(${cx}, ${cy}) ${pressed ? 'scale(0.95)' : ''}`} 
-            style={{cursor: 'pointer'}}
-            onClick={() => onClick(buttonName)}
-            onMouseDown={(e) => e.preventDefault()}
+            style={{cursor: 'pointer', pointerEvents: 'auto'}}
+            onClick={(e) => { e.stopPropagation(); onClick(buttonName); }}
+            onPointerDown={(e) => { e.stopPropagation(); }}
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
         >
             <circle cx="0" cy="0" r={r} fill={fill} stroke={stroke} strokeWidth="1" />
             {text && (
@@ -34,12 +35,15 @@ const RemoteButton = ({ cx, cy, r=16, fill, stroke, textColor, text, icon, onCli
     );
 };
 
-export const IRRemoteUI = ({ state, onEvent }) => {
-    const handlePress = (btnName) => {
-        onEvent({ type: 'button_press', button: btnName });
+export const IRRemoteUI = ({ state = {}, attrs = {}, onEvent, onInteract }: any) => {
+    const handlePress = (btnName: string) => {
+        const emit = onEvent || onInteract || attrs?.onInteract;
+        if (typeof emit === 'function') {
+            emit({ type: 'button_press', button: btnName });
+        }
     };
 
-    const isPressed = (btnName) => state.lastCommand === btnName; // Simple visualization, it won't unpress automatically, but good enough for click effect
+    const isPressed = (btnName: string) => state?.lastCommand === btnName;
 
     // Helpers for icons
     const PowerIcon = <path d="M-4,-4 A 6 6 0 1 0 4,-4 M0,-7 L0,1" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" />;
