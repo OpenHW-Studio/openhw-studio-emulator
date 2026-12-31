@@ -1,4 +1,5 @@
 import { I2CProtocol } from '../../protocol-handlers/i2c-device';
+import type { StepContext } from '../../core/types';
 import { cyclesToUs, disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-drive';
 
 // DS3231 — I2C real-time clock with BCD time/date registers, square-wave
@@ -58,6 +59,11 @@ export class DS3231Logic extends I2CProtocol {
     }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
+        // Repeated-start register-pointer writes arrive with no data; on
+        // real hardware they only set the pointer. Without this guard the
+        // pointer write re-ran the register write with value 0 (e.g. a
+        // seconds read reset the clock to :00).
+        if (!data.length) return;
         const value = data[0] & 0xff;
         if (reg === 0x00) this.halted = (value & 0x80) !== 0;
         if (reg >= 0x00 && reg <= 0x06) {
@@ -95,7 +101,27 @@ export class DS3231Logic extends I2CProtocol {
         this.setState({ epoch: this.epoch, time: this.timeString(), date: this.dateString(), temperature: this.tempC });
     }
 
-    update(cpuCycles: number): void {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.epoch = Math.floor(numericAttr(this.manifest?.attrs?.epoch, 1767225600));
+        this.tempC = numericAttr(this.manifest?.attrs?.temperature, 23.5);
+        this.subSecondUs = 0;
+        this.control = 0x08;
+        this.status = 0x00;
+        this.sqwHigh = false;
+        this.lastCycles = 0;
+        this.halted = false;
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            epoch: this.epoch, time: this.timeString(), sqw: false, temperature: this.tempC,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         const delta = cyclesToUs(this as any, cpuCycles - this.lastCycles);
         this.lastCycles = cpuCycles;
         if (delta <= 0 || delta > 60_000_000 || this.halted) return;

@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 // HP4067 / CD74HC4067 16-channel analog multiplexer.
 //
@@ -25,6 +26,29 @@ export class HP4067Logic extends BaseComponent {
             enabled: false,
             sigVoltage: 0,
         };
+    }
+
+    // Synchronous recompute on select/enable edges: the tick-driven
+    // update() can lag a guest chunk that selects and samples within
+    // one tick budget (crowded circuits read the stale channel).
+    // Own-pin voltages are current here because the runner writes
+    // them (visitNode setPinVoltage) before onPinStateChange.
+    onPinStateChange(pinId: string, isHigh: boolean, cycles: number): void {
+        super.onPinStateChange(pinId, isHigh, cycles);
+        if (!/^(S[0-3]|EN)$/.test(pinId)) return;
+        const channel = this.readSelect('S0')
+            | (this.readSelect('S1') << 1)
+            | (this.readSelect('S2') << 2)
+            | (this.readSelect('S3') << 3);
+        const enabled = this.getPinVoltage('EN') < 1.65;
+        const volts = enabled ? this.getPinVoltage(`C${channel}`) : 0;
+        this.activeChannel = channel;
+        this.enabled = enabled;
+        this.sigVoltage = volts;
+        if (!this.pins['SIG']) this.pins['SIG'] = { voltage: 0, mode: 'OUTPUT' };
+        this.setPin('SIG', volts);
+        this.state = { ...this.state, activeChannel: channel, enabled, sigVoltage: Number(volts.toFixed(3)) };
+        this.stateChanged = true;
     }
 
     private readSelect(pinId: string): number {
@@ -63,7 +87,28 @@ export class HP4067Logic extends BaseComponent {
         return own;
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.activeChannel = 0;
+        this.enabled = false;
+        this.sigVoltage = 0;
+        this.state = { ...this.state, activeChannel: 0, enabled: false, sigVoltage: 0 };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? cpuCyclesOrCtx as StepContext : null;
+        const cpuCycles = ctx ? ctx.cycles : (cpuCyclesOrCtx as number);
+        let currentWires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) currentWires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            currentWires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) currentWires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const allComponentsInstances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(cpuCycles, currentWires, allComponentsInstances);
 
         const channel = this.readSelect('S0')
@@ -75,7 +120,6 @@ export class HP4067Logic extends BaseComponent {
         const volts = enabled
             ? this.channelVoltage(channel, currentWires, allComponentsInstances)
             : 0;
-
         if (this.activeChannel !== channel || this.enabled !== enabled
             || Math.abs(this.sigVoltage - volts) > 0.01) {
             this.activeChannel = channel;
@@ -91,7 +135,7 @@ export class HP4067Logic extends BaseComponent {
         }
 
         if (!this.pins['SIG']) this.pins['SIG'] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins['SIG'].voltage = volts;
+        this.setPin('SIG', volts);
     }
 
     getPinVoltage(pinId: string): number {

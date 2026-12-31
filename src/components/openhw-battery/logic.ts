@@ -1,7 +1,15 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class BatteryLogic extends BaseComponent {
+// Solver-path series resistance (Ω): the legacy update() model has no
+// internal resistance — this ESR only exists so the V stamp is not an
+// ideal short across the load. Not used by update().
+const BATTERY_SERIES_OHMS = 0.1;
+
+export class BatteryLogic extends BaseComponent implements AnalogDevice {
+    private _analogSolver: AnalogSolverLike | null = null;
+    private _analogSourceElement: string | null = null;
     // Sim-time discharge: dt derives from cpuCycles (16M cycles = 1 sim-s).
     lastUpdate = Date.now(); // legacy wall seed (pre-first-tick only)
     private lastUpdateCycles: number | null = null;
@@ -133,6 +141,39 @@ export class BatteryLogic extends BaseComponent {
 
         this.setPinVoltage('VCC', currentVoltage);
         this.setPinVoltage('GND', 0.0);
+    }
+
+    // Solver stamp (additive; update() above is unchanged): ideal V
+    // source from the internal `${id}:__src` node to the GND pin node,
+    // in series with BATTERY_SERIES_OHMS between the VCC pin node and
+    // __src. Source value is state.voltage (nominalVoltage attr at
+    // construction, then update()'s discharge-curve value).
+    stamp(solver: AnalogSolverLike): void {
+        this._analogSolver = solver;
+        const volts = Number(this.state.voltage);
+        this._analogSourceElement = solver.add(
+            'V', `${this.id}_V`, `${this.id}:__src`, `${this.id}:GND`,
+            Number.isFinite(volts) ? volts : 3.7);
+        solver.add('R', `${this.id}_R_SERIES`, `${this.id}:VCC`, `${this.id}:__src`,
+            BATTERY_SERIES_OHMS);
+    }
+
+    onParamsChanged(params: Readonly<Record<string, number>>): void {
+        let volts: number | undefined;
+        if (params.voltage !== undefined && Number.isFinite(params.voltage)) {
+            volts = params.voltage;
+        } else if (params.chargeMah !== undefined && Number.isFinite(params.chargeMah)) {
+            // Existing discharge curve from update(): 3.2 V + 1.0·(charge/capacity).
+            const capacity = Number(this.state.capacity);
+            volts = params.chargeMah <= 0 || !(capacity > 0)
+                ? 0
+                : 3.2 + (params.chargeMah / capacity) * 1.0;
+        }
+        if (volts === undefined) return;
+        this.state.voltage = volts;
+        if (this._analogSolver && this._analogSourceElement) {
+            this._analogSolver.set(this._analogSourceElement, volts);
+        }
     }
 
     onCustomTelemetry() {

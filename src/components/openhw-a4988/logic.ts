@@ -10,12 +10,27 @@ const PHASE_MAP = [
 
 export class A4988Logic extends BaseComponent {
     private stepPos = 0;
+    private stepCount = 0;
     private stepPinLast = false;
     private isUpdating = false;
 
     constructor(id: string, manifest: any) {
         super(id, manifest);
-        this.state = { active: false };
+        this.state = { active: false, stepCount: 0, stepPos: 0 };
+        for (const p of ['1A', '1B', '2A', '2B']) {
+            if (!this.pins[p]) this.pins[p] = { voltage: 0, mode: 'OUTPUT' };
+            else this.pins[p].mode = 'OUTPUT';
+        }
+    }
+
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.stepPos = 0;
+        this.stepCount = 0;
+        this.stepPinLast = false;
+        this.isUpdating = false;
+        this.state = { active: false, stepCount: 0, stepPos: 0 };
         for (const p of ['1A', '1B', '2A', '2B']) {
             if (!this.pins[p]) this.pins[p] = { voltage: 0, mode: 'OUTPUT' };
             else this.pins[p].mode = 'OUTPUT';
@@ -29,15 +44,16 @@ export class A4988Logic extends BaseComponent {
             this.stepPinLast = isHigh;
             if (isHigh && !wasHigh) { // Rising edge
                 // Check Enable (Active LOW)
-                const enabled = this.getPinVoltage('ENABLE') < 2.5;
+                const enabled = this.getPin('ENABLE') < 2.5;
                 // Sleep & Reset (Active LOW, meaning must be HIGH to operate)
-                const asleep = this.getPinVoltage('SLEEP') < 2.5;
-                const reset = this.getPinVoltage('RESET') < 2.5;
+                const asleep = this.getPin('SLEEP') < 2.5;
+                const reset = this.getPin('RESET') < 2.5;
 
                 // If not asleep, not reset, and enabled, process step
                 if (!asleep && !reset && enabled) {
-                    const dir = this.getPinVoltage('DIR') > 2.5 ? 1 : -1;
+                    const dir = this.getPin('DIR') > 2.5 ? 1 : -1;
                     this.stepPos = (this.stepPos + dir + 4) % 4;
+                    this.stepCount += dir;
                     this.updateOutputs();
                 }
             }
@@ -52,25 +68,27 @@ export class A4988Logic extends BaseComponent {
         if (this.isUpdating) return;
         this.isUpdating = true;
         try {
-            const enabled = this.getPinVoltage('ENABLE') < 2.5;
-            const asleep = this.getPinVoltage('SLEEP') < 2.5;
-            const reset = this.getPinVoltage('RESET') < 2.5;
+            const enabled = this.getPin('ENABLE') < 2.5;
+            const asleep = this.getPin('SLEEP') < 2.5;
+            const reset = this.getPin('RESET') < 2.5;
 
             // If disabled, reset, or asleep, coils are off (freewheeling)
             if (asleep || reset || !enabled) {
-                this.setPinVoltage('1A', 0);
-                this.setPinVoltage('1B', 0);
-                this.setPinVoltage('2A', 0);
-                this.setPinVoltage('2B', 0);
+                this.setPin('1A', 0);
+                this.setPin('1B', 0);
+                this.setPin('2A', 0);
+                this.setPin('2B', 0);
                 this.state.active = false;
             } else {
                 const phase = PHASE_MAP[this.stepPos];
-                this.setPinVoltage('1A', phase['1A'] ? 5 : 0);
-                this.setPinVoltage('1B', phase['1B'] ? 5 : 0);
-                this.setPinVoltage('2A', phase['2A'] ? 5 : 0);
-                this.setPinVoltage('2B', phase['2B'] ? 5 : 0);
+                this.setPin('1A', phase['1A'] ? 5 : 0);
+                this.setPin('1B', phase['1B'] ? 5 : 0);
+                this.setPin('2A', phase['2A'] ? 5 : 0);
+                this.setPin('2B', phase['2B'] ? 5 : 0);
                 this.state.active = true;
             }
+            this.state.stepCount = this.stepCount;
+            this.state.stepPos = this.stepPos;
             this.stateChanged = true;
             this.propagateOutputsToStepper();
         } finally {
@@ -83,7 +101,7 @@ export class A4988Logic extends BaseComponent {
         if (!runner?.currentWires || !runner?.instances) return;
         const cycles = (this as any)._simCpu?.cycles ?? 0;
         for (const outPin of ['1A', '1B', '2A', '2B']) {
-            const v = this.getPinVoltage(outPin);
+            const v = this.getPin(outPin);
             const srcEndpoint = `${this.id}:${outPin}`;
             for (const w of runner.currentWires) {
                 const target = w.from === srcEndpoint ? w.to : (w.to === srcEndpoint ? w.from : null);
@@ -92,7 +110,8 @@ export class A4988Logic extends BaseComponent {
                 const tInst = runner.instances.get ? runner.instances.get(tId) : null;
                 if (tInst && tId !== this.id) {
                     if (!tInst.pins[tPin]) tInst.pins[tPin] = { voltage: 0, mode: 'INPUT' };
-                    tInst.setPinVoltage(tPin, v);
+                    if (typeof tInst.setPin === 'function') tInst.setPin(tPin, v);
+                    else tInst.setPinVoltage(tPin, v);
                     tInst.onPinStateChange(tPin, v > 1.8, cycles);
                 }
             }

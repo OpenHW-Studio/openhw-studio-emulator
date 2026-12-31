@@ -10,6 +10,12 @@ export class UsbDeviceLogic extends BaseComponent {
         this.state = { enumState: 'detached', rxCount: 0, lastEcho: '', ...this.state };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { ...this.state, enumState: 'detached', rxCount: 0, lastEcho: '' };
+    }
+
     /** Runner host-side report: link state + cumulative echo bytes. */
     onUsbState(enumState: string, rxCount: number, lastEcho: string): void {
         try {

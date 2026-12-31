@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 // ADXL345 — 3-axis digital accelerometer
 // I2C address: 0x53 (SDO=LOW/float, default) or 0x1D (SDO=HIGH)
@@ -62,7 +63,10 @@ export class ADXL345Logic extends BaseComponent {
         };
     }
 
-    private reset() {
+    // Public override of BaseComponent.reset() (IComponent): drop `private`
+    // — TS2415 vs the new public base reset() added in Phase 3 foundation.
+    reset() {
+        super.reset();
         this.registers = {
             0x1E: 0x00, 0x1F: 0x00, 0x20: 0x00, 0x21: 0x00, 0x22: 0x00,
             0x23: 0x00, 0x24: 0x00, 0x25: 0x00, 0x26: 0x00, 0x27: 0x00,
@@ -70,6 +74,13 @@ export class ADXL345Logic extends BaseComponent {
             0x2D: 0x00, 0x2E: 0x00, 0x2F: 0x00, 0x30: 0x02, 0x31: 0x00,
         };
         this.registerPointer = 0;
+        this.accelX = parseFloat(this.manifest.attrs?.accelX ?? '0');
+        this.accelY = parseFloat(this.manifest.attrs?.accelY ?? '0');
+        this.accelZ = parseFloat(this.manifest.attrs?.accelZ ?? '1');
+        this.powered = false;
+        this.selected = false;
+        this.expectingRegister = true;
+        this.state = { powered: false, accelX: this.accelX, accelY: this.accelY, accelZ: this.accelZ };
     }
 
     onEvent(event: any) {
@@ -81,7 +92,7 @@ export class ADXL345Logic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    update(_cpuCyclesOrCtx: number | StepContext, _currentWires?: any[], _allComponentsInstances?: any) {
         const vcc = this.getPinVoltage('VCC');
         // ADXL345 typical operating range is 2.0V to 3.6V, but since it's commonly used
         // on 5V compatible breakout boards, we'll consider it powered if VCC is >= 2.0V.

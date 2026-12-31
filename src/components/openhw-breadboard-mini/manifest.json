@@ -1,5 +1,7 @@
 {
   "type": "openhw-breadboard-mini",
+  "apiVersion": 1,
+  "capabilities": [],
   "label": "Breadboard (Mini)",
   "group": "Basic",
   "w": 270,

@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { I2CProtocol } from '../../protocol-handlers/index';
 
 // BMP180 — I2C Barometric Pressure + Temperature Sensor
@@ -132,7 +133,22 @@ export class BMP180Logic extends I2CProtocol {
         });
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.temperature = parseFloat(this.manifest.attrs?.temperature ?? '25');
+        this.pressure = parseFloat(this.manifest.attrs?.pressure ?? '101325');
+        this.powered = false;
+        this.lastCmd = CMD_TEMP;
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            temperature: this.temperature, pressure: this.pressure,
+            altitude: this._altitude(this.pressure), powered: false,
+        };
+    }
+
+    update(_cpuCyclesOrCtx: number | StepContext, _wires?: any[], _instances?: any) {
         const vcc = this.getPinVoltage('VIN');
         const wasPowered = this.powered;
         this.powered = vcc >= 1.8;

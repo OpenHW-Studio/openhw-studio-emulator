@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32-bluepill",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "STM32 Blue Pill",
   "group": "Boards",
   "description": "STM32F103C8T6 ARM Cortex-M3 Development Board",

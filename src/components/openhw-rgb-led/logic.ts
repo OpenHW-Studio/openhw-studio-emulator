@@ -9,14 +9,20 @@ export class RGBLEDLogic extends BaseComponent {
         this.isAnode = manifest.attrs?.common === 'anode';
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { r: 0, g: 0, b: 0 };
+    }
+
     onPinStateChange() {
         // RGB LED calculates intensity relative to common pin
         const commonIsAnode = this.isAnode;
-        const comVolt = this.getPinVoltage('COM');
+        const comVolt = this.getPin('COM');
 
-        let vr = this.getPinVoltage('R');
-        let vg = this.getPinVoltage('G');
-        let vb = this.getPinVoltage('B');
+        let vr = this.getPin('R');
+        let vg = this.getPin('G');
+        let vb = this.getPin('B');
 
         let r = 0, g = 0, b = 0;
 

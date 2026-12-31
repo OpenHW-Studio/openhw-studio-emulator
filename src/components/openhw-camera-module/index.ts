@@ -15,6 +15,20 @@ export class CameraModuleLogic extends BaseComponent {
     };
   }
 
+  // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+  // Frame/capture counters back to constructor blanks; any harness-supplied
+  // fullFrame dropped (re-supply via onEvent 'frame' after reset).
+  reset(): void {
+    super.reset();
+    this.state = {
+      ...this.state,
+      width: Number(this.manifest?.attrs?.width ?? 64),
+      height: Number(this.manifest?.attrs?.height ?? 48),
+      frame: [], framePixels: 0, checksum: 0, captures: 0,
+    };
+    delete (this.state as any).fullFrame;
+  }
+
   /** Frame input / capture protocol: called by the runner when a guest
    * capture pulls a frame from this host model. */
   onFrame(frame: number[]): void {

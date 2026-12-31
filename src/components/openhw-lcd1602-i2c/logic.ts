@@ -2,6 +2,7 @@ import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
 import { I2CProtocol } from '../../protocol-handlers/index';
 import { HD44780Controller } from '../../protocol-handlers/hd44780-controller';
+import type { StepContext } from '../../core/types';
 
 export class Lcd1602I2CLogic extends I2CProtocol {
     private hd44780 = new HD44780Controller(2, 16);
@@ -20,6 +21,22 @@ export class Lcd1602I2CLogic extends I2CProtocol {
         this.state = { ...this.state, ...this.hd44780.getState() };
     }
 
+    // Phase 3 v1: power-on reset (HD44780Controller has no reset; a fresh
+    // controller reproduces the constructor blank lines + backlight-on).
+    // Pending debounce flush dropped, so no stale text replays after reset.
+    reset(): void {
+        super.reset();
+        this.hd44780 = new HD44780Controller(2, 16);
+        this.lastByte = 0;
+        this.pendingSync = false;
+        this.lastFlushMs = 0;
+        this.lastI2CActivityMs = 0;
+        this.lastI2CActivityCycles = 0;
+        this.simCycles = 0;
+        this.lastFlushCycles = 0;
+        this.state = { ...this.state, ...this.hd44780.getState() };
+    }
+
     onI2CByte(addr: number, value: number) {
         this.lastByte = this.hd44780.feedI2CByte(value, this.lastByte);
         if (this.hd44780.stateChanged) {
@@ -31,7 +48,9 @@ export class Lcd1602I2CLogic extends I2CProtocol {
         return true;
     }
 
-    update(cpuCycles: number, wires: any, allComponents: any) {
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any, legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         if (!this.pendingSync) return;
         this.simCycles = cpuCycles;
 

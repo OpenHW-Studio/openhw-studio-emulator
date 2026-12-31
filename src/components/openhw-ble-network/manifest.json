@@ -1,5 +1,7 @@
 {
   "type": "openhw-ble-network",
+  "apiVersion": 1,
+  "capabilities": [],
   "label": "BLE Network",
   "group": "Network",
   "description": "Shared BLE virtual air & nearby peripheral hub for all boards on the canvas.",

@@ -1,5 +1,7 @@
 {
     "type": "openhw-charger",
+    "apiVersion": 1,
+    "capabilities": ["analog"],
     "name": "TP4056 Charger",
     "label": "Li-ion Charger",
     "description": "TP4056 based Lithium-ion charging module. Detects USB power and manages battery charging.",

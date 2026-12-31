@@ -1,5 +1,7 @@
 {
   "type": "openhw-esp32sc",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "ESP32 (esp32sim classic)",
   "description": "ESP32 Development Board — esp32sim classic (Xtensa LX6) engine, for A/B against openhw-esp32",
   "group": "Boards",

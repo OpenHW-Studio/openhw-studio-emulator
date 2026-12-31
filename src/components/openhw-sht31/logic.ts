@@ -1,4 +1,5 @@
 import { I2CProtocol } from '../../protocol-handlers/i2c-device';
+import type { StepContext } from '../../core/types';
 import { cyclesToUs, disconnectedPins, driveLogicPin, issue, numericAttr } from '../bridge-drive';
 
 // SHT31 — I2C temperature + relative humidity sensor.
@@ -62,6 +63,42 @@ export class SHT31Logic extends I2CProtocol {
         ];
     }
 
+    private cmdBytes: number[] = [];
+
+    private startMeasurement(cmd: number): void {
+        this.command = cmd;
+        this.ready = false;
+        this.startCycles = this.lastCycles;
+        this.setState({ command: cmd, ready: false });
+    }
+
+    // On real hardware the conversion starts when the command bytes are
+    // clocked in. The bus layer otherwise commits the write only at STOP
+    // or at the repeated-start read drain — on runners that infer read
+    // phase from bus idleness (STM32F1) that drain happens at read time,
+    // so the measurement would only start once the read already NACKed
+    // with the not-ready frame. Start timing at byte completion; the
+    // later commit (onI2CWriteRegister) must not restart it.
+    onI2CStart(address: number, read: boolean): boolean {
+        const ack = super.onI2CStart(address, read);
+        if (ack && !read) this.cmdBytes = [];
+        return ack;
+    }
+
+    onI2CByte(address: number, data: number): boolean {
+        const r = super.onI2CByte(address, data);
+        try {
+            if (!this.state.lastReadMode) {
+                this.cmdBytes.push(data & 0xff);
+                if (this.cmdBytes.length === 2) {
+                    const cmd = ((this.cmdBytes[0] & 0xff) << 8) | (this.cmdBytes[1] & 0xff);
+                    if (DURATION_US[cmd] !== undefined) this.startMeasurement(cmd);
+                }
+            }
+        } catch { /* byte tracking never breaks the bus */ }
+        return r;
+    }
+
     onI2CWriteRegister(reg: number, data: number[]): void {
         const cmd = ((reg & 0xff) << 8) | (data[0] & 0xff);
         if (cmd === CMD_SOFT_RESET) {
@@ -71,10 +108,9 @@ export class SHT31Logic extends I2CProtocol {
             this.heater = cmd === CMD_HEATER_ON;
             this.setState({ heater: this.heater });
         } else if (DURATION_US[cmd] !== undefined) {
-            this.command = cmd;
-            this.ready = false;
-            this.startCycles = this.lastCycles;
-            this.setState({ command: cmd, ready: false });
+            // Already measuring this command (started at byte arrival):
+            // keep the original start stamp instead of restarting.
+            if (!(this.command === cmd && !this.ready)) this.startMeasurement(cmd);
         }
     }
 
@@ -103,7 +139,31 @@ export class SHT31Logic extends I2CProtocol {
         this.updateAlert();
     }
 
-    update(cpuCycles: number): void {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.temperature = numericAttr(this.manifest?.attrs?.temperature, 24.5);
+        this.humidity = numericAttr(this.manifest?.attrs?.humidity, 48);
+        this.alertHigh = numericAttr(this.manifest?.attrs?.alertHigh, 60);
+        this.alertLow = numericAttr(this.manifest?.attrs?.alertLow, 20);
+        this.command = 0;
+        this.ready = false; // field init false at construction (state.ready stays true, as in ctor)
+        this.heater = false;
+        this.alert = false;
+        this.startCycles = 0;
+        this.lastCycles = 0;
+        this.cmdBytes = [];
+        this.frame = this.measurementFrame();
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            temperature: this.temperature, humidity: this.humidity, command: 0, ready: true, alert: false,
+        };
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any): void {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
+        void legacyWires; void legacyInstances;
         this.lastCycles = cpuCycles;
         if (!this.ready && this.command) {
             const duration = DURATION_US[this.command] ?? 15000;

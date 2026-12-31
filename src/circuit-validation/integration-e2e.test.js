@@ -76,8 +76,9 @@ describe('Autofix integration (CLI + MCP controller)', () => {
     assert.ok(out.includes('Loading project') || out.includes('Applying fix'), 'Verbose output missing expected messages');
   });
 
-  it('CLI runner with --help flag displays help message', () => {
+  it('CLI runner with --help flag displays help message', (t) => {
     const cliScript = path.resolve(__dirname, '..', '..', '..', 'openhw-studio-cli', 'bin', 'run-autofix.mjs');
+    if (!fs.existsSync(cliScript)) { t.skip('openhw-studio-cli not present in workspace'); return; }
     const res = spawnSync(process.execPath, [cliScript, '--help'], { encoding: 'utf8' });
     assert.strictEqual(res.status, 0);
     
@@ -85,8 +86,9 @@ describe('Autofix integration (CLI + MCP controller)', () => {
     assert.ok(out.includes('Usage') || out.includes('OpenHW'), 'Help message not found');
   });
 
-  it('CLI runner with missing project file returns error exit code 2', () => {
+  it('CLI runner with missing project file returns error exit code 2', (t) => {
     const cliScript = path.resolve(__dirname, '..', '..', '..', 'openhw-studio-cli', 'bin', 'run-autofix.mjs');
+    if (!fs.existsSync(cliScript)) { t.skip('openhw-studio-cli not present in workspace'); return; }
     const res = spawnSync(process.execPath, [cliScript, '/nonexistent/path.json'], { encoding: 'utf8' });
     assert.strictEqual(res.status, 2);
     assert.ok(res.stderr.includes('not found') || res.stdout.includes('not found'));

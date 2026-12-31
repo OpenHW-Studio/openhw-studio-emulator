@@ -10,6 +10,14 @@ export class LtdcDisplayLogic extends BaseComponent {
         this.state = { fbW: 0, fbH: 0, fb: [], litPixels: 0, ...this.state };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // Framebuffer sink back to the constructor empty frame; runner pushes
+    // repopulate it (no bus protocol on this component — VCC/GND pins only).
+    reset(): void {
+        super.reset();
+        this.state = { ...this.state, fbW: 0, fbH: 0, fb: [], litPixels: 0 };
+    }
+
     /** Runner frame push: packed 0xRRGGBB pixels, row-major. */
     onRgbFrame(w: number, h: number, pixels: ArrayLike<number>): void {
         try {

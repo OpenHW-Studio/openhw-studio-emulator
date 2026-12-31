@@ -1,0 +1,44 @@
+{
+  "type": "openhw-sx1276",
+  "apiVersion": 1,
+  "capabilities": ["spi"],
+  "label": "LoRa SX1276 Module",
+  "group": "Communication",
+  "description": "LoRa transceiver module (SX1276, SPI): Version 0x12, Frf/OpMode/DIO/IRQ register file, 256-byte FIFO, TX/RX airwaves via RadioEnvironment at the programmed Frf frequency.",
+  "w": 96,
+  "h": 64,
+  "attrs": {},
+  "pins": [
+    { "id": "VCC", "type": "power", "x": 8, "y": 62, "description": "VCC power (3.3V)" },
+    { "id": "GND", "type": "power", "x": 24, "y": 62, "description": "GND power" },
+    { "id": "NSS", "type": "input", "x": 40, "y": 62, "description": "SPI chip select (active LOW)" },
+    { "id": "MOSI", "type": "input", "x": 56, "y": 62, "description": "SPI MOSI" },
+    { "id": "MISO", "type": "output", "x": 72, "y": 62, "description": "SPI MISO" },
+    { "id": "SCK", "type": "input", "x": 88, "y": 62, "description": "SPI clock" },
+    { "id": "DIO0", "type": "output", "x": 8, "y": 2, "description": "DIO0 (RxDone/TxDone per DioMapping1)" },
+    { "id": "DIO1", "type": "output", "x": 24, "y": 2, "description": "DIO1" },
+    { "id": "DIO2", "type": "output", "x": 40, "y": 2, "description": "DIO2" },
+    { "id": "NRST", "type": "input", "x": 56, "y": 2, "description": "NRST (active LOW reset)" }
+  ],
+  "telemetry": {
+    "template": "F=${state.frequencyHz} IRQ=${state.irqFlags} TX=${state.txPackets} RX=${state.rxPackets}",
+    "criticalKeys": ["state.frequencyHz", "state.txPackets", "state.rxPackets"]
+  },
+  "autowiring": {
+    "connections": [
+      { "from": "GND", "to": "arduino:GND" },
+      { "from": "VCC", "to": "arduino:3V3" },
+      { "from": "NSS", "to": "arduino:10" },
+      { "from": "MOSI", "to": "arduino:11" },
+      { "from": "MISO", "to": "arduino:12" },
+      { "from": "SCK", "to": "arduino:13" }
+    ]
+  },
+  "sab": {
+    "slotKind": 4,
+    "fields": { "f0": "frequencyHz", "i0": "enabled" }
+  },
+  "ui": { "svg": "./sx1276.svg", "interactive": [] },
+  "sim": { "runtime": "js", "validation": "inline" },
+  "bounds": { "x": 0, "y": 0, "w": 96, "h": 64 }
+}

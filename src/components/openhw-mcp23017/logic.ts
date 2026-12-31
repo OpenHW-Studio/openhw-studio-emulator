@@ -27,9 +27,35 @@ export class MCP23017Logic extends I2CProtocol {
         };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.iodir = [0xff, 0xff];
+        this.ipol = [0x00, 0x00];
+        this.gpinten = [0x00, 0x00];
+        this.defval = [0x00, 0x00];
+        this.intcon = [0x00, 0x00];
+        this.gppu = [0x00, 0x00];
+        this.intf = [0x00, 0x00];
+        this.intcap = [0x00, 0x00];
+        this.gpio = [0x00, 0x00];
+        this.olat = [0x00, 0x00];
+        this.addrPins = [false, false, false];
+        this.interrupt = [false, false];
+        this.state = {
+            ...this.state,
+            iodira: 0xff, iodirb: 0xff, gpioA: 0, gpioB: 0, interrupt: false,
+        };
+    }
+
     getI2CAddress(): number {
         let addr = numericAttr(this.manifest?.attrs?.address, 0x20) & 0x7f;
-        if (addr === 0x20) addr |= (this.addrPins[2] ? 4 : 0) | (this.addrPins[1] ? 2 : 0) | (this.addrPins[0] ? 1 : 0);
+        // Live strap read OR edge cache (rail straps produce no guest edge;
+        // see PCF8574 getI2CAddress).
+        const hi = (p: string, cached: boolean) => {
+            try { return this.getPin(p) > 2.5 || cached; } catch { return cached; }
+        };
+        if (addr === 0x20) addr |= (hi('A2', this.addrPins[2]) ? 4 : 0) | (hi('A1', this.addrPins[1]) ? 2 : 0) | (hi('A0', this.addrPins[0]) ? 1 : 0);
         return addr;
     }
 
@@ -83,16 +109,20 @@ export class MCP23017Logic extends I2CProtocol {
             case 0x08: case 0x09: return this.intcon[port];
             case 0x0a: case 0x0b: return 0x00; // IOCON (BANK=0, sequential)
             case 0x0c: case 0x0d: return this.gppu[port];
-            case 0x10: case 0x11: return this.intf[port];
-            case 0x12: case 0x13: return this.intcap[port];
-            case 0x14: case 0x15: return this.gpio[port];
-            case 0x16: case 0x17: return this.olat[port];
+            // Datasheet BANK=0 sequential map: INTF 0x0E/0x0F, INTCAP 0x10/0x11,
+            // GPIO 0x12/0x13, OLAT 0x14/0x15. (Previously shifted +2, so a
+            // datasheet GPIO read returned INTCAP and OLAT reads returned GPIO.)
+            case 0x0e: case 0x0f: return this.intf[port];
+            case 0x10: case 0x11: return this.intcap[port];
+            case 0x12: case 0x13: return this.gpio[port];
+            case 0x14: case 0x15: return this.olat[port];
             default: return 0xff;
         }
     }
 
-    /** Register index for the auto-incrementing 0x00..0x17 address space. */
-    private normalise(reg: number): number { return reg & 0x17; }
+    /** Register index for the auto-incrementing 0x00..0x17 address space.
+     *  (Was `reg & 0x17`, which aliases 0x0C GPPU onto 0x04 GPINTEN.) */
+    private normalise(reg: number): number { return (reg & 0xff) % 0x18; }
 
     onI2CWriteRegister(reg: number, data: number[]): void {
         const start = this.normalise(reg);
@@ -107,6 +137,9 @@ export class MCP23017Logic extends I2CProtocol {
                 case 0x06: case 0x07: this.defval[port] = value; break;
                 case 0x08: case 0x09: this.intcon[port] = value; break;
                 case 0x0c: case 0x0d: this.gppu[port] = value; break;
+                // OLAT (0x14/0x15) and GPIO (0x12/0x13) writes both drive the
+                // output latch on hardware.
+                case 0x12: case 0x13:
                 case 0x14: case 0x15:
                 case 0x16: case 0x17: {
                     this.olat[port] = value;
@@ -130,7 +163,9 @@ export class MCP23017Logic extends I2CProtocol {
         for (let i = 0; i < count; i++) {
             const r = (this.normalise(reg) + i) % 0x18;
             out.push(this.getRegister(r));
-            if (r === 0x12 || r === 0x13 || r === 0x14 || r === 0x15) {
+            // Datasheet: reading INTCAP (0x10/0x11) or GPIO (0x12/0x13) clears
+            // the interrupt flags for that port.
+            if (r === 0x10 || r === 0x11 || r === 0x12 || r === 0x13) {
                 const port = r & 1;
                 this.intf[port] = 0;
                 this.setInterrupt(port, false);

@@ -1,5 +1,7 @@
 {
     "type": "logic-or-gate",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "OR Gate",
     "description": "Logical OR gate. Outputs high when at least one input is high.",
     "group": "Logic",

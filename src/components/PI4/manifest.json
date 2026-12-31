@@ -1,5 +1,7 @@
 {
   "type": "openhw-pi4",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi 4 B (Pyodide)",
   "description": "Raspberry Pi 4 B — CPython/Pyodide peripheral simulation (no Linux/ARM)",
   "deprecated": true,

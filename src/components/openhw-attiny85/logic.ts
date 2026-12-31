@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class ATtiny85Logic extends BaseComponent {
     private ledTimeout: any = null;
@@ -18,7 +19,27 @@ export class ATtiny85Logic extends BaseComponent {
         }
     }
 
-    update(cpuCycles: number, currentWires: any[], allComponentsInstances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (clear pending LED timer + restore initial state).
+    reset(): void {
+        if (this.ledTimeout) {
+            clearTimeout(this.ledTimeout);
+            this.ledTimeout = null;
+        }
+        super.reset();
+        this.state = {
+            ledActive: false,
+        };
+    }
+
+    destroy(): void {
+        if (this.ledTimeout) {
+            clearTimeout(this.ledTimeout);
+            this.ledTimeout = null;
+        }
+        super.destroy();
+    }
+
+    update(_timeOrCtx: number | StepContext, _legacyWires?: any[], _legacyInstances?: any): void {
         // CPU driven pins are handled by the core emulator
     }
 

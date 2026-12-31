@@ -1,0 +1,80 @@
+{
+  "type": "openhw-st25r3916",
+  "apiVersion": 1,
+  "capabilities": [
+    "spi"
+  ],
+  "label": "ST25R3916 NFC (SPI)",
+  "group": "Modules",
+  "description": "ST ST25R3916 high-performance NFC/RFID reader frontend (SPI) used in Flipper Zero.",
+  "w": 100,
+  "h": 64,
+  "attrs": {
+    "icIdentity": "0x2A"
+  },
+  "telemetry": {
+    "template": "id=${state.icIdentity} tx=${state.spiTxBytes} rx=${state.spiRxBytes}",
+    "criticalKeys": [
+      "state.icIdentity",
+      "state.spiRxBytes"
+    ]
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 16,
+      "y": 60,
+      "type": "power",
+      "description": "Power supply"
+    },
+    {
+      "id": "GND",
+      "x": 32,
+      "y": 60,
+      "type": "power",
+      "description": "Ground"
+    },
+    {
+      "id": "CS",
+      "x": 48,
+      "y": 60,
+      "type": "digital",
+      "description": "SPI Chip Select"
+    },
+    {
+      "id": "SCK",
+      "x": 60,
+      "y": 60,
+      "type": "digital",
+      "description": "SPI Clock"
+    },
+    {
+      "id": "MOSI",
+      "x": 72,
+      "y": 60,
+      "type": "digital",
+      "description": "SPI MOSI"
+    },
+    {
+      "id": "MISO",
+      "x": 84,
+      "y": 60,
+      "type": "digital",
+      "description": "SPI MISO"
+    }
+  ],
+  "ui": {
+    "svg": "./ui.tsx",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 64
+  }
+}

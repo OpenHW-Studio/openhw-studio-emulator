@@ -1,5 +1,7 @@
 {
     "type": "openhw-rgb-led",
+    "apiVersion": 1,
+    "capabilities": ["gpio", "pwm"],
     "label": "RGB LED (4-pin)",
     "group": "Outputs",
     "w": 75,

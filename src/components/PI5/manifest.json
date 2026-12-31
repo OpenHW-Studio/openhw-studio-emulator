@@ -1,5 +1,7 @@
 {
   "type": "openhw-pi5",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Raspberry Pi 5 (Pyodide)",
   "description": "Raspberry Pi 5 — CPython/Pyodide peripheral simulation (no Linux/ARM)",
   "group": "Boards",

@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { createValidationIssue } from '../component-schema.js';
 
 export class Mux2to1Logic extends BaseComponent {
@@ -7,7 +8,25 @@ export class Mux2to1Logic extends BaseComponent {
         this.state = { d0High: false, d1High: false, selHigh: false, outputHigh: false };
     }
 
-    update(time: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = { d0High: false, d1High: false, selHigh: false, outputHigh: false };
+    }
+
+    update(timeOrCtx: number | StepContext, legacyWires?: any[], legacyInstances?: any) {
+        const ctx = timeOrCtx && typeof timeOrCtx === 'object' ? timeOrCtx as StepContext : null;
+        const time = ctx ? ctx.cycles : (timeOrCtx as number);
+        let wires: any[] = legacyWires ?? [];
+        if (ctx && Array.isArray((ctx as any).wires)) wires = (ctx as any).wires;
+        else if (ctx && (ctx as any).wires instanceof Map) {
+            wires = [];
+            for (const endpoints of (ctx as any).wires.values()) {
+                const list = [...endpoints];
+                for (let i = 1; i < list.length; i++) wires.push({ from: list[0], to: list[i] });
+            }
+        }
+        const instances: any = ctx ? (ctx.peers ?? legacyInstances ?? []) : (legacyInstances ?? []);
         super.update(time, wires, instances);
 
         const d0High = this.getPinVoltage('D0') >= 2.5;
@@ -26,7 +45,7 @@ export class Mux2to1Logic extends BaseComponent {
 
         const outVoltage = outputHigh ? 5.0 : 0.0;
         if (!this.pins['OUT']) this.pins['OUT'] = { voltage: 0, mode: 'OUTPUT' };
-        this.pins['OUT'].voltage = outVoltage;
+        this.setPin('OUT', outVoltage);
     }
 
     getPinVoltage(pinId: string): number {

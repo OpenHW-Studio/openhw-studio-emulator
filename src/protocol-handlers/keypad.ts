@@ -12,14 +12,12 @@ export class KeypadLogic extends BaseComponent {
     private refreshColumnDrive() {
         try {
             const pair = (this as any).state?.connectedPair;
-            const netOf = (this as any)._boardNetOf;
-            const drive = (this as any)._driveBoardPin;
-            if (!pair || typeof netOf !== 'function' || typeof drive !== 'function') return;
-            const rowBoard = netOf(pair[0]);
-            const colBoard = netOf(pair[1]);
+            if (!pair) return;
+            const rowBoard = this.ctxNetOf(pair[0]);
+            const colBoard = this.ctxNetOf(pair[1]);
             if (!rowBoard || !colBoard) return;
             const rowLow = this.getPinVoltage(pair[0]) < 1.8;
-            drive(colBoard, !rowLow);
+            this.ctxDrivePin(colBoard, !rowLow);
         } catch { /* drive never breaks sim */ }
     }
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number): void {
@@ -42,11 +40,9 @@ export class KeypadLogic extends BaseComponent {
         } else if (event === 'release') {
             try {
                 const pair = (this as any).state?.connectedPair;
-                const netOf = (this as any)._boardNetOf;
-                const drive = (this as any)._driveBoardPin;
-                if (pair && typeof netOf === 'function' && typeof drive === 'function') {
-                    const colBoard = netOf(pair[1]);
-                    if (colBoard) drive(colBoard, true);
+                if (pair) {
+                    const colBoard = this.ctxNetOf(pair[1]);
+                    if (colBoard) this.ctxDrivePin(colBoard, true);
                 }
             } catch { /* ignore */ }
             this.setState({ pressedKey: null, connectedPair: null });

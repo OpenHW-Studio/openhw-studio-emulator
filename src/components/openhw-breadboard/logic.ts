@@ -6,6 +6,12 @@ export class BreadboardLogic extends BaseComponent {
         this.state = {};
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.state = {};
+    }
+
     onPinStateChange(pinId: string, isHigh: boolean, cpuCycles: number) {
         // Breadboards are passive and handled natively by the engine's netlist generator.
     }

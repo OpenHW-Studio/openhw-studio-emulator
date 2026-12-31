@@ -6,10 +6,10 @@ export const BOUNDS = { x: 0, y: 0, w: 72, h: 50 };
 // Context menu for part attributes (e.g., setting simulated readings)
 export const BMP180ContextMenu = ({ attrs, onUpdate }: { attrs: any; onUpdate: (key: string, value: any) => void }) => (
     <>
-        <span style={{ fontSize: 12, color: 'var(--text2)' }}>Simulated Pressure (hPa):</span>
+        <span style={{ fontSize: 12, color: 'var(--text2)' }}>Simulated Pressure (Pa):</span>
         <input
             type="number"
-            value={attrs?.pressure ?? '1013.25'}
+            value={attrs?.pressure ?? '101325'}
             step="0.1"
             onChange={e => onUpdate('pressure', e.target.value)}
             style={{ background: 'var(--card)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 4, padding: 2, outline: 'none' }}
@@ -27,10 +27,10 @@ export const BMP180ContextMenu = ({ attrs, onUpdate }: { attrs: any; onUpdate: (
 
 export const BMP180UI = ({ state, attrs, onEvent }: { state: any; attrs: any; onEvent?: (event: any) => void }) => {
     // Simulator states for visual feedback
-    const pressure = state?.pressure ?? attrs?.pressure ?? 1013.25;
-    
-    // Map pressure (typically 300 to 1100 hPa) to a visual scale
-    const pressureScale = Math.max(0, Math.min(1, (pressure - 300) / 800));
+    const pressure = state?.pressure ?? attrs?.pressure ?? 101325;
+
+    // Map pressure (typically 30000 to 110000 Pa) to a visual scale
+    const pressureScale = Math.max(0, Math.min(1, (pressure - 30000) / 80000));
     // Color transitions from thin air (light blue) to dense air (deep purple/magenta)
     const auraColor = `hsla(${240 - (pressureScale * 60)}, 80%, 60%, ${0.2 + (pressureScale * 0.4)})`;
     const auraRadius = 8 + (pressureScale * 4);

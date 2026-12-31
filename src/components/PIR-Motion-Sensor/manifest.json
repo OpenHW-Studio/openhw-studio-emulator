@@ -1,5 +1,7 @@
 {
     "type": "wokwi-pir-motion-sensor",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "PIR Motion Sensor",
     "description": "Passive Infrared (PIR) motion detection sensor. Outputs HIGH on the OUT pin when motion is detected.",
     "group": "Sensors",

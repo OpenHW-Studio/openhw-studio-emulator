@@ -1,5 +1,7 @@
 {
   "type": "openhw-stm32f429",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "STM32F429 Discovery",
   "group": "Boards",
   "description": "STM32F429ZI Discovery \u2014 2MB flash / 256KB RAM + 64K CCM, 180MHz. LED PG13. USART1 PA9/PA10.",

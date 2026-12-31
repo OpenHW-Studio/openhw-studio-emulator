@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 import { I2CProtocol } from '../../protocol-handlers/index';
 
 // MPU6050 — 6-axis IMU (3-axis accelerometer + 3-axis gyroscope)
@@ -68,7 +69,13 @@ export class MPU6050Logic extends I2CProtocol {
 
     // Override address detection to support AD0 pin
     onI2CStart(address: number, read: boolean): boolean {
-        if (!this.powered) return false;
+        // Do NOT gate ACK on `powered`: it is seeded by update() from the
+        // VCC/GND pin voltages, which may not have ticked yet when the
+        // guest's first transaction (the PWR_MGMT_1 wake write) arrives —
+        // gating NACKs that write permanently and the part never wakes
+        // (observed on STM32F4: MPU_ACC -1,-1,-1; wake only landed via
+        // bridge broadcast fan-out sometimes). Same fix as ADXL345.
+        // `powered` remains live telemetry via update().
         // AD0 pin high → address 0x69
         const ad0 = this.getPinVoltage('AD0') > 2.0;
         const myAddr = ad0 ? 0x69 : 0x68;
@@ -177,7 +184,32 @@ export class MPU6050Logic extends I2CProtocol {
         }
     }
 
-    update(cpuCycles: number, wires: any[], instances: BaseComponent[]) {
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        const i2cAddress = this.getI2CAddress();
+        super.reset();
+        this.accelX = parseFloat(this.manifest.attrs?.accelX ?? '0');
+        this.accelY = parseFloat(this.manifest.attrs?.accelY ?? '0');
+        this.accelZ = parseFloat(this.manifest.attrs?.accelZ ?? '1');
+        this.gyroX = parseFloat(this.manifest.attrs?.gyroX ?? '0');
+        this.gyroY = parseFloat(this.manifest.attrs?.gyroY ?? '0');
+        this.gyroZ = parseFloat(this.manifest.attrs?.gyroZ ?? '0');
+        this.temperature = parseFloat(this.manifest.attrs?.temperature ?? '25');
+        this.powered = false;
+        this.sleeping = false;
+        this.cfgRegisters = {
+            0x19: 0x00, 0x1A: 0x00, 0x1B: 0x00, 0x1C: 0x00, 0x1D: 0x00,
+            0x23: 0x00, 0x38: 0x00, 0x6A: 0x00, 0x6B: 0x00, 0x6C: 0x00,
+        };
+        this.state = {
+            i2cAddress, i2cRxBytes: 0, i2cTxBytes: 0, lastRegister: null, lastWriteData: [], lastReadData: [],
+            powered: false,
+            ax: this.accelX, ay: this.accelY, az: this.accelZ,
+            gx: this.gyroX, gy: this.gyroY, gz: this.gyroZ, temp: this.temperature,
+        };
+    }
+
+    update(_cpuCyclesOrCtx: number | StepContext, _wires?: any[], _instances?: any) {
         const vcc = this.getPinVoltage('VCC');
         // FIX #4: Also require GND to be low (< 1 V) before treating the
         // component as powered — the log shows GND: false, meaning a floating

@@ -1,4 +1,5 @@
 import { BaseComponent } from '../BaseComponent';
+import type { StepContext } from '../../core/types';
 
 export class ILI9341TouchLogic extends BaseComponent {
     private dcHigh = false;
@@ -43,6 +44,39 @@ export class ILI9341TouchLogic extends BaseComponent {
         this.state = { buffer: this.vram, powerOn: true, t: 0 };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    // VRAM cleared to blank off-state (constructor) + vramDirty queued so the
+    // next update() sync emits the blank frame; touch state back to no-touch.
+    reset(): void {
+        super.reset();
+        this.dcHigh = false;
+        this.csHigh = true;
+        this.currentCommand = 0;
+        this.colStart = 0;
+        this.colEnd = 239;
+        this.rowStart = 0;
+        this.rowEnd = 319;
+        this.currentX = 0;
+        this.currentY = 0;
+        this.params = [];
+        this.secondByte = false;
+        this.firstByteValue = 0;
+        this.vram.fill(0);
+        this.vramDirty = true;
+        this.lastSync = 0;
+        this.lastSyncCycles = 0;
+        this.powerOn = true;
+        this.writeCount = 0;
+        this.madctl = 0x48;
+        this.isTouched = false;
+        this.touchX = 0;
+        this.touchY = 0;
+        this.isAddressed = false;
+        this.i2cRegister = 0;
+        this.awaitingRegister = true;
+        this.state = { buffer: this.vram, powerOn: true, t: 0 };
+    }
+
     // Touch interaction from UI
     public setTouchPoint(x: number, y: number, isDown: boolean) {
         this.touchX = Math.floor(x);
@@ -55,7 +89,48 @@ export class ILI9341TouchLogic extends BaseComponent {
         return this.i2cAddress;
     }
 
-    update(cpuCycles: number) {
+    /** Live touch state for runner mirrors (FT5336 regfile push). */
+    public getTouchState(): { down: boolean; x: number; y: number } {
+        return { down: this.isTouched, x: this.touchX, y: this.touchY };
+    }
+
+    // FT5336 register image (FocalTech FT5336 public register map; the
+    // DISCO-F429ZI panel controller — 7-bit I2C addr 0x38, 8-bit 0x70/0x71):
+    //   0x02 TD_STATUS   bits[3:0] = number of touch points (0 = none)
+    //   0x03 TOUCH1_XH   bits[7:6] = event flag, bits[3:0] = X[11:8]
+    //   0x04 TOUCH1_XL   X[7:0]
+    //   0x05 TOUCH1_YH   bits[3:0] = Y[11:8]
+    //   0x06 TOUCH1_YL   Y[7:0]
+    // Differs from the FT6206 image above (ft6206Register): TD_STATUS is a
+    // count (not just bit0) and TOUCH1_XH carries no 0x80 touch-present bit
+    // (event flag 0b00 = press). Single-point model: one finger only.
+    public ft5336Register(reg: number): number {
+        switch (reg & 0xFF) {
+            case 0x02: return this.isTouched ? 1 : 0;
+            case 0x03: return (this.touchX >> 8) & 0x0F;
+            case 0x04: return this.touchX & 0xFF;
+            case 0x05: return (this.touchY >> 8) & 0x0F;
+            case 0x06: return this.touchY & 0xFF;
+            default: return 0x00;
+        }
+    }
+
+    /** E2E/UI event surface: {type:'touch', x, y} press/move,
+     *  {type:'touch-release'} release. UI pointer handlers call
+     *  setTouchPoint directly; this is the harness/simulation-event path. */
+    onEvent(event: any): void {
+        try {
+            if (!event || typeof event !== 'object') return;
+            if (event.type === 'touch') {
+                this.setTouchPoint(Number(event.x) || 0, Number(event.y) || 0, true);
+            } else if (event.type === 'touch-release' || event.type === 'touch_release') {
+                this.setTouchPoint(0, 0, false);
+            }
+        } catch { /* event never breaks sim */ }
+    }
+
+    update(cpuCyclesOrCtx: number | StepContext) {
+        const cpuCycles = cpuCyclesOrCtx && typeof cpuCyclesOrCtx === 'object' ? (cpuCyclesOrCtx as StepContext).cycles : (cpuCyclesOrCtx as number);
         const nowMs = Math.floor(cpuCycles / 16000); // 16MHz: cycles->ms, no wall clock
         const vcc = this.getPinVoltage('VCC');
         const newPower = vcc > 2.0;
@@ -197,6 +272,13 @@ export class ILI9341TouchLogic extends BaseComponent {
         return res;
     }
 
+    // Runner bridge contract (bus-bridge read path calls onI2CReadByte);
+    // delegate to the register-pointer read above so ESP32/AVR-style
+    // bridges deliver FT6206 bytes instead of idle 0xFF.
+    onI2CReadByte(_addr?: number): number {
+        return this.onI2CByteRead(_addr ?? 0);
+    }
+
     // FT6206 register image for the runner's I2C map push (master reads).
     // Mirrors `onI2CByteRead` but is pure/indexed by register number so the
     // engine's own read pointer can walk it.
@@ -231,12 +313,17 @@ export class ILI9341TouchLogic extends BaseComponent {
     }
 
     onCustomTelemetry() {
+        // Stride-sampled fill estimate (see openhw-ili9341): a full scan
+        // per telemetry emit starved the guest on the worker tick path.
+        const STRIDE = 27;
         let activeCount = 0;
-        for (let i = 0; i < this.vram.length; i += 3) {
+        let sampled = 0;
+        for (let p = 0; p < 240 * 320; p += STRIDE) {
+            const i = p * 3;
             if (this.vram[i] > 0 || this.vram[i + 1] > 0 || this.vram[i + 2] > 0) activeCount++;
+            sampled++;
         }
-        const total = 240 * 320;
-        const fillPercent = (activeCount / total) * 100;
+        const fillPercent = sampled > 0 ? (activeCount / sampled) * 100 : 0;
         const orientation = (this.madctl & 0x20) !== 0 ? 'landscape' : 'portrait';
 
         this.setCustomTelemetry({

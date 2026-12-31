@@ -1,5 +1,7 @@
 {
     "type": "openhw-pushbutton-6mm",
+    "apiVersion": 1,
+    "capabilities": ["analog", "gpio"],
     "label": "6mm Push Button",
     "description": "4-pin momentary tactile push button.",
     "group": "Basic",

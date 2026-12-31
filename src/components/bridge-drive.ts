@@ -11,6 +11,14 @@
 export type DriveCapable = {
     pins?: Record<string, { voltage?: number }>;
     setPinVoltage(pinId: string, voltage: number): void;
+    _componentContext?: {
+        engine?: {
+            drivePin?: (boardPin: string, high: boolean) => void;
+            nowCycles?: () => number;
+            nowUs?: () => number;
+        };
+        netOf?: (pinId: string) => string | null;
+    } | null;
     _driveBoardPin?: ((boardPin: string, isHigh: boolean) => void) | null;
     _setAvrPinDirect?: ((boardPin: string, isHigh: boolean) => void) | null;
     _simUpdatePhysics?: (() => void) | null;
@@ -24,11 +32,19 @@ export function driveLogicPin(component: DriveCapable, pinId: string, isHigh: bo
 
     let boardPin: string | null = null;
     try {
-        if (typeof component._boardNetOf === 'function') boardPin = component._boardNetOf(pinId) ?? null;
+        if (typeof component._componentContext?.netOf === 'function') {
+            boardPin = component._componentContext.netOf(pinId) ?? null;
+        } else if (typeof component._boardNetOf === 'function') {
+            boardPin = component._boardNetOf(pinId) ?? null;
+        }
     } catch {
         boardPin = null;
     }
 
+    const ctxDrive = component._componentContext?.engine?.drivePin;
+    if (typeof ctxDrive === 'function' && boardPin) {
+        try { ctxDrive(boardPin, isHigh); return; } catch { /* fall through */ }
+    }
     const driver = component._driveBoardPin ?? component._setAvrPinDirect ?? null;
     if (driver && boardPin) {
         try { driver(boardPin, isHigh); return; } catch { /* fall through */ }
@@ -51,10 +67,23 @@ export function numericAttr(value: unknown, fallback: number): number {
  * Convert engine cycles to simulated microseconds. ARM runners inject their
  * own cycles-per-µs scale; the AVR legacy default is 16 MHz.
  */
-export function cyclesToUs(component: { _boardCyclesPerUs?: (() => number) | null }, cpuCycles: number): number {
+export function cyclesToUs(
+    component: {
+        _componentContext?: { engine?: { nowCycles?: () => number; nowUs?: () => number } } | null;
+        _boardCyclesPerUs?: (() => number) | null;
+    },
+    cpuCycles: number,
+): number {
     let perUs = 16;
     try {
-        if (typeof component._boardCyclesPerUs === 'function') {
+        const eng = component._componentContext?.engine;
+        if (eng && typeof eng.nowCycles === 'function' && typeof eng.nowUs === 'function') {
+            const c = Number(eng.nowCycles());
+            const u = Number(eng.nowUs());
+            if (Number.isFinite(c) && Number.isFinite(u) && c > 0 && u > 0) {
+                perUs = c / u;
+            }
+        } else if (typeof component._boardCyclesPerUs === 'function') {
             const v = Number(component._boardCyclesPerUs());
             if (Number.isFinite(v) && v > 0) perUs = v;
         }

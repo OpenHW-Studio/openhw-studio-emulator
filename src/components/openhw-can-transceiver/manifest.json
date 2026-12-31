@@ -1,0 +1,69 @@
+{
+  "type": "openhw-can-transceiver",
+  "apiVersion": 1,
+  "capabilities": [
+    "can"
+  ],
+  "label": "CAN / TWAI Transceiver",
+  "group": "Communication",
+  "description": "CAN / TWAI Transceiver — v1 unified component (can).",
+  "w": 100,
+  "h": 64,
+  "attrs": {
+    "channel": "CAN1",
+    "variant": "TJA1050",
+    "bitrate": "500000"
+  },
+  "telemetry": {
+    "template": "${state.channel} (${state.variant}) RX=${state.rxCount} ID=${state.lastCanId}",
+    "criticalKeys": [
+      "state.channel",
+      "state.variant",
+      "state.rxCount"
+    ]
+  },
+  "pins": [
+    {
+      "id": "VCC",
+      "x": 16,
+      "y": 60,
+      "type": "power",
+      "description": "Power supply"
+    },
+    {
+      "id": "GND",
+      "x": 32,
+      "y": 60,
+      "type": "power",
+      "description": "Ground"
+    },
+    {
+      "id": "TX",
+      "x": 52,
+      "y": 60,
+      "type": "output",
+      "description": "CAN TX"
+    },
+    {
+      "id": "RX",
+      "x": 72,
+      "y": 60,
+      "type": "input",
+      "description": "CAN RX"
+    }
+  ],
+  "ui": {
+    "svg": "./ui.tsx",
+    "interactive": []
+  },
+  "sim": {
+    "runtime": "js",
+    "validation": "inline"
+  },
+  "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 64
+  }
+}

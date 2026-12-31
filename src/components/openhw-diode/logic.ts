@@ -1,7 +1,8 @@
 import { BaseComponent } from '../BaseComponent';
 import { createValidationIssue } from '../component-schema.js';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class DiodeLogic extends BaseComponent {
+export class DiodeLogic extends BaseComponent implements AnalogDevice {
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {};
@@ -12,6 +13,17 @@ export class DiodeLogic extends BaseComponent {
         const va = this.getPinVoltage('A');
         const vc = this.getPinVoltage('C');
         return (va > vc + 0.6) ? 100 : 1e-9;
+    }
+
+    // Solver-grade PWL diode stamp (additive; onPinStateChange() above is
+    // unchanged). Parameters come from the legacy model: forward drop
+    // 0.7 V (onPinStateChange drives C to va − 0.7) and on-conductance
+    // 100 S (getConductance) ⇒ ron = 1/100 = 0.01 Ω. The element `value`
+    // is unused by the real solver for 'D' (vdrop/ron live in extra);
+    // 0.7 is passed so the stamp reads self-documenting.
+    stamp(solver: AnalogSolverLike): void {
+        solver.add('D', `${this.id}_D`, `${this.id}:A`, `${this.id}:C`, 0.7,
+            { vdrop: 0.7, ron: 0.01 });
     }
 
     onPinStateChange() {

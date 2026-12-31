@@ -1,5 +1,7 @@
 {
     "type": "logic-d-flipflop-r",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "D Flip-Flop (Reset)",
     "description": "Edge-triggered D Flip-Flop with active-HIGH asynchronous reset. On the rising edge of CLK, Q captures D. If R is HIGH, Q is forced LOW.",
     "group": "Logic",

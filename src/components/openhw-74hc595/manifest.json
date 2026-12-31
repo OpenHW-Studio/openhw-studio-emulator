@@ -1,5 +1,7 @@
 {
     "type": "openhw-74hc595",
+    "apiVersion": 1,
+    "capabilities": ["gpio"],
     "label": "74HC595 Shift Register",
     "description": "8-bit serial-in, parallel-out shift register. Exact UI simulation of Wokwi 74HC595.",
     "group": "Inputs",

@@ -1,5 +1,7 @@
 {
     "type": "openhw-tm1637-7segment",
+    "apiVersion": 1,
+    "capabilities": ["gpio", "display"],
     "label": "Seven Segment Display (TM1637)",
     "description": "4-Digit 7-Segment Display module with TM1637 driver",
     "group": "Displays",

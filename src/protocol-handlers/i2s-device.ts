@@ -75,7 +75,74 @@ export class I2SProtocol extends BaseComponent {
         }
     }
 
+    // ── Bit-banged pin decode (F1-class runners with no I2S lane) ──
+    // Runners with a hardware I2S path (RP2040 PIO, ESP32 I2S, AVR edge
+    // decode) call onI2SFrame directly; the reentrancy guard below
+    // detects those external calls and permanently disables pin
+    // decode on this instance so frames never double up.
+    private _pinDecoding = false;
+    private _runnerDriven = false;
+    private _bbBclkHigh = false;
+    private _bbDinHigh = false;
+    private _bbWsHigh = false;
+    private _bbShift = 0;
+    private _bbBits = 0;
+    private _bbChannel: 0 | 1 = 0;
+
+    private emitPinFrame(channel: 0 | 1, sample: number, bitsPerFrame: number): void {
+        this._pinDecoding = true;
+        try { this.onI2SFrame(channel, sample, bitsPerFrame); } finally { this._pinDecoding = false; }
+    }
+
+    private finalizePinFrame(): void {
+        const bits = this.getI2SBitsPerFrame() || 16;
+        if (this._bbBits <= 0) return;
+        // Sign-extend the collected MSB-first word to 32 bits (the
+        // onI2SFrame sample convention: 16-bit sample << 16).
+        let v = this._bbShift >>> 0;
+        const used = Math.min(bits, this._bbBits);
+        if (used >= 1 && used < 32) {
+            const signBit = 1 << (used - 1);
+            if (v & signBit) v |= (~0 << used) >>> 0;
+            v = (v << (32 - used)) >>> 0;
+        }
+        const sample = v | 0;
+        const ch = this._bbChannel;
+        this._bbShift = 0;
+        this._bbBits = 0;
+        this.emitPinFrame(ch, sample, bits);
+    }
+
+    onPinStateChange(pinId: string, isHigh: boolean, _cycles?: number): void {
+        if (this._runnerDriven) return;
+        const pin = String(pinId || '').toUpperCase();
+        if (pin === 'DIN' || pin === 'DOUT' || pin === 'SDATA' || pin === 'SD') {
+            this._bbDinHigh = !!isHigh;
+            return;
+        }
+        if (pin === 'LRC' || pin === 'LRCK' || pin === 'WS') {
+            if (!!isHigh !== this._bbWsHigh) {
+                this._bbWsHigh = !!isHigh;
+                this.finalizePinFrame();
+                this._bbChannel = isHigh ? 1 : 0;
+            }
+            return;
+        }
+        if (pin === 'BCLK' || pin === 'BCK' || pin === 'CLK' || pin === 'SCK') {
+            const rising = !!isHigh && !this._bbBclkHigh;
+            this._bbBclkHigh = !!isHigh;
+            if (rising) {
+                this._bbShift = ((this._bbShift << 1) | (this._bbDinHigh ? 1 : 0)) >>> 0;
+                this._bbBits++;
+                const bits = this.getI2SBitsPerFrame() || 16;
+                if (this._bbBits >= bits) this.finalizePinFrame();
+            }
+            return;
+        }
+    }
+
     onI2SFrame(channel: 0 | 1, sample: number, bitsPerFrame: number): void {
+        if (!this._pinDecoding) this._runnerDriven = true;
         const dmaAddress = parseInt(this.attrs?.dmaAddress || this.state?.dmaAddress || '0', 16);
         if (dmaAddress > 0 && !this.state.dmaBypassDisabled) return; // Ignore bit-banged frames if DMA is active
 

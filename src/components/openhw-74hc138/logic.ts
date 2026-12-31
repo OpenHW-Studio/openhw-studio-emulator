@@ -17,6 +17,16 @@ export class HC138Logic extends BaseComponent {
         this.state = { ...this.state, selected: -1, enabled: false, decoded: 0xff };
     }
 
+    // Phase 3 v1: power-on reset (base snapshot is pre-subclass; restore own state).
+    reset(): void {
+        super.reset();
+        this.selected = -1;
+        this.enabled = false;
+        this.decoded = 0xff;
+        this.state = { ...this.state, selected: -1, enabled: false, decoded: 0xff };
+        for (let i = 0; i < 8; i++) driveLogicPin(this, `Y${i}`, true);
+    }
+
     onPinStateChange(pinId: string): void {
         if (!['A', 'B', 'C', 'G1', 'G2A', 'G2B'].includes(pinId)) return;
         const high = (id: string) => this.getPinVoltage(id) > 2.5;

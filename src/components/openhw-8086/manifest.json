@@ -1,5 +1,7 @@
 {
   "type": "openhw-8086",
+  "apiVersion": 1,
+  "capabilities": ["gpio"],
   "label": "Intel 8086",
   "group": "Boards",
   "description": "Intel 8086 16-bit microprocessor board (1 MiB, INT 21h console). Assembly in the editor, assembled in-WASM.",

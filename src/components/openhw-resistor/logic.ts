@@ -1,6 +1,9 @@
 import { BaseComponent } from '../BaseComponent';
+import type { AnalogDevice, AnalogSolverLike } from '../../core/extensions';
 
-export class ResistorLogic extends BaseComponent {
+export class ResistorLogic extends BaseComponent implements AnalogDevice {
+    private _analogSolver: AnalogSolverLike | null = null;
+    private _analogElement: string | null = null;
     constructor(id: string, manifest: any) {
         super(id, manifest);
         this.state = {
@@ -15,6 +18,32 @@ export class ResistorLogic extends BaseComponent {
     getConductance() {
         const resistance = parseFloat(this.state.value || this.state.resistance || 1000);
         return resistance > 0 ? 1 / resistance : 1000; // Cap at 1mOhm
+    }
+
+    // Ω value for the solver stamp. Same precedence as getConductance()
+    // (state.value → state.resistance), then attrs (manifest `value`,
+    // default '220'), then the legacy 1000 Ω fallback. The solver path is
+    // additive only: update()/getConductance() math above is unchanged.
+    private analogResistance(): number {
+        const raw = this.state.value || this.state.resistance
+            || this.attrs?.value || this.attrs?.resistance || 1000;
+        const r = parseFloat(raw);
+        return Number.isFinite(r) && r > 0 ? r : 1000;
+    }
+
+    stamp(solver: AnalogSolverLike): void {
+        this._analogSolver = solver;
+        this._analogElement = solver.add(
+            'R', `${this.id}_R`, `${this.id}:p1`, `${this.id}:p2`, this.analogResistance());
+    }
+
+    onParamsChanged(params: Readonly<Record<string, number>>): void {
+        const r = params.resistance ?? params.value;
+        if (r === undefined || !Number.isFinite(r) || r <= 0) return;
+        this.state.value = r;
+        if (this._analogSolver && this._analogElement) {
+            this._analogSolver.set(this._analogElement, r);
+        }
     }
 
     update() {
