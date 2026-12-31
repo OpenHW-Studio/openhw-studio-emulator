@@ -24,6 +24,19 @@ const NEC_CMD_MAP: Record<string, number> = {
     '9': 82
 };
 
+const REMOTE_TO_RECEIVER_BTN: Record<string, string> = {
+    'Power': 'POWER',
+    'Menu': 'CH+',
+    'Test': 'MUTE',
+    'Plus': 'VOL+',
+    'Back': 'CH-',
+    'Previous': 'LEFT',
+    'Play': 'OK',
+    'Next': 'RIGHT',
+    'Minus': 'VOL-',
+    'C': 'DOWN',
+};
+
 export class IRRemoteLogic extends BaseComponent {
     private transmissionQueue: { cycle: number, voltage: number }[] = [];
     private isTransmitting = false;
@@ -50,6 +63,16 @@ export class IRRemoteLogic extends BaseComponent {
                 this.setState({ lastCommand: event.button });
                 this.stateChanged = true;
                 this.sendNEC(cmd);
+                // Forward wirelessly to any IR Receiver in the circuit
+                const insts = (this as any)._simCpu?._avrRunner?.instances;
+                if (insts && typeof insts.forEach === 'function') {
+                    const mapped = REMOTE_TO_RECEIVER_BTN[event.button] || event.button;
+                    insts.forEach((inst: any) => {
+                        if (inst && (inst.type === 'openhw-ir-receiver' || inst.type === 'wokwi-ir-receiver') && typeof inst.onEvent === 'function') {
+                            inst.onEvent({ type: 'ir-send', button: mapped });
+                        }
+                    });
+                }
             }
         }
     }

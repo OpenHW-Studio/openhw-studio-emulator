@@ -108,7 +108,9 @@ export class HD44780Controller {
             ((d5 ? 1 : 0) << 5) |
             ((d4 ? 1 : 0) << 4);
 
-        if (!this.isNibble) {
+        if (!this.mode4bit) {
+            this.processCommand(rs, dataNibble);
+        } else if (!this.isNibble) {
             this.halfByte = dataNibble;
             this.isNibble = true;
         } else {
@@ -136,10 +138,16 @@ export class HD44780Controller {
                 // Return home
                 this.cursorX = 0;
                 this.cursorY = 0;
-            } else if ((data & 0xFC) === 0x20) {
+            } else if (data === 0x18) {
+                // Scroll display left by 1 column
+                this.linesData = this.linesData.map(l => l.slice(1) + l[0]);
+            } else if (data === 0x1C) {
+                // Scroll display right by 1 column
+                this.linesData = this.linesData.map(l => l[l.length - 1] + l.slice(0, -1));
+            } else if ((data & 0xF0) === 0x20) {
                 // Function Set — 4-bit mode (DB4=0)
                 this.mode4bit = true;
-            } else if ((data & 0xFC) === 0x30) {
+            } else if ((data & 0xF0) === 0x30) {
                 // Function Set — 8-bit mode (DB4=1)
                 this.mode4bit = false;
                 this.isNibble = false;
